@@ -29,7 +29,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from analysis import terminal_blend_field_fit as tb  # noqa: E402
-from analysis.ship_rule import HOLDOUT_START, day_block_gain, record, verdict  # noqa: E402
+from analysis.ship_rule import FIT_GAP_DAYS, HOLDOUT_START, day_block_gain, record, verdict  # noqa: E402
 from analysis.urma_blend_wf import LOG, URMA, WIN, MIN_N, best_w  # noqa: E402
 
 ET = ZoneInfo("America/New_York")
@@ -122,7 +122,7 @@ def run():
         pd_h, pd_nb, pd_dp = {}, {}, {}
         for D in days:
             d0 = datetime.strptime(D, "%Y-%m-%d")
-            fd = {d for d in days if d0 - timedelta(days=WIN) <= datetime.strptime(d, "%Y-%m-%d") < d0}
+            fd = {d for d in days if d0 - timedelta(days=WIN + FIT_GAP_DAYS) <= datetime.strptime(d, "%Y-%m-%d") < d0 - timedelta(days=FIT_GAP_DAYS)}
             if len(fd) < WIN - 2:
                 continue
             fit = [r for r in rows if r["day"] in fd]

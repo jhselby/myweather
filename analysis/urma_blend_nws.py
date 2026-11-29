@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 import numpy as np
 
 from analysis import terminal_blend_field_fit as tb
-from analysis.ship_rule import HOLDOUT_START, day_block_gain
+from analysis.ship_rule import FIT_GAP_DAYS, HOLDOUT_START, day_block_gain
 from analysis.urma_blend_wf import MIN_N, WIN, best_w, load
 
 G4 = np.array([w for w in itertools.product(np.arange(0, 1.01, 0.1), repeat=4) if abs(sum(w) - 1) < 1e-9])
@@ -31,7 +31,7 @@ def main():
         nwsonly = {}
         for D in days:
             d0 = datetime.strptime(D, "%Y-%m-%d")
-            fd = {d for d in days if d0 - timedelta(days=WIN) <= datetime.strptime(d, "%Y-%m-%d") < d0}
+            fd = {d for d in days if d0 - timedelta(days=WIN + FIT_GAP_DAYS) <= datetime.strptime(d, "%Y-%m-%d") < d0 - timedelta(days=FIT_GAP_DAYS)}
             if len(fd) < WIN - 2:
                 continue
             fit = np.array([r[3:6] + (r[8],) for r in rows if r[0] in fd]); te = np.array([r[3:6] + (r[8],) for r in rows if r[0] == D])

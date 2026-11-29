@@ -28,7 +28,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from analysis import terminal_blend_field_fit as tb  # noqa: E402
-from analysis.ship_rule import HOLDOUT_START, day_block_gain, record, verdict  # noqa: E402
+from analysis.ship_rule import FIT_GAP_DAYS, HOLDOUT_START, day_block_gain, record, verdict  # noqa: E402
 
 ET = ZoneInfo("America/New_York")
 URMA = ROOT / "analysis" / "output" / "urma_truth" / "urma_cell.jsonl"
@@ -106,7 +106,7 @@ def run():
         per = {"A weights": {}, "B bias+weights": {}, "C served-bias": {}}
         for D in days:
             d0 = datetime.strptime(D, "%Y-%m-%d")
-            fit_days = {d for d in days if d0 - timedelta(days=WIN) <= datetime.strptime(d, "%Y-%m-%d") < d0}
+            fit_days = {d for d in days if d0 - timedelta(days=WIN + FIT_GAP_DAYS) <= datetime.strptime(d, "%Y-%m-%d") < d0 - timedelta(days=FIT_GAP_DAYS)}
             if len(fit_days) < WIN - 2:
                 continue
             fit = np.array([r[2:6] for r in rows if r[0] in fit_days])

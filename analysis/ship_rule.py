@@ -31,6 +31,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HOLDOUT_START = "2026-11-03"
+# Walk-forward fits must end FIT_GAP_DAYS valid days before the scored day: a 47 h forecast for day D was
+# issued on D-2, before day D-1 truth existed (URMA also lags ~6 h). Fitting through D-1 leaked ~6-10% (11-29).
+FIT_GAP_DAYS = 2
 DRAWS = 2000
 LEDGER = Path(__file__).resolve().parent / "runlog" / "ship_tests.jsonl"
 
