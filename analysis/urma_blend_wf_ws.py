@@ -27,7 +27,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from analysis import terminal_blend_field_fit as tb  # noqa: E402
-from analysis.ship_rule import FIT_GAP_DAYS, HOLDOUT_START, day_block_gain, record, verdict  # noqa: E402
+from analysis.ship_rule import holdout_start, FIT_GAP_DAYS, HOLDOUT_START, day_block_gain, record, verdict  # noqa: E402
 from analysis.urma_blend_wf import LOG, URMA, WIN, MIN_N, best_w  # noqa: E402
 from analysis._truth import wind_open  # noqa: E402
 
@@ -125,7 +125,7 @@ def run():
             print(f"  A weights [hrrr, nbm, ecmwf] mean {np.round(np.mean(wlog, 0), 2).tolist()}, last {list(wlog[-1])}")
         for name, pd in per.items():
             g = day_block_gain(pd, holdout_only=False)
-            gh = day_block_gain({d: v for d, v in pd.items() if d >= HOLDOUT_START})
+            gh = day_block_gain({d: v for d, v in pd.items() if d >= holdout_start("ws", b, "served" in name)})
             print(f"  {name:<26} ALL     {verdict(g)}")
             print(f"  {'':<26} HOLDOUT {verdict(gh)}")
             if os.environ.get("URMA_WF_RECORD") == "1":

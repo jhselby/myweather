@@ -91,9 +91,9 @@ def _dp_entry():
     return {"dp": 50.0, "dp_urmab": 51.5, "dp_selector_source": "tblend", "dp_applied": "tblend"}
 
 
-def test_dp_off_by_default(monkeypatch):
+def test_dp_switch_off(monkeypatch):
     import json
-    assert json.load(open(u.SERVE_PATH))["serve_dp"] is False
+    assert json.load(open(u.SERVE_PATH))["serve_dp"] is True   # v0.7.175: served at 6-23h
     monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_dp": False})
     e = _dp_entry()
     assert u.apply_dp(e, 10) is False and e["dp"] == 50.0 and "dp_urmab_independent" not in e

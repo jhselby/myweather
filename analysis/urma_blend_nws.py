@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 import numpy as np
 
 from analysis import terminal_blend_field_fit as tb
-from analysis.ship_rule import FIT_GAP_DAYS, HOLDOUT_START, day_block_gain
+from analysis.ship_rule import holdout_start, FIT_GAP_DAYS, HOLDOUT_START, day_block_gain
 from analysis.urma_blend_wf import MIN_N, WIN, best_w, load
 
 G4 = np.array([w for w in itertools.product(np.arange(0, 1.01, 0.1), repeat=4) if abs(sum(w) - 1) < 1e-9])
@@ -46,7 +46,7 @@ def main():
         print(f"\n== t {b}h vs URMA truth, baseline = served, {len(per['B3'])} scored days ==")
         for nm, pd in per.items():
             g = day_block_gain(pd, holdout_only=False)
-            gh = day_block_gain({d: v for d, v in pd.items() if d >= HOLDOUT_START})
+            gh = day_block_gain({d: v for d, v in pd.items() if d >= holdout_start("t", b)})
             print(f"  {nm:<12} all {g['gain']:+5.1f}% [{g['lo']:+5.1f},{g['hi']:+5.1f}] {g['wins']}/{g['days']}d | holdout {gh['gain']:+5.1f}% [{gh['lo']:+5.1f},{gh['hi']:+5.1f}] {gh['wins']}/{gh['days']}d")
 
 

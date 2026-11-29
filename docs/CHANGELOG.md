@@ -1,4 +1,13 @@
 <details open>
+<summary><strong>v0.7.175 • November 29, 2026 (dew point 6-23h served from the URMA blend)</strong></summary>
+
+- Dew point for the next 6-23 hours now comes from the URMA blend (HRRR, NBM and ECMWF weighted to NOAA's URMA analysis), not from temperature and humidity. On live forecasts since Nov 22, scored on URMA dew point: 6-11h error 1.35 F vs 1.77 F served before (+24.1%, better on 6 of 7 days), 12-23h 1.31 vs 1.69 (+22.1%, 5 of 7). At 6-11h the old value was worse than weather.gov (1.51); the new one is better. Humidity is unchanged
+- Analysis: comparisons against "served" now score only days after that field's serve last changed (ship_rule.SERVE_CHANGES), and a PASS needs at least 7 scored days. analysis/dp_urmab_forward.py scores the dew point shadow on live forecasts
+- Architecture: dp served from dp_urmab at 6-23h (serve_dp on); 0-5h and 24-47h stay on the derived value
+
+</details>
+
+<details open>
 <summary><strong>v0.7.174 • November 29, 2026 (dew point URMA blend shadowed at 0-5h too)</strong></summary>
 
 - The dew point URMA blend (dp_urmab: HRRR, NBM and ECMWF weighted to NOAA's URMA analysis) is now also computed for the next 0-5 hours. It is logged and scored only; nothing served changes. Walk-forward over 26 test days, with the fit held back 2 days so it cannot see truth that did not exist when the forecast was made: +25.4% vs the served dew point (range +13.9 to +35.5), better on 21 of 26 days. It serves only after it wins forward on live forecasts

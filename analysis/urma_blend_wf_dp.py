@@ -28,7 +28,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from analysis import terminal_blend_field_fit as tb  # noqa: E402
-from analysis.ship_rule import FIT_GAP_DAYS, HOLDOUT_START, day_block_gain, record, verdict  # noqa: E402
+from analysis.ship_rule import holdout_start, FIT_GAP_DAYS, HOLDOUT_START, day_block_gain, record, verdict  # noqa: E402
 from analysis.urma_blend_wf import LOG, URMA, WIN, MIN_N, best_w  # noqa: E402
 
 ET = ZoneInfo("America/New_York")
@@ -117,7 +117,7 @@ def run():
         for name in per:
             for label, pd in (("vs served", per[name]), ("vs weather.gov", pern[name])):
                 g = day_block_gain(pd, holdout_only=False)
-                gh = day_block_gain({d: v for d, v in pd.items() if d >= HOLDOUT_START})
+                gh = day_block_gain({d: v for d, v in pd.items() if d >= holdout_start("dp", b, label == "vs served")})
                 print(f"  {name:<15} {label:<14} ALL     {verdict(g)}")
                 print(f"  {'':<15} {'':<14} HOLDOUT {verdict(gh)}")
                 if os.environ.get("URMA_WF_RECORD") == "1" and label == "vs served":

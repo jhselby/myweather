@@ -27,14 +27,45 @@ Use:
 """
 import json
 import random
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HOLDOUT_START = "2026-11-03"
 # Walk-forward fits must end FIT_GAP_DAYS valid days before the scored day: a 47 h forecast for day D was
 # issued on D-2, before day D-1 truth existed (URMA also lags ~6 h). Fitting through D-1 leaked ~6-10% (11-29).
 FIT_GAP_DAYS = 2
+
+# Serve changes since HOLDOUT_START: (field, bands, collector deploy time ET, release). A comparison against
+# "served" must only score days after the serve last changed, or it grades a candidate against a config that
+# is gone (11-28 ws, 11-29 t/dp). Add a row with every release that changes what a field serves.
+SERVE_CHANGES = (
+    ("t", ("6-11", "12-23", "24-47"), "2026-11-19T08:10", "v0.7.114 t_urmab served"),
+    ("dp", ("6-11", "12-23", "24-47"), "2026-11-19T08:10", "v0.7.114 dp = Magnus(t_urmab, h)"),
+    ("wg", ("0-5", "6-11", "12-23", "24-47"), "2026-11-23T08:39", "v0.7.141 wg raw NBM"),
+    ("ch", ("6-11", "12-23"), "2026-11-24T11:38", "v0.7.154 ch raw HRRR 6-23h"),
+    ("cc", ("6-11", "12-23"), "2026-11-24T11:38", "v0.7.154 cc follows ch"),
+    ("ws", ("6-11", "12-23"), "2026-11-27T08:58", "v0.7.169 ws raw NBM 6-23h"),
+    ("ch", ("0-5",), "2026-11-27T20:08", "v0.7.171 ch raw HRRR 0-5h"),
+    ("cc", ("0-5",), "2026-11-27T20:08", "v0.7.171 cc follows ch"),
+    ("dp", ("6-11", "12-23"), "2026-11-29T16:49", "v0.7.175 dp_urmab served 6-23h"),
+)
+_BAND_HI = {"0-5": 6, "6-11": 12, "12-23": 24, "24-47": 48}
+
+
+def holdout_start(field, band, vs_served=True):
+    """First valid day to score: HOLDOUT_START, or for a vs-served comparison the first day whose every
+    forecast in `band` was issued after the field's last serve change (change + band's max lead, next midnight)."""
+    start = HOLDOUT_START
+    if not vs_served:
+        return start
+    for f, bands, ts, _ in SERVE_CHANGES:
+        if f == field and band in bands:
+            t = datetime.strptime(ts, "%Y-%m-%dT%H:%M") + timedelta(hours=_BAND_HI[band])
+            day = (t + timedelta(days=1)).strftime("%Y-%m-%d") if (t.hour, t.minute) != (0, 0) else t.strftime("%Y-%m-%d")
+            start = max(start, day)
+    return start
 DRAWS = 2000
+MIN_PASS_DAYS = 7   # fewest scored days a PASS needs
 LEDGER = Path(__file__).resolve().parent / "runlog" / "ship_tests.jsonl"
 
 
@@ -78,6 +109,8 @@ def verdict(g):
         ok = ok and all(x is not None and x > 0 for x in g["halves"])
     scope = "holdout" if g["holdout_only"] else "ALL DAYS (exploratory, not a ship test)"
     flag = "PASS" if (ok and g["holdout_only"]) else ("lo>0 (exploratory)" if ok else "FAIL")
+    if flag == "PASS" and g["days"] < MIN_PASS_DAYS:   # a 1-2 day bootstrap "passed" ws 12-23h on 11-29
+        flag = f"THIN (<{MIN_PASS_DAYS} days)"
     return (f"{flag}: gain {g['gain']:+.1f}% [{g['lo']:+.1f}, {g['hi']:+.1f}] "
             f"{g['wins']}/{g['days']} days, halves {g['halves']}, n={g['n']:,} ({scope})")
 

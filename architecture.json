@@ -1,5 +1,5 @@
 {
- "version": "v0.7.174",
+ "version": "v0.7.175",
  "components": [
   {
    "name": "HRRR cascade",
@@ -66,6 +66,13 @@
   "mesonet_cove_adjust_curated.json"
  ],
  "changes": [
+  {
+   "version": "v0.7.175",
+   "date": "November 29, 2026",
+   "iso": "2026-11-29",
+   "title": "dew point 6-23h served from the URMA blend",
+   "change": "dp served from dp_urmab at 6-23h (serve_dp on); 0-5h and 24-47h stay on the derived value"
+  },
   {
    "version": "v0.7.174",
    "date": "November 29, 2026",
@@ -237,6 +244,12 @@
  ],
  "releases": [
   {
+   "version": "v0.7.175",
+   "date": "November 29, 2026",
+   "iso": "2026-11-29",
+   "title": "dew point 6-23h served from the URMA blend"
+  },
+  {
    "version": "v0.7.174",
    "date": "November 29, 2026",
    "iso": "2026-11-29",
@@ -301,12 +314,6 @@
    "date": "November 26, 2026",
    "iso": "2026-11-26",
    "title": "Model page: the overdue-watch banner is visible again"
-  },
-  {
-   "version": "v0.7.163",
-   "date": "November 26, 2026",
-   "iso": "2026-11-26",
-   "title": "briefing: no \"rising\" headline at night"
   }
  ],
  "layers": {

@@ -28,7 +28,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from analysis import terminal_blend_field_fit as tb  # noqa: E402
-from analysis.ship_rule import FIT_GAP_DAYS, HOLDOUT_START, day_block_gain, record, verdict  # noqa: E402
+from analysis.ship_rule import holdout_start, FIT_GAP_DAYS, HOLDOUT_START, day_block_gain, record, verdict  # noqa: E402
 from analysis.urma_blend_wf import LOG  # noqa: E402
 from analysis.urma_field_score import urma_truth  # noqa: E402
 
@@ -112,7 +112,7 @@ def run():
         print(f"\n== h {b}h, baseline = served ==")
         for name in per:
             g = day_block_gain(per[name], holdout_only=False)
-            gh = day_block_gain({d: v for d, v in per[name].items() if d >= HOLDOUT_START})
+            gh = day_block_gain({d: v for d, v in per[name].items() if d >= holdout_start("h", b)})
             gs = day_block_gain(per_st[name], holdout_only=False)
             print(f"  {name:<15} URMA ALL      {verdict(g)}")
             print(f"  {'':<15} URMA HOLDOUT  {verdict(gh)}")

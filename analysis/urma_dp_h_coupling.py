@@ -29,7 +29,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from analysis import terminal_blend_field_fit as tb  # noqa: E402
-from analysis.ship_rule import FIT_GAP_DAYS, HOLDOUT_START, day_block_gain, record, verdict  # noqa: E402
+from analysis.ship_rule import holdout_start, FIT_GAP_DAYS, HOLDOUT_START, day_block_gain, record, verdict  # noqa: E402
 from analysis.urma_blend_wf import LOG, URMA, WIN, MIN_N, best_w  # noqa: E402
 
 ET = ZoneInfo("America/New_York")
@@ -149,7 +149,7 @@ def run():
                         ("humidity from (t_hat, dp_hat) vs RAW NBM humidity, Mesonet truth", pd_nb),
                         ("dp_hat vs SERVED dp, URMA truth", pd_dp)):
             g = day_block_gain(pd, holdout_only=False)
-            gh = day_block_gain({d: v for d, v in pd.items() if d >= HOLDOUT_START})
+            gh = day_block_gain({d: v for d, v in pd.items() if d >= holdout_start("h" if "humidity" in lab else "dp", b, "SERVED" in lab)})
             print(f"  {lab}\n     ALL     {verdict(g)}\n     HOLDOUT {verdict(gh)}")
             if os.environ.get("URMA_WF_RECORD") == "1" and "SERVED" in lab:
                 record("urma_dp_h_coupling", f"{b}h {lab}", gh, note="walk-forward 14d, t_hat dp_hat -> Magnus h")

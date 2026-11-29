@@ -28,7 +28,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from analysis import terminal_blend_field_fit as tb  # noqa: E402
-from analysis.ship_rule import FIT_GAP_DAYS, HOLDOUT_START, day_block_gain, record, verdict  # noqa: E402
+from analysis.ship_rule import holdout_start, FIT_GAP_DAYS, HOLDOUT_START, day_block_gain, record, verdict  # noqa: E402
 
 ET = ZoneInfo("America/New_York")
 URMA = ROOT / "analysis" / "output" / "urma_truth" / "urma_cell.jsonl"
@@ -123,7 +123,7 @@ def run():
         print(f"\n== t {b}h vs URMA truth, baseline = served ==")
         for name, pd in per.items():
             g = day_block_gain(pd, holdout_only=False)
-            gh = day_block_gain({d: v for d, v in pd.items() if d >= HOLDOUT_START})
+            gh = day_block_gain({d: v for d, v in pd.items() if d >= holdout_start("t", b)})
             print(f"  {name:<15} ALL    {verdict(g)}")
             print(f"  {'':<15} HOLDOUT {verdict(gh)}")
             if os.environ.get("URMA_WF_RECORD") == "1":   # digest re-runs must not inflate the ledger's look count

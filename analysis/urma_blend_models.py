@@ -19,7 +19,7 @@ from datetime import datetime, timedelta
 import numpy as np
 
 from analysis import terminal_blend_field_fit as tb
-from analysis.ship_rule import FIT_GAP_DAYS, HOLDOUT_START, day_block_gain
+from analysis.ship_rule import holdout_start, FIT_GAP_DAYS, HOLDOUT_START, day_block_gain
 from analysis.urma_blend_wf import MIN_N, WIN, best_w, load
 
 MODELS = ("gfs_seamless", "icon_seamless", "gem_seamless")
@@ -114,7 +114,7 @@ def main():
                 print(f"  {b}h: no scored days"); continue
             for nm, pd in per.items():
                 g = day_block_gain(pd, holdout_only=False)
-                gh = day_block_gain({d: v for d, v in pd.items() if d >= HOLDOUT_START})
+                gh = day_block_gain({d: v for d, v in pd.items() if d >= holdout_start("t", b)})
                 print(f"  {b:>5}h {nm:<3} all {g['gain']:+5.1f}% [{g['lo']:+5.1f},{g['hi']:+5.1f}] {g['wins']}/{g['days']}d | holdout {gh['gain']:+5.1f}% [{gh['lo']:+5.1f},{gh['hi']:+5.1f}]")
 
 
