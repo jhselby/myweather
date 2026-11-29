@@ -1,6 +1,6 @@
 // Wyman Cove Weather — Service Worker
 // Bump CACHE_VERSION with each deploy to invalidate old caches
-const CACHE_VERSION = 'wc-v0.7.173';
+const CACHE_VERSION = 'wc-v0.7.174';
 const APP_SHELL = [
   '/myweather/',
   '/myweather/index.html',

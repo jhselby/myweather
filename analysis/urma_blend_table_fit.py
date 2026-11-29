@@ -351,7 +351,8 @@ def fit():
     # v0.7.135 dp shadow (dp_urmab): weights only on URMA 2 m dew point, 6-47h. Walk-forward 77 days
     # (analysis/urma_blend_wf_dp.py): holdout vs served +19.8% (6-11h) and +18.3% (12-23h) pass, 24-47h +10.4% [-0.5, +20.3] does not.
     dpt = load_dpt()
-    dbands, dused = _fit_bands("dp", _rows("dp", dpt, dset), eh, use_bias=False) if dpt else ({}, 0)
+    # v0.7.174: 0-5h added (walk-forward with 2-day hold-back: A vs served +25.4% [+13.9, +35.5] 21/26 holdout days).
+    dbands, dused = _fit_bands("dp", _rows("dp", dpt, dset), eh, use_bias=False, bands_def=WG_BANDS) if dpt else ({}, 0)
     if dbands:
         fields["dp"] = {"bands": dbands}
     gust = load_wind("GUST")
@@ -362,7 +363,7 @@ def fit():
     out = {"fitted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M"), "window_days": WIN,
            "truth": "urma_idw_4cell", "days": [days[0], days[-1]] if days else None,
            "n_rows_kept": used + wused, "fields": fields,
-           "notes": "t: SERVED as t_urmab (v0.7.114); ws: SHADOW ws_urmab (weights only, bias 0); wg: SHADOW wg_urmab (debiased HRRR/NBM, 0-47h); dp: SHADOW dp_urmab (weights only, bias 0, 6-47h); t_off: SHADOW t_stnoff = t_urmab + trailing (stations - URMA) by local hour. "
+           "notes": "t: SERVED as t_urmab (v0.7.114); ws: SHADOW ws_urmab (weights only, bias 0); wg: SHADOW wg_urmab (debiased HRRR/NBM, 0-47h); dp: SHADOW dp_urmab (weights only, bias 0, 0-47h); t_off: SHADOW t_stnoff = t_urmab + trailing (stations - URMA) by local hour. "
                     "Sources: HRRR L1, NBM raw, ECMWF raw; out = sum_i w_i (source_i - bias_i); bias vs URMA over the window."}
     with open(OUT_PATH, "w") as f:
         json.dump(out, f, indent=2)

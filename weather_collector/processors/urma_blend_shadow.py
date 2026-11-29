@@ -73,7 +73,7 @@ def _fresh(doc):
 def stamp(entry, lead_h):
     """Stamp entry['t_urmab'] at 6-47h, and the shadows entry['ws_urmab'] (6-47h, v0.7.123) and
     entry['wg_urmab'] (0-47h, v0.7.125; HRRR/NBM only, ECMWF weight 0) and
-    entry['dp_urmab'] (6-47h, v0.7.135; weights only, bias 0) when the inputs and a fresh
+    entry['dp_urmab'] (6-47h v0.7.135, 0-5h v0.7.174; weights only, bias 0) when the inputs and a fresh
     table exist. Only t is ever served; the pair log scores the others as forecast_urmab."""
     if not ENABLED or _band(lead_h, WG_BANDS) is None:
         return
@@ -85,7 +85,7 @@ def stamp(entry, lead_h):
         return
     if not doc or not _fresh(doc):
         return
-    for f, floor, bands in (("t", None, BANDS), ("ws", 0.0, WG_BANDS), ("wg", 0.0, WG_BANDS), ("dp", None, BANDS)):
+    for f, floor, bands in (("t", None, BANDS), ("ws", 0.0, WG_BANDS), ("wg", 0.0, WG_BANDS), ("dp", None, WG_BANDS)):
         band = _band(lead_h, bands)
         cell = ((doc["fields"].get(f) or {}).get("bands") or {}).get(band) if band else None
         if not cell:

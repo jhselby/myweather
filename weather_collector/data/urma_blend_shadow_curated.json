@@ -1,85 +1,85 @@
 {
-  "fitted_at": "2026-11-24T15:47",
+  "fitted_at": "2026-11-29T19:35",
   "window_days": 14,
   "truth": "urma_idw_4cell",
   "days": [
-    "2026-11-10",
-    "2026-11-23"
+    "2026-11-15",
+    "2026-11-28"
   ],
-  "n_rows_kept": 58268,
+  "n_rows_kept": 61486,
   "fields": {
     "t": {
       "bands": {
         "6-11": {
           "bias": [
-            -1.566,
-            -3.577,
-            -1.744
-          ],
-          "w": [
-            0.6,
-            0.15,
-            0.25
-          ],
-          "n": 2010,
-          "mae_corrected_blend": 1.034
-        },
-        "12-23": {
-          "bias": [
-            -1.777,
-            -3.764,
-            -1.864
+            -1.27,
+            -3.664,
+            -1.64
           ],
           "w": [
             0.55,
-            0.2,
-            0.25
+            0.05,
+            0.4
           ],
-          "n": 4020,
-          "mae_corrected_blend": 1.199
+          "n": 2004,
+          "mae_corrected_blend": 1.255
+        },
+        "12-23": {
+          "bias": [
+            -1.499,
+            -3.659,
+            -1.853
+          ],
+          "w": [
+            0.5,
+            0.05,
+            0.45
+          ],
+          "n": 4008,
+          "mae_corrected_blend": 1.349
         },
         "24-47": {
           "bias": [
-            -1.992,
-            -3.743,
-            -2.113
+            -1.633,
+            -3.5,
+            -2.148
           ],
           "w": [
-            0.35,
-            0.35,
-            0.3
+            0.45,
+            0.05,
+            0.5
           ],
-          "n": 7521,
-          "mae_corrected_blend": 1.406
+          "n": 7857,
+          "mae_corrected_blend": 1.501
         }
       }
     },
     "t_off": {
       "by_hour": {
-        "0": 1.019,
-        "1": 1.08,
-        "2": 1.033,
-        "3": 0.797,
-        "4": 0.841,
-        "5": 0.988,
-        "6": 1.101,
-        "7": 1.015,
-        "8": 0.981,
-        "9": 0.468,
-        "10": 0.337,
-        "11": 0.283,
-        "12": -0.041,
-        "13": -0.455,
-        "14": -0.144,
-        "15": -0.459,
-        "16": -0.381,
-        "17": 0.029,
-        "18": 0.339,
-        "19": 0.935,
-        "20": 1.017,
-        "21": 1.01,
-        "22": 0.934,
-        "23": 0.968
+        "0": 1.206,
+        "1": 1.232,
+        "2": 1.201,
+        "3": 0.855,
+        "4": 0.772,
+        "5": 0.828,
+        "6": 1.008,
+        "7": 0.94,
+        "8": 0.834,
+        "9": 0.369,
+        "10": 0.259,
+        "11": 0.26,
+        "12": 0.032,
+        "13": -0.445,
+        "14": -0.234,
+        "15": -0.484,
+        "16": -0.383,
+        "17": 0.003,
+        "18": 0.154,
+        "19": 0.883,
+        "20": 1.042,
+        "21": 1.023,
+        "22": 1.146,
+        "23": 1.19
       }
     },
     "ws": {
@@ -91,12 +91,12 @@
             0.0
           ],
           "w": [
-            0.35,
-            0.6,
-            0.05
+            0.4,
+            0.5,
+            0.1
           ],
-          "n": 2010,
-          "mae_corrected_blend": 1.189
+          "n": 2004,
+          "mae_corrected_blend": 1.242
         },
         "6-11": {
           "bias": [
@@ -105,12 +105,12 @@
             0.0
           ],
           "w": [
-            0.3,
+            0.35,
             0.55,
-            0.15
+            0.1
           ],
-          "n": 2010,
-          "mae_corrected_blend": 1.255
+          "n": 2004,
+          "mae_corrected_blend": 1.281
         },
         "12-23": {
           "bias": [
@@ -120,11 +120,11 @@
           ],
           "w": [
             0.25,
-            0.55,
-            0.2
+            0.7,
+            0.05
           ],
-          "n": 4020,
-          "mae_corrected_blend": 1.318
+          "n": 4008,
+          "mae_corrected_blend": 1.294
         },
         "24-47": {
           "bias": [
@@ -133,32 +133,18 @@
             0.0
           ],
           "w": [
-            0.1,
-            0.6,
-            0.3
+            0.2,
+            0.8,
+            0.0
           ],
-          "n": 7520,
-          "mae_corrected_blend": 1.435
+          "n": 7857,
+          "mae_corrected_blend": 1.377
         }
       }
     },
     "dp": {
       "bands": {
-        "6-11": {
-          "bias": [
-            0.0,
-            0.0,
-            0.0
-          ],
-          "w": [
-            0.3,
-            0.55,
-            0.15
-          ],
-          "n": 2010,
-          "mae_corrected_blend": 1.45
-        },
-        "12-23": {
+        "0-5": {
           "bias": [
             0.0,
             0.0,
@@ -169,8 +155,36 @@
             0.5,
             0.2
           ],
-          "n": 4020,
-          "mae_corrected_blend": 1.436
+          "n": 1999,
+          "mae_corrected_blend": 1.209
+        },
+        "6-11": {
+          "bias": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "w": [
+            0.25,
+            0.5,
+            0.25
+          ],
+          "n": 1998,
+          "mae_corrected_blend": 1.358
+        },
+        "12-23": {
+          "bias": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "w": [
+            0.25,
+            0.45,
+            0.3
+          ],
+          "n": 3996,
+          "mae_corrected_blend": 1.315
         },
         "24-47": {
           "bias": [
@@ -179,12 +193,12 @@
             0.0
           ],
           "w": [
-            0.25,
+            0.2,
             0.35,
-            0.4
+            0.45
           ],
-          "n": 7521,
-          "mae_corrected_blend": 1.607
+          "n": 7833,
+          "mae_corrected_blend": 1.493
         }
       }
     },
@@ -192,62 +206,62 @@
       "bands": {
         "0-5": {
           "bias": [
-            2.556,
-            -1.282,
+            2.848,
+            -1.202,
             0.0
           ],
           "w": [
-            0.5,
-            0.5,
+            0.35,
+            0.65,
             0.0
           ],
-          "n": 2016,
-          "mae_corrected_blend": 2.427
+          "n": 2010,
+          "mae_corrected_blend": 2.73
         },
         "6-11": {
           "bias": [
-            2.467,
-            -1.262,
+            2.878,
+            -1.312,
             0.0
           ],
           "w": [
-            0.5,
-            0.5,
+            0.3,
+            0.7,
             0.0
           ],
-          "n": 2016,
-          "mae_corrected_blend": 2.571
+          "n": 2010,
+          "mae_corrected_blend": 2.798
         },
         "12-23": {
           "bias": [
-            3.011,
-            -1.08,
+            3.228,
+            -1.316,
             0.0
           ],
           "w": [
-            0.6,
-            0.4,
+            0.35,
+            0.65,
             0.0
           ],
-          "n": 4032,
-          "mae_corrected_blend": 2.613
+          "n": 4020,
+          "mae_corrected_blend": 2.839
         },
         "24-47": {
           "bias": [
-            4.034,
-            -0.47,
+            3.556,
+            -1.165,
             0.0
           ],
           "w": [
-            0.25,
-            0.75,
+            0.15,
+            0.85,
             0.0
           ],
-          "n": 7542,
-          "mae_corrected_blend": 3.002
+          "n": 7878,
+          "mae_corrected_blend": 2.944
         }
       }
     }
   },
-  "notes": "t: SERVED as t_urmab (v0.7.114); ws: SHADOW ws_urmab (weights only, bias 0); wg: SHADOW wg_urmab (debiased HRRR/NBM, 0-47h); dp: SHADOW dp_urmab (weights only, bias 0, 6-47h); t_off: SHADOW t_stnoff = t_urmab + trailing (stations - URMA) by local hour. Sources: HRRR L1, NBM raw, ECMWF raw; out = sum_i w_i (source_i - bias_i); bias vs URMA over the window."
+  "notes": "t: SERVED as t_urmab (v0.7.114); ws: SHADOW ws_urmab (weights only, bias 0); wg: SHADOW wg_urmab (debiased HRRR/NBM, 0-47h); dp: SHADOW dp_urmab (weights only, bias 0, 0-47h); t_off: SHADOW t_stnoff = t_urmab + trailing (stations - URMA) by local hour. Sources: HRRR L1, NBM raw, ECMWF raw; out = sum_i w_i (source_i - bias_i); bias vs URMA over the window."
 }

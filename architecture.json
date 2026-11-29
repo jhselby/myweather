@@ -1,5 +1,5 @@
 {
- "version": "v0.7.149",
+ "version": "v0.7.174",
  "components": [
   {
    "name": "HRRR cascade",
@@ -66,6 +66,13 @@
   "mesonet_cove_adjust_curated.json"
  ],
  "changes": [
+  {
+   "version": "v0.7.174",
+   "date": "November 29, 2026",
+   "iso": "2026-11-29",
+   "title": "dew point URMA blend shadowed at 0-5h too",
+   "change": "dp_urmab shadow extended to 0-5h (0-47h), not served"
+  },
   {
    "version": "v0.7.133",
    "date": "November 22, 2026",
@@ -230,76 +237,76 @@
  ],
  "releases": [
   {
-   "version": "v0.7.149",
-   "date": "November 23, 2026",
-   "iso": "2026-11-23",
-   "title": "Outside review: honest counts, ranges and metrics"
+   "version": "v0.7.174",
+   "date": "November 29, 2026",
+   "iso": "2026-11-29",
+   "title": "dew point URMA blend shadowed at 0-5h too"
   },
   {
-   "version": "v0.7.148",
-   "date": "November 23, 2026",
-   "iso": "2026-11-23",
-   "title": "Gust wording on /model"
+   "version": "v0.7.173",
+   "date": "November 28, 2026",
+   "iso": "2026-11-28",
+   "title": "wind worry score treats SW wind as reaching the Cove"
   },
   {
-   "version": "v0.7.147",
-   "date": "November 23, 2026",
-   "iso": "2026-11-23",
-   "title": "Airplanes card fixed"
+   "version": "v0.7.172",
+   "date": "November 28, 2026",
+   "iso": "2026-11-28",
+   "title": "wind scored only where the Cove is open to it"
   },
   {
-   "version": "v0.7.146",
-   "date": "November 23, 2026",
-   "iso": "2026-11-23",
-   "title": "Landing page: light mode and a theme toggle"
+   "version": "v0.7.171",
+   "date": "November 27, 2026",
+   "iso": "2026-11-27",
+   "title": "high cloud for the next 5 hours now comes from HRRR too"
   },
   {
-   "version": "v0.7.145",
-   "date": "November 23, 2026",
-   "iso": "2026-11-23",
-   "title": "Radar map fixed"
+   "version": "v0.7.170",
+   "date": "November 27, 2026",
+   "iso": "2026-11-27",
+   "title": "high cloud scored on what the app showed"
   },
   {
-   "version": "v0.7.144",
-   "date": "November 23, 2026",
-   "iso": "2026-11-23",
-   "title": "Sources page: retired PWS row removed"
+   "version": "v0.7.169",
+   "date": "November 27, 2026",
+   "iso": "2026-11-27",
+   "title": "wind speed 6-23 h now comes straight from NBM; high cloud shown as scored"
   },
   {
-   "version": "v0.7.143",
-   "date": "November 23, 2026",
-   "iso": "2026-11-23",
-   "title": "Landing page; app moves to /app"
+   "version": "v0.7.168",
+   "date": "November 27, 2026",
+   "iso": "2026-11-27",
+   "title": "fog card no longer goes blank when the forecast feed is down"
   },
   {
-   "version": "v0.7.142",
-   "date": "November 23, 2026",
-   "iso": "2026-11-23",
-   "title": "Model page: gust wording and dates"
+   "version": "v0.7.167",
+   "date": "November 27, 2026",
+   "iso": "2026-11-27",
+   "title": "selector scoring on the scorecard's truth"
   },
   {
-   "version": "v0.7.141",
-   "date": "November 23, 2026",
-   "iso": "2026-11-23",
-   "title": "Gusts: serve raw NBM"
+   "version": "v0.7.166",
+   "date": "November 26, 2026",
+   "iso": "2026-11-26",
+   "title": "Mesonet map: Weather Underground readings show their age"
   },
   {
-   "version": "v0.7.140",
-   "date": "November 22, 2026",
-   "iso": "2026-11-22",
-   "title": "Dew point blend can be served, off"
+   "version": "v0.7.165",
+   "date": "November 26, 2026",
+   "iso": "2026-11-26",
+   "title": "visit counters back on the landing page"
   },
   {
-   "version": "v0.7.139",
-   "date": "November 22, 2026",
-   "iso": "2026-11-22",
-   "title": "Cleanup: retired Mesonet ideas, layer names"
+   "version": "v0.7.164",
+   "date": "November 26, 2026",
+   "iso": "2026-11-26",
+   "title": "Model page: the overdue-watch banner is visible again"
   },
   {
-   "version": "v0.7.138",
-   "date": "November 22, 2026",
-   "iso": "2026-11-22",
-   "title": "Cove value, shadow"
+   "version": "v0.7.163",
+   "date": "November 26, 2026",
+   "iso": "2026-11-26",
+   "title": "briefing: no \"rising\" headline at night"
   }
  ],
  "layers": {
@@ -335,152 +342,152 @@
    "cells": {
     "cc": {
      "0-5": {
-      "shift": 6.786,
+      "shift": 9.57,
       "verdict": "SKIP",
-      "improve_pct": -1.48,
-      "n": 13422
+      "improve_pct": -9.27,
+      "n": 11122
      },
      "5-20": {
-      "shift": 8.781,
+      "shift": 13.795,
       "verdict": "SKIP",
-      "improve_pct": -18.99,
-      "n": 3726
+      "improve_pct": -14.75,
+      "n": 3393
      },
      "20-50": {
-      "shift": -4.464,
+      "shift": 2.062,
       "verdict": "SKIP",
-      "improve_pct": 4.58,
-      "n": 2076
+      "improve_pct": -1.21,
+      "n": 2049
      },
      "50-80": {
-      "shift": -30.556,
+      "shift": -23.464,
       "verdict": "SHIP",
-      "improve_pct": 32.11,
-      "n": 1833
+      "improve_pct": 21.35,
+      "n": 1921
      },
      "80-95": {
-      "shift": -50.262,
+      "shift": -44.196,
       "verdict": "SHIP",
-      "improve_pct": 45.64,
-      "n": 1388
+      "improve_pct": 37.33,
+      "n": 1566
      },
      "95-100": {
-      "shift": -33.414,
-      "verdict": "MARGINAL",
-      "improve_pct": 3.41,
-      "n": 12115
+      "shift": -30.059,
+      "verdict": "SKIP",
+      "improve_pct": -1.01,
+      "n": 14509
      }
     },
     "cl": {
      "0-5": {
-      "shift": 1.966,
+      "shift": 4.032,
       "verdict": "SKIP",
-      "improve_pct": -49.82,
-      "n": 21591
+      "improve_pct": -41.77,
+      "n": 18222
      },
      "5-20": {
-      "shift": 5.939,
+      "shift": 10.951,
       "verdict": "SKIP",
-      "improve_pct": -19.64,
-      "n": 3629
+      "improve_pct": -19.6,
+      "n": 4145
      },
      "20-50": {
-      "shift": -3.6,
+      "shift": 3.796,
       "verdict": "SKIP",
-      "improve_pct": 3.75,
-      "n": 1825
+      "improve_pct": -2.2,
+      "n": 2401
      },
      "50-80": {
-      "shift": -27.081,
+      "shift": -21.394,
       "verdict": "SHIP",
-      "improve_pct": 17.64,
-      "n": 1347
+      "improve_pct": 9.33,
+      "n": 1740
      },
      "80-95": {
-      "shift": -35.533,
+      "shift": -35.377,
       "verdict": "SHIP",
-      "improve_pct": 14.78,
-      "n": 768
+      "improve_pct": 13.47,
+      "n": 1021
      },
      "95-100": {
-      "shift": -29.63,
+      "shift": -27.951,
       "verdict": "SKIP",
-      "improve_pct": -11.7,
-      "n": 5400
+      "improve_pct": -14.47,
+      "n": 6983
      }
     },
     "cm": {
      "0-5": {
-      "shift": 5.423,
+      "shift": 6.148,
       "verdict": "SKIP",
-      "improve_pct": -55.99,
-      "n": 22112
+      "improve_pct": -54.18,
+      "n": 20699
      },
      "5-20": {
-      "shift": 8.159,
+      "shift": 9.605,
       "verdict": "SKIP",
-      "improve_pct": -11.96,
-      "n": 2193
+      "improve_pct": -11.17,
+      "n": 2123
      },
      "20-50": {
-      "shift": -10.545,
+      "shift": -10.688,
       "verdict": "SHIP",
-      "improve_pct": 13.74,
-      "n": 1245
+      "improve_pct": 12.85,
+      "n": 1365
      },
      "50-80": {
-      "shift": -38.338,
+      "shift": -36.3,
       "verdict": "SHIP",
-      "improve_pct": 38.45,
-      "n": 1271
+      "improve_pct": 36.74,
+      "n": 1401
      },
      "80-95": {
-      "shift": -63.88,
+      "shift": -63.138,
       "verdict": "SHIP",
-      "improve_pct": 59.87,
-      "n": 882
+      "improve_pct": 59.37,
+      "n": 978
      },
      "95-100": {
-      "shift": -70.111,
+      "shift": -70.777,
       "verdict": "SHIP",
-      "improve_pct": 57.94,
-      "n": 6857
+      "improve_pct": 58.57,
+      "n": 7946
      }
     },
     "ch": {
      "0-5": {
-      "shift": 4.163,
+      "shift": 4.049,
       "verdict": "SKIP",
-      "improve_pct": -36.86,
-      "n": 22185
+      "improve_pct": -43.19,
+      "n": 21087
      },
      "5-20": {
-      "shift": -0.195,
+      "shift": 0.721,
       "verdict": "SKIP",
-      "improve_pct": 0.51,
-      "n": 2812
+      "improve_pct": -2.21,
+      "n": 2526
      },
      "20-50": {
-      "shift": -25.336,
+      "shift": -23.051,
       "verdict": "SHIP",
-      "improve_pct": 51.89,
-      "n": 1269
+      "improve_pct": 41.57,
+      "n": 1283
      },
      "50-80": {
-      "shift": -54.272,
+      "shift": -53.439,
       "verdict": "SHIP",
-      "improve_pct": 71.64,
-      "n": 7211
+      "improve_pct": 69.36,
+      "n": 8592
      },
      "80-95": {
-      "shift": -58.17,
+      "shift": -60.021,
       "verdict": "SHIP",
-      "improve_pct": 68.21,
-      "n": 1083
+      "improve_pct": 67.58,
+      "n": 1024
      }
     }
    },
-   "fit_generated_at": "2026-11-23T12:22:03.588343+00:00"
+   "fit_generated_at": "2026-11-29T12:34:23.212861+00:00"
   }
  }
 }

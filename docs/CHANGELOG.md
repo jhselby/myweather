@@ -1,4 +1,14 @@
 <details open>
+<summary><strong>v0.7.174 • November 29, 2026 (dew point URMA blend shadowed at 0-5h too)</strong></summary>
+
+- The dew point URMA blend (dp_urmab: HRRR, NBM and ECMWF weighted to NOAA's URMA analysis) is now also computed for the next 0-5 hours. It is logged and scored only; nothing served changes. Walk-forward over 26 test days, with the fit held back 2 days so it cannot see truth that did not exist when the forecast was made: +25.4% vs the served dew point (range +13.9 to +35.5), better on 21 of 26 days. It serves only after it wins forward on live forecasts
+- Analysis: the URMA walk-forward tools fitted on truth through the day before the scored day, but a 24-47h forecast was issued before that truth existed. They now hold back 2 days (ship_rule.FIT_GAP_DAYS). Served temperature already matches its own blend recipe; the apparent 6% gap was that leak
+- Backup: status.json now reports missing_objects (source files absent or smaller in the backup slot). A backup larger than the source is normal, because the backup keeps files the collector prunes
+- Architecture: dp_urmab shadow extended to 0-5h (0-47h), not served
+
+</details>
+
+<details open>
 <summary><strong>v0.7.173 • November 28, 2026 (wind worry score treats SW wind as reaching the Cove)</strong></summary>
 
 - The wind worry score's exposure table had SW wind (200-245°) at 0.10, nearly fully sheltered. Measured over Nov 8-28, the waterfront anemometers read SW wind at 0.87 (Neptune Rd) and 0.42 (Driftwood Rd) of their open-water wind. The factor is now 0.60, so a 25 mph SW wind reads "Light winds" instead of "Calm". Forecasts and scoring are unchanged
