@@ -6,7 +6,7 @@ bias-corrected errors. Written by analysis/urma_blend_table_fit.py into
 weather_collector/data/urma_blend_shadow_curated.json (refit daily by myweather-refitter once
 registered). Walk-forward on 67 days: +11.4% (6-11h), +17.7% (12-23h), +16.6% (24-47h) vs served on
 URMA truth, both halves positive; holdout (9 days) intervals still span zero, so this stamps
-`t_urmab` for the pair log and changes NOTHING served. Pair log emits forecast_urmab / error_urmab.
+`t_urmab` for the pair log. (Since v0.7.114 t_urmab IS served at 6-47h; v0.7.175 dp_urmab at 6-23h.) Pair log emits forecast_urmab / error_urmab.
 
 Ship tiers (fixed 11-12): forward shadow days only; >= 5 of 7 days beating served with a positive
 median, 6-47h only, auto-revert tripwire, then analysis/ship_rule.py at >= 14 holdout days.
@@ -74,7 +74,7 @@ def stamp(entry, lead_h):
     """Stamp entry['t_urmab'] at 6-47h, and the shadows entry['ws_urmab'] (6-47h, v0.7.123) and
     entry['wg_urmab'] (0-47h, v0.7.125; HRRR/NBM only, ECMWF weight 0) and
     entry['dp_urmab'] (6-47h v0.7.135, 0-5h v0.7.174; weights only, bias 0) when the inputs and a fresh
-    table exist. Only t is ever served; the pair log scores the others as forecast_urmab."""
+    table exist. Served: t (apply), dp 6-23h (apply_dp); the pair log scores all of them as forecast_urmab."""
     if not ENABLED or _band(lead_h, WG_BANDS) is None:
         return
     try:
@@ -115,12 +115,9 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    if "serve_dp" in doc and not isinstance(doc["serve_dp"], bool):
-        return "serve_dp must be a bool"
-    if "serve_ch" in doc and not isinstance(doc["serve_ch"], bool):
-        return "serve_ch must be a bool"
-    if "serve_ws" in doc and not isinstance(doc["serve_ws"], bool):
-        return "serve_ws must be a bool"
+    for k in ("serve_dp", "serve_dp_long", "serve_ch", "serve_ws"):
+        if k in doc and not isinstance(doc[k], bool):
+            return f"{k} must be a bool"
     return None
 
 
@@ -154,12 +151,15 @@ def apply(entry):
 # blend: building it from (t, dp) lost 10-17% to the served humidity in the walk-forward
 # (analysis/urma_dp_h_coupling.py), so the entry is flagged `dp_urmab_independent` and
 # decay_apply.recompute_derived_moisture_arrays leaves corrected_humidity alone for those hours.
-# Kill switch: {"serve_dp": false} in urma_blend_serve.json (default false; flip without a deploy).
+# Switches in urma_blend_serve.json: "serve_dp" = 6-23h (on since v0.7.175), "serve_dp_long" = 24-47h (v0.7.176,
+# off until its forward read passes). Absent = off. The collector reads the bundled data/ copy unless a
+# runtime_tables/ copy exists in GCS; none does (11-29), so a flip is a repo edit + collector deploy.
 SERVE_DP_BANDS = ("6-11", "12-23")
+SERVE_DP_LONG_BANDS = ("24-47",)
 
 
-def serving_dp():
-    """True when dp_urmab replaces served dp. Fails closed (False)."""
+def serving_dp(key="serve_dp"):
+    """True when switch `key` (serve_dp or serve_dp_long) is on. Fails closed (False)."""
     if not ENABLED:
         return False
     try:
@@ -168,13 +168,17 @@ def serving_dp():
     except Exception as e:  # noqa: BLE001
         logging.warning(f"  ⚠  urma_blend_shadow: serve switch unreadable ({e}); not serving dp")
         return False
-    return bool(doc and doc.get("serve_dp") is True)
+    return bool(doc and doc.get(key) is True)
 
 
 def apply_dp(entry, lead_h):
-    """Serve dp_urmab in place of dp at 6-23h. Keeps the replaced value as dp_pre_dpurmab. True when it fired."""
+    """Serve dp_urmab in place of dp at 6-23h (serve_dp) and 24-47h (serve_dp_long). Keeps the replaced value
+    as dp_pre_dpurmab. True when it fired."""
     du, dold = entry.get("dp_urmab"), entry.get("dp")
-    if du is None or dold is None or _band(lead_h, BANDS) not in SERVE_DP_BANDS or not serving_dp():
+    if du is None or dold is None:
+        return False
+    band = _band(lead_h, BANDS)
+    if not ((band in SERVE_DP_BANDS and serving_dp()) or (band in SERVE_DP_LONG_BANDS and serving_dp("serve_dp_long"))):
         return False
     entry["dp_pre_dpurmab"] = dold
     entry.setdefault("dp_pre_urmab", dold)

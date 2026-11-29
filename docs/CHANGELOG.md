@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.176 • November 29, 2026 (switch ready for dew point 24-47h; walk-forward tools all hold back 2 days)</strong></summary>
+
+- New switch serve_dp_long serves the dew point URMA blend at 24-47h. It is off: on live forecasts the blend reads 1.33 F against 1.88 F served there, but on only 6 days (7 are needed). Re-read about Dec 2. Nothing served changes
+- Analysis: the last four walk-forward tools that fitted on truth through the day before the scored day (urma_blend_regime, urma_blend_variants, t_station_truth_wf, bias_before_blend_wf) now hold back 2 days like the rest
+
+</details>
+
+<details open>
 <summary><strong>v0.7.175 • November 29, 2026 (dew point 6-23h served from the URMA blend)</strong></summary>
 
 - Dew point for the next 6-23 hours now comes from the URMA blend (HRRR, NBM and ECMWF weighted to NOAA's URMA analysis), not from temperature and humidity. On live forecasts since Nov 22, scored on URMA dew point: 6-11h error 1.35 F vs 1.77 F served before (+24.1%, better on 6 of 7 days), 12-23h 1.31 vs 1.69 (+22.1%, 5 of 7). At 6-11h the old value was worse than weather.gov (1.51); the new one is better. Humidity is unchanged

@@ -30,7 +30,7 @@ if str(ROOT) not in sys.path:
 
 from analysis import terminal_blend_field_fit as tb  # noqa: E402
 from analysis._cache import PAIR_LOG_URL, cached_path  # noqa: E402
-from analysis.ship_rule import day_block_gain, record, verdict  # noqa: E402
+from analysis.ship_rule import FIT_GAP_DAYS, day_block_gain, record, verdict  # noqa: E402
 from analysis.urma_blend_wf import urma_idw  # noqa: E402
 
 ET = ZoneInfo("America/New_York")
@@ -88,8 +88,9 @@ def main():
         st_days = sorted({r[0] for r in rs if r[4] is not None})
         for D in st_days:
             d0 = datetime.strptime(D, "%Y-%m-%d")
-            lo = (d0 - timedelta(days=WIN)).strftime("%Y-%m-%d")
-            fit_live = [r for r in rs if lo <= r[0] < D]
+            lo = (d0 - timedelta(days=WIN + FIT_GAP_DAYS)).strftime("%Y-%m-%d")
+            hi = (d0 - timedelta(days=FIT_GAP_DAYS)).strftime("%Y-%m-%d")
+            fit_live = [r for r in rs if lo <= r[0] < hi]
             fit_st = [r for r in fit_live if r[4] is not None]
             if len({r[0] for r in fit_st}) < MIN_ST_DAYS or len(fit_live) < 300:
                 continue

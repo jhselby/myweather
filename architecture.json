@@ -1,5 +1,5 @@
 {
- "version": "v0.7.175",
+ "version": "v0.7.176",
  "components": [
   {
    "name": "HRRR cascade",
@@ -244,6 +244,12 @@
  ],
  "releases": [
   {
+   "version": "v0.7.176",
+   "date": "November 29, 2026",
+   "iso": "2026-11-29",
+   "title": "switch ready for dew point 24-47h; walk-forward tools all hold back 2 days"
+  },
+  {
    "version": "v0.7.175",
    "date": "November 29, 2026",
    "iso": "2026-11-29",
@@ -308,12 +314,6 @@
    "date": "November 26, 2026",
    "iso": "2026-11-26",
    "title": "visit counters back on the landing page"
-  },
-  {
-   "version": "v0.7.164",
-   "date": "November 26, 2026",
-   "iso": "2026-11-26",
-   "title": "Model page: the overdue-watch banner is visible again"
   }
  ],
  "layers": {

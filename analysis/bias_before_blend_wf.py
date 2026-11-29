@@ -27,7 +27,7 @@ if str(ROOT) not in sys.path:
 
 from analysis._cache import cached_path, PAIR_LOG_URL  # noqa: E402
 from analysis import terminal_blend_field_fit as tb  # noqa: E402
-from analysis.ship_rule import day_block_gain, verdict, record  # noqa: E402
+from analysis.ship_rule import FIT_GAP_DAYS, day_block_gain, verdict, record  # noqa: E402
 
 FIELDS = ("t", "h", "ws")
 WIN = 14
@@ -102,8 +102,8 @@ def run():
         per = {v: {} for v in variants}
         standalone = {v: [0.0, 0.0, 0] for v in variants}
         for D in days:
-            fit_days = {d for d in days if (datetime.strptime(D, "%Y-%m-%d") - timedelta(days=WIN))
-                        <= datetime.strptime(d, "%Y-%m-%d") < datetime.strptime(D, "%Y-%m-%d")}
+            fit_days = {d for d in days if (datetime.strptime(D, "%Y-%m-%d") - timedelta(days=WIN + FIT_GAP_DAYS))
+                        <= datetime.strptime(d, "%Y-%m-%d") < datetime.strptime(D, "%Y-%m-%d") - timedelta(days=FIT_GAP_DAYS)}
             if len(fit_days) < WIN - 2:
                 continue
             fit = [r for r in rows if r[1] in fit_days]

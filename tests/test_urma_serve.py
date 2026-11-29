@@ -229,3 +229,26 @@ def test_bundled_serve_doc_valid_and_ws_on():
     import json
     doc = json.load(open(u.SERVE_PATH))
     assert u._valid_serve(doc) is None and doc["serve_ws"] is True
+
+
+def test_dp_long_off_in_bundle():
+    import json
+    assert json.load(open(u.SERVE_PATH)).get("serve_dp_long") is False
+
+
+def test_dp_long_switch_serves_only_24_to_47h(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_dp": False, "serve_dp_long": True})
+    for lead, ok in ((3, False), (10, False), (23, False), (24, True), (47, True)):
+        e = _dp_entry()
+        assert u.apply_dp(e, lead) is ok, lead
+        assert (e.get("dp_urmab_independent") is True) is ok
+
+
+def test_dp_both_switches(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_dp": True, "serve_dp_long": True})
+    for lead, ok in ((5, False), (6, True), (23, True), (24, True), (47, True)):
+        assert u.apply_dp(_dp_entry(), lead) is ok, lead
+
+
+def test_dp_long_must_be_bool():
+    assert u._valid_serve({"serve": True, "serve_dp_long": "yes"}) == "serve_dp_long must be a bool"

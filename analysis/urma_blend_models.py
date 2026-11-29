@@ -19,7 +19,7 @@ from datetime import datetime, timedelta
 import numpy as np
 
 from analysis import terminal_blend_field_fit as tb
-from analysis.ship_rule import holdout_start, FIT_GAP_DAYS, HOLDOUT_START, day_block_gain
+from analysis.ship_rule import holdout_start, FIT_GAP_DAYS, day_block_gain
 from analysis.urma_blend_wf import MIN_N, WIN, best_w, load
 
 MODELS = ("gfs_seamless", "icon_seamless", "gem_seamless")

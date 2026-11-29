@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 import numpy as np
 
 from analysis import terminal_blend_field_fit as tb
-from analysis.ship_rule import holdout_start, HOLDOUT_START, day_block_gain
+from analysis.ship_rule import holdout_start, FIT_GAP_DAYS, day_block_gain
 from analysis.urma_blend_wf import MIN_N, WIN, best_w, load
 
 
@@ -35,7 +35,7 @@ def main():
         for D in days:
             d0 = datetime.strptime(D, "%Y-%m-%d")
             age = lambda d: (d0 - datetime.strptime(d, "%Y-%m-%d")).days
-            fr = [r for r in rows if 0 < age(r[0]) <= WIN]
+            fr = [r for r in rows if FIT_GAP_DAYS < age(r[0]) <= WIN + FIT_GAP_DAYS]
             if len({r[0] for r in fr}) < WIN - 2 or len(fr) < MIN_N:
                 continue
             fit = np.array([r[2:6] for r in fr]); ages = np.array([age(r[0]) for r in fr], float)

@@ -28,7 +28,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from analysis import terminal_blend_field_fit as tb  # noqa: E402
-from analysis.ship_rule import holdout_start, FIT_GAP_DAYS, HOLDOUT_START, day_block_gain, record, verdict  # noqa: E402
+from analysis.ship_rule import holdout_start, FIT_GAP_DAYS, day_block_gain, record, verdict  # noqa: E402
 
 ET = ZoneInfo("America/New_York")
 URMA = ROOT / "analysis" / "output" / "urma_truth" / "urma_cell.jsonl"
