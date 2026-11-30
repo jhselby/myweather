@@ -2090,8 +2090,11 @@
     // Backup first weekly bucket copy removed 2026-11-08 - CLOSED CLEAN: backup_last_ok touched 11-08 05:30.
     // Truth audit rescore removed 2026-11-18 - CLOSED UNCLEAN: t station truth closed 11-16 (fails both truths); 2h-onward grading is live in truth_compare; ws diurnal bias on station wind folded into the 11-22 wind-truth item, h L2 recheck into the 11-21 dew point tie-breaker.
     { name: "Archive — monthly pair-log snapshot (backup_bucket.sh)", closeDate: "2026-12-06", note: "verify archive/ object exists" },
-    { name: "wg since-change number (post v0.7.141 rows)", closeDate: "2026-11-28", note: "scoreboard wg line reads since-change; wg_urmab vs raw NBM CIs span 0 on 11-26, no serve unless lo > 0" },
-    { name: "dp_urmab / ws_urmab / wg_urmab serve read", closeDate: "2026-11-30", note: "python analysis/urma_shadow_score.py (PYTHONPATH=.); dp needs >= 7 d; serve only if ship_rule lo > 0 vs the served value" },
+    // wg since-change number removed 2026-11-30 - CLOSED CLEAN: served wg == raw NBM since 11-23 (v0.7.141); wg_urmab loses to raw NBM on URMA gust (0-5h -5.2%, 6-11h -11.6%, CIs span 0) and a gust-factor build from ws_urmab lost -19.2%, so no wg serve. The weather.gov 24-47h candidate is the 12-06 item below.
+    // dp/ws/wg_urmab serve read removed 2026-11-30 - CLOSED CLEAN: ws_urmab SERVED at 0-5h (v0.7.177, walk-forward +11.7% vs served, live 6 of last 7 days); dp_urmab SERVED 6-23h since 11-29 (v0.7.175); wg_urmab no serve. dp 24-47h and dp 0-5h move to the dated watches below.
+    { name: "dp_urmab 24-47h serve call (serve_dp_long)", closeDate: "2026-12-02", note: "python -m analysis.dp_urmab_forward; needs >= 7 d (5 of 6 on 11-30); flip = repo edit + SERVE_CHANGES row + collector deploy" },
+    { name: "ws since-change read (ws_urmab 0-5h, v0.7.177)", closeDate: "2026-12-04", note: "ws_urmab vs served and raw NBM on URMA open directions; kill switch serve_ws_short" },
+    { name: "dp_urmab 0-5h serve call", closeDate: "2026-12-06", note: "python -m analysis.dp_urmab_forward 0-5h; walk-forward holdout +25.2% vs served, +25.8% vs weather.gov (27 d); live needs >= 7 d (1 d on 11-30)" },
     { name: "t_stnoff night-offset serve call", closeDate: "2026-12-01", note: "5 of 7 forward days + ship_rule; also shadow-station trim preview" },
     { name: "Cove-side t/dp verdict (plan 1.8) + weather.gov bar switch", closeDate: "2026-12-06", note: "mesonet_cove_qualify; no scores until yard, Driftwood Rd, Neptune Rd all have 10 nights (11-26: 4/4/18)" },
     // ECMWF ws gate removed 2026-11-07 - CLOSED UNCLEAN: pair-log gate never run as scoped; folded into Holdout verdicts (11-11) + truth audit rescore (11-17).
