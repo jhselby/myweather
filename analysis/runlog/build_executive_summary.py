@@ -1436,11 +1436,13 @@ def selector_status():
         for f, v in (tcd.get("nws_shrunk") or {}).items():
             if v and f != "pp":   # 11-30: pp is a probability; MAE vs the 0/1 outcome is not its score (below: Brier)
                 nws.append(f"{f} {v['lift_vs_nws_pct']:+.1f}%")
-        # 11-30: pp on Brier, rows from 2026-11-22 only (v0.7.127 fixed pp_nws on dry hours; earlier days graded mostly wet hours)
-        _pb = {d: b for d, b in ((tcd.get("pp_brier") or {}).get("days") or {}).items() if d >= "2026-11-22"}
+        # 11-30: pp on Brier, days with full weather.gov coverage only (n >= 1000 rows of ~1100: before v0.7.127 pp_nws was
+        # stamped mostly on wet hours, and 11-10..11 / 11-15..18 / 11-21 / 11-22 are partial). A 9-day window since 11-22 read -16.8%
+        # and 14 full days since 11-05 read positive: the short window was 5 rain days.
+        _pb = {d: b for d, b in ((tcd.get("pp_brier") or {}).get("days") or {}).items() if b["n"] >= 1000}
         _bar = sum(b["bar"] for b in _pb.values())
         if _bar > 0:
-            nws.append(f"pp {100 * (_bar - sum(b['srv'] for b in _pb.values())) / _bar:+.1f}% (Brier, {len(_pb)} d since 11-22)")
+            nws.append(f"pp {100 * (_bar - sum(b['srv'] for b in _pb.values())) / _bar:+.1f}% (Brier, {len(_pb)} full-coverage d)")
         if nws:
             out.append(f"  vs weather.gov (served vs NWS forecast, 2-47h; t/dp/ws on URMA, ws open directions only): {' · '.join(nws)}")
         wind = []
