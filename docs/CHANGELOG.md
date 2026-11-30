@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.177 • November 30, 2026 (wind speed for the next 0-5 hours from the URMA blend)</strong></summary>
+
+- Wind speed for the next 0-5 hours now comes from the URMA blend (HRRR, NBM and ECMWF weighted to NOAA's URMA 10 m wind) instead of the station nowcast. On the 27 days held out from tuning, with winds from the open directions only, error is 11.7% lower than served (range +3.2 to +19.7, better on 19 of 27 days) and 9.7% lower than raw NBM. On live forecasts it is better on 6 of the last 7 days; the first three days after the table started were worse. 6-47h is unchanged
+- Architecture: wind speed at 0-5h is served from the URMA blend (ws_urmab, switch serve_ws_short) in place of the station nowcast.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.176 • November 29, 2026 (switch ready for dew point 24-47h; walk-forward tools all hold back 2 days)</strong></summary>
 
 - New switch serve_dp_long serves the dew point URMA blend at 24-47h. It is off: on live forecasts the blend reads 1.33 F against 1.88 F served there, but on only 6 days (7 are needed). Re-read about Dec 2. Nothing served changes
