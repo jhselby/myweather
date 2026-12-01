@@ -117,7 +117,7 @@ deploy-nbm-ingester:
 	  --no-allow-unauthenticated \
 	  --timeout=540s \
 	  --memory=2048MB \
-	  --cpu=2 \
+	  --cpu=1 \
 	  --max-instances=2 \
 	  --update-env-vars=GOOGLE_CLOUD_PROJECT=weather-data-493811
 
