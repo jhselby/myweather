@@ -152,7 +152,7 @@ def apply(entry):
 # (analysis/urma_dp_h_coupling.py), so the entry is flagged `dp_urmab_independent` and
 # decay_apply.recompute_derived_moisture_arrays leaves corrected_humidity alone for those hours.
 # Switches in urma_blend_serve.json: "serve_dp" = 6-23h (on since v0.7.175), "serve_dp_long" = 24-47h (v0.7.176,
-# off until its forward read passes). Absent = off. The collector reads the bundled data/ copy unless a
+# on since v0.7.178). Absent = off. The collector reads the bundled data/ copy unless a
 # runtime_tables/ copy exists in GCS; none does (11-29), so a flip is a repo edit + collector deploy.
 SERVE_DP_BANDS = ("6-11", "12-23")
 SERVE_DP_LONG_BANDS = ("24-47",)

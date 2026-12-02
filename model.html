@@ -2092,7 +2092,8 @@
     { name: "Archive — monthly pair-log snapshot (backup_bucket.sh)", closeDate: "2026-12-06", note: "verify archive/ object exists" },
     // wg since-change number removed 2026-11-30 - CLOSED CLEAN: served wg == raw NBM since 11-23 (v0.7.141); wg_urmab loses to raw NBM on URMA gust (0-5h -5.2%, 6-11h -11.6%, CIs span 0) and a gust-factor build from ws_urmab lost -19.2%, so no wg serve. The weather.gov 24-47h candidate is the 12-06 item below.
     // dp/ws/wg_urmab serve read removed 2026-11-30 - CLOSED CLEAN: ws_urmab SERVED at 0-5h (v0.7.177, walk-forward +11.7% vs served, live 6 of last 7 days); dp_urmab SERVED 6-23h since 11-29 (v0.7.175); wg_urmab no serve. dp 24-47h and dp 0-5h move to the dated watches below.
-    { name: "dp_urmab 24-47h serve call (serve_dp_long)", closeDate: "2026-12-02", note: "python -m analysis.dp_urmab_forward; needs >= 7 d (5 of 6 on 11-30); flip = repo edit + SERVE_CHANGES row + collector deploy" },
+    // dp_urmab 24-47h serve call removed 2026-12-02 - SERVED (v0.7.178): forward 7 d +26.6% vs served [+4.5,+49.9] 6/7 d, +19.9% vs weather.gov [+8.1,+32.5] 6/7 d; vs raw NBM +13.0% [-9.2,+39.6] 3/7 d (not the bar for dp).
+    { name: "dp_urmab 24-47h since-change read (v0.7.178)", closeDate: "2026-12-09", note: "python -m analysis.dp_urmab_forward 24-47h after the SERVE_CHANGES row; vs served and weather.gov; kill switch serve_dp_long" },
     { name: "ws since-change read (ws_urmab 0-5h, v0.7.177)", closeDate: "2026-12-04", note: "ws_urmab vs served and raw NBM on URMA open directions; kill switch serve_ws_short" },
     { name: "dp_urmab 0-5h serve call", closeDate: "2026-12-06", note: "python -m analysis.dp_urmab_forward 0-5h; walk-forward holdout +25.2% vs served, +25.8% vs weather.gov (27 d); live needs >= 7 d (1 d on 11-30)" },
     { name: "t_stnoff night-offset serve call", closeDate: "2026-12-01", note: "5 of 7 forward days + ship_rule; also shadow-station trim preview" },

@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.178 • December 2, 2026 (dew point for 24-47 hours from the URMA blend)</strong></summary>
+
+- Dew point for 24-47 hours ahead now comes from the URMA blend (switch serve_dp_long, on). On live forecasts over 7 days it reads 1.33 F against 1.81 F served (better by 26.6%, range +4.5 to +49.9, better on 6 of 7 days) and 19.9% better than weather.gov (range +8.1 to +32.5, 6 of 7 days). It does not clear raw NBM (+13.0%, range -9.2 to +39.6, 3 of 7 days); weather.gov is the bar for dew point.
+- Architecture: dp at 24-47h is served from dp_urmab (switch serve_dp_long in urma_blend_serve.json); set it false to revert.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.177 • November 30, 2026 (wind speed for the next 0-5 hours from the URMA blend)</strong></summary>
 
 - Wind speed for the next 0-5 hours now comes from the URMA blend (HRRR, NBM and ECMWF weighted to NOAA's URMA 10 m wind) instead of the station nowcast. On the 27 days held out from tuning, with winds from the open directions only, error is 11.7% lower than served (range +3.2 to +19.7, better on 19 of 27 days) and 9.7% lower than raw NBM. On live forecasts it is better on 6 of the last 7 days; the first three days after the table started were worse. 6-47h is unchanged

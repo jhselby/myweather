@@ -231,9 +231,9 @@ def test_bundled_serve_doc_valid_and_ws_on():
     assert u._valid_serve(doc) is None and doc["serve_ws"] is True
 
 
-def test_dp_long_off_in_bundle():
+def test_dp_long_on_in_bundle():
     import json
-    assert json.load(open(u.SERVE_PATH)).get("serve_dp_long") is False
+    assert json.load(open(u.SERVE_PATH)).get("serve_dp_long") is True
 
 
 def test_dp_long_switch_serves_only_24_to_47h(monkeypatch):
