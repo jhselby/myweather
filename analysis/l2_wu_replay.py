@@ -93,6 +93,9 @@ def main():
                 gain = num / den if den else 0.0
                 for r in te:
                     res[g][L].append(r[3] - gain * r[4][g])
+    if not rows:
+        print("VERDICT l2_wu_replay: no usable rows (Weather Underground calls are off since v0.7.95); nothing to replay")
+        return
     mae = lambda xs: st.mean(abs(x) for x in xs)
     print(f"\nMAE vs URMA (F), held-out days, by lead hour")
     print(f"{'network':22} " + " ".join(f"{'+' + str(L) + 'h':>6}" for L in LEADS) + "    mean")
