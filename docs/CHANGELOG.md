@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.181 • December 3, 2026 (wind speed for 24-47 hours from the URMA blend)</strong></summary>
+
+- Wind speed for 24-47 hours ahead now comes from the URMA blend (switch serve_ws_long, on). On the 29 days held out from tuning, with winds from the open directions only, error is 3.9% lower than raw NBM (range -1.7 to +9.7, better on 17 of 29 days, both halves positive) and 4.6% lower than served. It misses the usual lower-bound bar; shipped on the looser one-user bar, and the switch reverts it without a deploy. Wind speed is now URMA-blend served at every lead.
+- Architecture: ws at 24-47h is served from ws_urmab (switch serve_ws_long in urma_blend_serve.json); set it false to revert.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.180 • December 3, 2026 (wind speed for 12-23 hours from the URMA blend)</strong></summary>
 
 - Wind speed for 12-23 hours ahead now comes from the URMA blend (switch serve_ws_12, on), replacing raw NBM, which is what was served there. On the 29 days held out from tuning, with winds from the open directions only, error is 6.2% lower than raw NBM (range +0.4 to +11.7, better on 18 of 29 days, both halves positive). 24-47h did not pass and stays as it was.
