@@ -1387,6 +1387,7 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
             urma_blend_shadow.apply_ws(entry, i)   # v0.7.169: raw NBM wind speed at 6-23h (URMA truth)
             urma_blend_shadow.apply_ws_short(entry, i)   # v0.7.177: ws_urmab at 0-5h (URMA truth)
             urma_blend_shadow.apply_ws_mid(entry, i)   # v0.7.179: ws_urmab at 6-11h (URMA truth)
+            urma_blend_shadow.apply_ws_12(entry, i)   # v0.7.180: ws_urmab at 12-23h (URMA truth)
         except Exception as _e:  # noqa: BLE001
             logging.warning(f"  ⚠  urma_blend_shadow stamp failed ({_e})")
         hours.append(entry)

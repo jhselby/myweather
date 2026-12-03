@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.180 • December 3, 2026 (wind speed for 12-23 hours from the URMA blend)</strong></summary>
+
+- Wind speed for 12-23 hours ahead now comes from the URMA blend (switch serve_ws_12, on), replacing raw NBM, which is what was served there. On the 29 days held out from tuning, with winds from the open directions only, error is 6.2% lower than raw NBM (range +0.4 to +11.7, better on 18 of 29 days, both halves positive). 24-47h did not pass and stays as it was.
+- Architecture: ws at 12-23h is served from ws_urmab (switch serve_ws_12 in urma_blend_serve.json); set it false to revert.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.179 • December 3, 2026 (wind speed for 6-11 hours from the URMA blend)</strong></summary>
 
 - Wind speed for 6-11 hours ahead now comes from the URMA blend (switch serve_ws_mid, on), replacing raw NBM. On the holdout days since the last wind change (6 days, open directions only) error is 14.9% lower than served (range +0.2 to +25.4, better on 4 of 6 days). That is under the usual 7-day bar; shipped early because the app has one user and the switch reverts it without a deploy. 12-23h and 24-47h did not pass and stay as they were.

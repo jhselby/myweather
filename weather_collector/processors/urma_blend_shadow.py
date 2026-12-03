@@ -115,7 +115,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid"):
+    for k in ("serve_dp", "serve_dp_long", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     return None
@@ -325,6 +325,38 @@ def apply_ws_mid(entry, lead_h):
     """Serve ws_urmab in place of ws at 6-11h. Keeps the replaced value as ws_pre_urmab. True when it fired."""
     wu, old = entry.get("ws_urmab"), entry.get("ws")
     if wu is None or old is None or _band(lead_h, WG_BANDS) not in SERVE_WS_MID_BANDS or not serving_ws_mid():
+        return False
+    entry["ws_pre_urmab"] = old
+    entry["ws_preempted_source_shadow"] = entry.get("ws_selector_source")
+    entry["ws"] = wu
+    entry["ws_applied"] = "urmab"
+    entry["ws_selector_source"] = "urmab"
+    return True
+
+
+# v0.7.180: ws_urmab also served at 12-23h (replacing raw NBM, which is what served there). The right baseline is raw NBM:
+# analysis/urma_blend_wf_ws.py holdout (29 days, open directions) vs raw NBM +6.2% [+0.4, +11.7] 18/29 d, halves +2.2/+10.1.
+# Kill switch: {"serve_ws_12": false} in urma_blend_serve.json (absent = off). The replaced value is kept as ws_pre_urmab.
+SERVE_WS_12_BANDS = ("12-23",)
+
+
+def serving_ws_12():
+    """True when ws_urmab replaces served ws at 12-23h. Fails closed (False)."""
+    if not ENABLED:
+        return False
+    try:
+        from .. import runtime_tables
+        doc = runtime_tables.get(SERVE_TABLE, SERVE_PATH, _valid_serve)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  urma_blend_shadow: serve switch unreadable ({e}); not serving ws 12-23h")
+        return False
+    return bool(doc and doc.get("serve_ws_12") is True)
+
+
+def apply_ws_12(entry, lead_h):
+    """Serve ws_urmab in place of ws at 12-23h. Keeps the replaced value as ws_pre_urmab. True when it fired."""
+    wu, old = entry.get("ws_urmab"), entry.get("ws")
+    if wu is None or old is None or _band(lead_h, WG_BANDS) not in SERVE_WS_12_BANDS or not serving_ws_12():
         return False
     entry["ws_pre_urmab"] = old
     entry["ws_preempted_source_shadow"] = entry.get("ws_selector_source")
