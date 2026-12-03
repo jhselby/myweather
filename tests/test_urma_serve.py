@@ -280,3 +280,30 @@ def test_ws_short_off_without_key_on_error_or_missing_shadow(monkeypatch):
 def test_bundled_serve_doc_ws_short_on():
     import json
     assert json.load(open(u.SERVE_PATH)).get("serve_ws_short") is True
+
+
+def test_ws_mid_serves_ws_urmab_at_6_to_11h_only(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_ws_mid": True})
+    for lead, ok in ((0, False), (5, False), (6, True), (11, True), (12, False), (40, False)):
+        e = {**_ws_entry(), "ws_urmab": 11.0}
+        assert u.apply_ws_mid(e, lead) is ok, lead
+        assert (e["ws"] == 11.0) is ok
+    e = {**_ws_entry(), "ws_urmab": 11.0}; u.apply_ws_mid(e, 8)
+    assert e["ws_pre_urmab"] == 9.0 and e["ws_applied"] == "urmab" and e["ws_selector_source"] == "urmab"
+
+
+def test_ws_mid_off_without_key_on_error_or_missing_shadow(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True})
+    assert u.apply_ws_mid({**_ws_entry(), "ws_urmab": 11.0}, 8) is False
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_ws_mid": True})
+    e = _ws_entry()
+    assert u.apply_ws_mid(e, 8) is False and e["ws"] == 9.0
+    def boom(*a, **k):
+        raise RuntimeError("gcs down")
+    monkeypatch.setattr(runtime_tables, "get", boom)
+    assert u.apply_ws_mid({**_ws_entry(), "ws_urmab": 11.0}, 8) is False
+
+
+def test_bundled_serve_doc_ws_mid_on():
+    import json
+    assert json.load(open(u.SERVE_PATH)).get("serve_ws_mid") is True

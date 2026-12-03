@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.179 • December 3, 2026 (wind speed for 6-11 hours from the URMA blend)</strong></summary>
+
+- Wind speed for 6-11 hours ahead now comes from the URMA blend (switch serve_ws_mid, on), replacing raw NBM. On the holdout days since the last wind change (6 days, open directions only) error is 14.9% lower than served (range +0.2 to +25.4, better on 4 of 6 days). That is under the usual 7-day bar; shipped early because the app has one user and the switch reverts it without a deploy. 12-23h and 24-47h did not pass and stay as they were.
+- Architecture: ws at 6-11h is served from ws_urmab (switch serve_ws_mid in urma_blend_serve.json); set it false to revert.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.178 • December 2, 2026 (dew point for 24-47 hours from the URMA blend)</strong></summary>
 
 - Dew point for 24-47 hours ahead now comes from the URMA blend (switch serve_dp_long, on). On live forecasts over 7 days it reads 1.33 F against 1.81 F served (better by 26.6%, range +4.5 to +49.9, better on 6 of 7 days) and 19.9% better than weather.gov (range +8.1 to +32.5, 6 of 7 days). It does not clear raw NBM (+13.0%, range -9.2 to +39.6, 3 of 7 days); weather.gov is the bar for dew point.
