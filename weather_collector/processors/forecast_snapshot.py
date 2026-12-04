@@ -1389,6 +1389,7 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
             urma_blend_shadow.apply_ws_mid(entry, i)   # v0.7.179: ws_urmab at 6-11h (URMA truth)
             urma_blend_shadow.apply_ws_12(entry, i)   # v0.7.180: ws_urmab at 12-23h (URMA truth)
             urma_blend_shadow.apply_ws_long(entry, i)   # v0.7.181: ws_urmab at 24-47h (URMA truth)
+            urma_blend_shadow.apply_pp_long(entry, i)   # v0.7.183: pp = mean(served, weather.gov) at 24-47h
         except Exception as _e:  # noqa: BLE001
             logging.warning(f"  ⚠  urma_blend_shadow stamp failed ({_e})")
         hours.append(entry)
@@ -1455,6 +1456,7 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
         "sr": "direct_radiation",
         "ch": "cloud_cover_high",
         "wd": "wind_direction",
+        "pp": "precipitation_probability",   # v0.7.183: only hours whose pp_selector_source is "urmab" (24-47h mix)
     }
     # v0.7.20 — the writeback must cover "l1_blend" as well as "nbm". The
     # L1 static blender writes entry[f] (snapshot log + pair log) but the

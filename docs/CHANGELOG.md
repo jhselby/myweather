@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.183 • December 4, 2026 (rain chance for 24-47 hours averaged with weather.gov)</strong></summary>
+
+- Rain chance for 24-47 hours ahead is now the average of our own and weather.gov's (switch serve_pp_long, on). Nothing is fitted. Over 31 days with full weather.gov coverage the Brier score is 5.9% better than served (range -0.4 to +14.4, better on 22 of 31 days, both halves positive: +4.5 and +8.3). It misses the usual lower-bound bar; shipped on the looser one-user bar, and the switch reverts it.
+- Architecture: pp at 24-47h is written back to precipitation_probability through the urmab selector source (applied tag ppmix, pair-log layer ppmix, replaced value kept as pp_pre_urmab); set serve_pp_long false in urma_blend_serve.json to revert.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.182 • December 4, 2026 (dew point for 0-5 hours from the URMA blend)</strong></summary>
 
 - Dew point for 0-5 hours ahead now comes from the URMA blend (switch serve_dp_short, on). On the 31 days held out from tuning it reads 28.9% better than served (range +18.5 to +37.5, better on 26 of 31 days, both halves positive) and 23.6% better than weather.gov (range +13.2 to +33.0). On live forecasts over 5 days it reads 1.52 F against 2.75 F served. It does not clear raw NBM on those 5 days (1.31 F, range -57.6 to +6.5); weather.gov is the bar for dew point.

@@ -115,7 +115,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     return None
@@ -400,4 +400,38 @@ def apply_ws_long(entry, lead_h):
     entry["ws"] = wu
     entry["ws_applied"] = "urmab"
     entry["ws_selector_source"] = "urmab"
+    return True
+
+
+# v0.7.183: rain chance at 24-47h served as the average of the served pp and weather.gov's (pp_nws). Nothing is fitted.
+# analysis/pp_mix_test (scratchpad pp_test.py), 31 full-coverage days (08-31..12-03), Brier vs served: 50/50 served+nws
+# +5.9% [-0.4, +14.4] 22/31 d, halves +4.5/+8.3 (misses the strict lower-bound bar; shipped on the looser one-user bar).
+# Served pp is L1 (no writeback before this); the mix is written back to hourly.precipitation_probability through the
+# "urmab" selector source. Pair log layer "ppmix" (forecast_ppmix / error_ppmix, applied tag "ppmix"); the replaced value
+# is pp_pre_urmab. Kill switch: {"serve_pp_long": false} in urma_blend_serve.json (absent = off).
+SERVE_PP_LONG_BANDS = ("24-47",)
+
+
+def serving_pp_long():
+    """True when the served/weather.gov pp mix replaces served pp at 24-47h. Fails closed (False)."""
+    if not ENABLED:
+        return False
+    try:
+        from .. import runtime_tables
+        doc = runtime_tables.get(SERVE_TABLE, SERVE_PATH, _valid_serve)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  urma_blend_shadow: serve switch unreadable ({e}); not serving pp 24-47h")
+        return False
+    return bool(doc and doc.get("serve_pp_long") is True)
+
+
+def apply_pp_long(entry, lead_h):
+    """Serve (pp + pp_nws) / 2 in place of pp at 24-47h. Keeps the replaced value as pp_pre_urmab. True when it fired."""
+    old, nws = entry.get("pp"), entry.get("pp_nws")
+    if old is None or nws is None or _band(lead_h, WG_BANDS) not in SERVE_PP_LONG_BANDS or not serving_pp_long():
+        return False
+    entry["pp_pre_urmab"] = old
+    entry["pp"] = entry["pp_ppmix"] = int(round((float(old) + float(nws)) / 2.0))
+    entry["pp_applied"] = "ppmix"
+    entry["pp_selector_source"] = "urmab"
     return True

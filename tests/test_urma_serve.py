@@ -380,3 +380,35 @@ def test_bundled_serve_doc_dp_short_on():
     import json
     doc = json.load(open(u.SERVE_PATH))
     assert doc.get("serve_dp_short") is True and u._valid_serve(doc) is None
+
+
+def _pp_entry(pp=40, nws=20):
+    return {"pp": pp, "pp_nws": nws, "pp_applied": "l1"}
+
+
+def test_pp_long_mixes_served_and_weather_gov_at_24_to_47h_only(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_pp_long": True})
+    for lead, ok in ((0, False), (12, False), (23, False), (24, True), (47, True)):
+        e = _pp_entry()
+        assert u.apply_pp_long(e, lead) is ok, lead
+        assert (e["pp"] == 30) is ok
+    e = _pp_entry(41, 20); u.apply_pp_long(e, 30)
+    assert e["pp_pre_urmab"] == 41 and e["pp_ppmix"] == e["pp"] == 30 and e["pp_applied"] == "ppmix" and e["pp_selector_source"] == "urmab"
+
+
+def test_pp_long_off_without_key_missing_nws_or_error(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True})
+    assert u.apply_pp_long(_pp_entry(), 30) is False
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_pp_long": True})
+    e = _pp_entry(); e["pp_nws"] = None
+    assert u.apply_pp_long(e, 30) is False and e["pp"] == 40
+    def boom(*a, **k):
+        raise RuntimeError("gcs down")
+    monkeypatch.setattr(runtime_tables, "get", boom)
+    assert u.apply_pp_long(_pp_entry(), 30) is False
+
+
+def test_bundled_serve_doc_pp_long_on():
+    import json
+    doc = json.load(open(u.SERVE_PATH))
+    assert doc.get("serve_pp_long") is True and u._valid_serve(doc) is None
