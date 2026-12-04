@@ -361,3 +361,22 @@ def test_ws_long_off_without_key_on_error_or_missing_shadow(monkeypatch):
 def test_bundled_serve_doc_ws_long_on():
     import json
     assert json.load(open(u.SERVE_PATH)).get("serve_ws_long") is True
+
+
+def test_dp_short_serves_dp_urmab_at_0_to_5h_only(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_dp_short": True})
+    for lead, ok in ((0, True), (5, True), (6, False), (23, False), (30, False)):
+        e = _dp_entry()
+        assert u.apply_dp(e, lead) is ok, lead
+        assert (e.get("dp_urmab_independent") is True) is ok
+
+
+def test_dp_short_off_without_key(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_dp": True, "serve_dp_long": True})
+    assert u.apply_dp(_dp_entry(), 2) is False
+
+
+def test_bundled_serve_doc_dp_short_on():
+    import json
+    doc = json.load(open(u.SERVE_PATH))
+    assert doc.get("serve_dp_short") is True and u._valid_serve(doc) is None

@@ -115,7 +115,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     return None
@@ -156,6 +156,9 @@ def apply(entry):
 # runtime_tables/ copy exists in GCS; none does (11-29), so a flip is a repo edit + collector deploy.
 SERVE_DP_BANDS = ("6-11", "12-23")
 SERVE_DP_LONG_BANDS = ("24-47",)
+# v0.7.182: "serve_dp_short" = 0-5h. Walk-forward holdout vs served +28.9% [+18.5, +37.5] 26/31 d (served dp 0-5h
+# was the tblend on every day 10-25..11-29), vs weather.gov +23.6% [+13.2, +33.0]; forward 5/5 d +44.5% vs served.
+SERVE_DP_SHORT_BANDS = ("0-5",)
 
 
 def serving_dp(key="serve_dp"):
@@ -172,13 +175,14 @@ def serving_dp(key="serve_dp"):
 
 
 def apply_dp(entry, lead_h):
-    """Serve dp_urmab in place of dp at 6-23h (serve_dp) and 24-47h (serve_dp_long). Keeps the replaced value
+    """Serve dp_urmab in place of dp at 6-23h (serve_dp), 24-47h (serve_dp_long) and 0-5h (serve_dp_short). Keeps the replaced value
     as dp_pre_dpurmab. True when it fired."""
     du, dold = entry.get("dp_urmab"), entry.get("dp")
     if du is None or dold is None:
         return False
-    band = _band(lead_h, BANDS)
-    if not ((band in SERVE_DP_BANDS and serving_dp()) or (band in SERVE_DP_LONG_BANDS and serving_dp("serve_dp_long"))):
+    band = _band(lead_h, WG_BANDS)
+    if not ((band in SERVE_DP_BANDS and serving_dp()) or (band in SERVE_DP_LONG_BANDS and serving_dp("serve_dp_long"))
+            or (band in SERVE_DP_SHORT_BANDS and serving_dp("serve_dp_short"))):
         return False
     entry["dp_pre_dpurmab"] = dold
     entry.setdefault("dp_pre_urmab", dold)

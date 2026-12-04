@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.182 • December 4, 2026 (dew point for 0-5 hours from the URMA blend)</strong></summary>
+
+- Dew point for 0-5 hours ahead now comes from the URMA blend (switch serve_dp_short, on). On the 31 days held out from tuning it reads 28.9% better than served (range +18.5 to +37.5, better on 26 of 31 days, both halves positive) and 23.6% better than weather.gov (range +13.2 to +33.0). On live forecasts over 5 days it reads 1.52 F against 2.75 F served. It does not clear raw NBM on those 5 days (1.31 F, range -57.6 to +6.5); weather.gov is the bar for dew point.
+- Architecture: dp at 0-5h is served from dp_urmab (switch serve_dp_short in urma_blend_serve.json); set it false to revert.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.181 • December 3, 2026 (wind speed for 24-47 hours from the URMA blend)</strong></summary>
 
 - Wind speed for 24-47 hours ahead now comes from the URMA blend (switch serve_ws_long, on). On the 29 days held out from tuning, with winds from the open directions only, error is 3.9% lower than raw NBM (range -1.7 to +9.7, better on 17 of 29 days, both halves positive) and 4.6% lower than served. It misses the usual lower-bound bar; shipped on the looser one-user bar, and the switch reverts it without a deploy. Wind speed is now URMA-blend served at every lead.
