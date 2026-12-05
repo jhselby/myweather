@@ -1201,11 +1201,10 @@
     <div class="fp-panel">
       <div class="fp-h">Coming up <span>· earliest decision dates, not release dates</span></div>
       <ul class="fp-list">
-        <li><span class="fp-date">Nov 24</span><span><b>Cloud cover and dew point:</b> re-read the long-lead cloud blend against a satellite check; first daily fit of the dew point blend (<code>dp_urmab</code>, recording only) runs 04:30 on Nov 23.</span></li>
-        <li><span class="fp-date">Nov 26</span><span><b>Humidity watch:</b> served humidity lost to raw HRRR on the Mesonet on 3 of 4 days, Nov 18–21. If it keeps losing, test a recency override.</span></li>
-        <li><span class="fp-date">Nov 30</span><span><b>Wind and gusts:</b> decide whether to serve the URMA-trained wind and gust blends once they have 7 scored days (3 so far; the wind blend is behind served). Gusts now come straight from NBM (Nov 23). Also: the temperature blend's ship-rule check, and gusts against weather.gov.</span></li>
-        <li><span class="fp-date">Dec 4</span><span><b>Rain chance:</b> re-read after two weeks of clean rows (weather.gov rain chance was missing on dry hours until Nov 21).</span></li>
-        <li><span class="fp-date">Dec 6</span><span><b>weather.gov becomes the bar</b> for humidity, gusts, cloud cover and pressure, after 14 days of weather.gov values recorded since Nov 22. Same day: the monthly pair-log snapshot.</span></li>
+        <li><span class="fp-date">Dec 6</span><span><b>Cove-side check:</b> whether the yard and driftwood sensors qualify as a truth for temperature and dew point at night (so far they do not). Same day: weather.gov becomes the bar for humidity, gusts, cloud cover and pressure, and the monthly pair-log snapshot.</span></li>
+        <li><span class="fp-date">Dec 9</span><span><b>Dew point:</b> first since-change read of the URMA blend now served at every lead. Any lead band that is worse than before on 7 or more days goes back.</span></li>
+        <li><span class="fp-date">Dec 10</span><span><b>Wind speed:</b> since-change read of the URMA blend, all four lead bands, same revert rule.</span></li>
+        <li><span class="fp-date">Dec 11</span><span><b>Rain chance and high cloud at 24–47 h:</b> since-change reads (rain chance on the Brier score, high cloud against satellite cloud-top heights).</span></li>
       </ul>
       <div style="margin-top:8px;font-size:0.8em;"><a href="#sec-state-now" style="color:#7fb3ff;">What is being tested, what was killed, what is not built →</a></div>
     </div>
@@ -1219,13 +1218,13 @@
   const BASE = "https://data.wymancove.com/";
   const get = n => fetch(BASE + n + "?_=" + Date.now(), { cache: "no-store" }).then(r => { if (!r.ok) throw new Error(n + " HTTP " + r.status); return r.json(); });
   const NOTES = {
-    t:  "A new temperature blend went live Nov 19 (6–47 h). Days before it still sit in the 7-day window, so the line keeps moving as they roll off.",
+    t:  "A temperature blend has served 6–47 h since Nov 19; a stronger short-lead station correction is being tested, not served.",
     h:  "A URMA humidity blend was tested again Nov 20 and rejected.",
-    dp: "Follows the temperature blend. One bad day, Nov 19; re-read ~Nov 24.",
-    ws: "A new wind blend is scoring; serve decision ~Nov 30.",
-    wg: "Gusts are raw NBM since Nov 23 (the old station-trained correction took about 3 mph off; the highest station reading matches URMA). A gust blend is scoring and so far trails raw NBM; it serves only if it beats raw NBM over 7 days (decision ~Nov 30).",
+    dp: "Served from a URMA-trained blend at every lead (6–47 h since Nov 29–Dec 2, 0–5 h since Dec 4).",
+    ws: "Served from a URMA-trained blend at every lead since Dec 3; since-change read Dec 10.",
+    wg: "Raw NBM. A URMA bias and blend test (Dec 4) found no gain over it, so gusts stay raw NBM.",
     pa: "Served is raw HRRR passed through; NBM is a hair better, within rounding. A pipeline limit, not a system failure.",
-    pp: "Over 78 days NBM ties us at 0–23h and does worse at 24–47h, so we keep HRRR.",
+    pp: "0–23 h is HRRR; 24–47 h is the average of ours and weather.gov since Dec 4 (Brier 5.9% better over 31 days).",
   };
   const TRUTH = {
     urma: ["fp-t-ind", "Independent (URMA)", "NOAA's hourly analysis (URMA), built from satellite and surface reports. Independent of our stations and corrections."],
@@ -2093,11 +2092,13 @@
     // wg since-change number removed 2026-11-30 - CLOSED CLEAN: served wg == raw NBM since 11-23 (v0.7.141); wg_urmab loses to raw NBM on URMA gust (0-5h -5.2%, 6-11h -11.6%, CIs span 0) and a gust-factor build from ws_urmab lost -19.2%, so no wg serve. The weather.gov 24-47h candidate is the 12-06 item below.
     // dp/ws/wg_urmab serve read removed 2026-11-30 - CLOSED CLEAN: ws_urmab SERVED at 0-5h (v0.7.177, walk-forward +11.7% vs served, live 6 of last 7 days); dp_urmab SERVED 6-23h since 11-29 (v0.7.175); wg_urmab no serve. dp 24-47h and dp 0-5h move to the dated watches below.
     // dp_urmab 24-47h serve call removed 2026-12-02 - SERVED (v0.7.178): forward 7 d +26.6% vs served [+4.5,+49.9] 6/7 d, +19.9% vs weather.gov [+8.1,+32.5] 6/7 d; vs raw NBM +13.0% [-9.2,+39.6] 3/7 d (not the bar for dp).
-    { name: "dp_urmab 24-47h since-change read (v0.7.178)", closeDate: "2026-12-09", note: "python -m analysis.dp_urmab_forward 24-47h after the SERVE_CHANGES row; vs served and weather.gov; kill switch serve_dp_long" },
-    { name: "ws since-change read (ws_urmab 0-5h, v0.7.177)", closeDate: "2026-12-04", note: "ws_urmab vs served and raw NBM on URMA open directions; kill switch serve_ws_short" },
-    { name: "dp_urmab 0-5h serve call", closeDate: "2026-12-06", note: "python -m analysis.dp_urmab_forward 0-5h; walk-forward holdout +25.2% vs served, +25.8% vs weather.gov (27 d); live needs >= 7 d (1 d on 11-30)" },
-    { name: "t_stnoff night-offset serve call", closeDate: "2026-12-01", note: "5 of 7 forward days + ship_rule; also shadow-station trim preview" },
-    { name: "Cove-side t/dp verdict (plan 1.8) + weather.gov bar switch", closeDate: "2026-12-06", note: "mesonet_cove_qualify; no scores until yard, Driftwood Rd, Neptune Rd all have 10 nights (11-26: 4/4/18)" },
+    { name: "dp_urmab since-change read, 0-5h (v0.7.182) and 24-47h (v0.7.178)", closeDate: "2026-12-09", note: "python -m analysis.dp_urmab_forward 24-47h after the SERVE_CHANGES row; vs served and weather.gov; kill switches serve_dp_short / serve_dp_long" },
+    // ws since-change read (ws_urmab 0-5h) removed 2026-12-05 - CLOSED CLEAN: vs raw NBM +8.5% [+2.8,+14.0] 14 d, wins 7/7 last days, tripwire ok (urma_shadow_score). Four-band read moves to 12-10 below.
+    { name: "ws since-change read, all four bands (v0.7.177-181)", closeDate: "2026-12-10", note: "python -m analysis.urma_shadow_score; vs raw NBM on URMA open directions; 24-47h was -0.2% [-7.7,+5.4] on 12-05, revert a band if lo<0 on >=7 d; switches serve_ws_short/mid/12/long" },
+    { name: "pp 24-47h (Brier) and ch 24-47h since-change reads (v0.7.183-184)", closeDate: "2026-12-11", note: "pp mean(served, weather.gov) Brier vs served; ch raw HRRR vs shown on GOES (ch_goes_score); revert if lo<0 on >=7 d; switches serve_pp_long/serve_ch" },
+    // dp_urmab 0-5h serve call removed 2026-12-05 - SERVED (v0.7.182, 12-04): holdout vs served +28.9% [+18.5,+37.5] 26/31 d, vs weather.gov +23.6%. Since-change read folded into the 12-09 dp item.
+    // t_stnoff night-offset serve call removed 2026-12-05 - CLOSED, NO SERVE (12-03): tripwire tripped, 6-11 +5.2% [-12,+24], 24-47 -3.1%.
+    { name: "Cove-side t/dp verdict (plan 1.8) + weather.gov bar switch", closeDate: "2026-12-06", note: "mesonet_cove_qualify; no scores until yard, Driftwood Rd, Neptune Rd all have 10 nights (12-05: 13/13/26 nights, eligible; t and dp qualify False)" },
     // ECMWF ws gate removed 2026-11-07 - CLOSED UNCLEAN: pair-log gate never run as scoped; folded into Holdout verdicts (11-11) + truth audit rescore (11-17).
     // Both entries removed 2026-08-25 — CLOSED CLEAN HOLD.
     // Lsr recent-bias gate: 7-day window closed 08-23; 8 distinct days, 0 promote / 8 hold, promoted set STABLE (empty). Never fired.

@@ -1,4 +1,11 @@
 <details open>
+<summary><strong>v0.7.185 • December 5, 2026 (model page brought up to date)</strong></summary>
+
+- The model page's "Coming up" list and per-field notes now match what is live: dew point and wind from the URMA blend, gusts raw NBM, rain chance averaged with weather.gov at 24-47 hours, plus the dated since-change reads for Dec 6-11.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.184 • December 4, 2026 (high cloud for 24-47 hours from raw HRRR)</strong></summary>
 
 - High cloud for 24-47 hours ahead now comes from raw HRRR, as it already did for 0-23 hours (switch serve_ch, on). Against GOES satellite cloud-top heights over 33 days it is 40.5% better than what was shown (range +7.5 to +62.1, both halves positive: +30 and +48, better on 17 of 33 days, a few large days). Raw NBM ties what was shown there.
