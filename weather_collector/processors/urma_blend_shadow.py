@@ -202,7 +202,9 @@ def apply_dp(entry, lead_h):
 # 20/25 holdout days, halves +54/+80 (the shown 0-5h value leaned on the airport, which cannot see high cloud). Sunlight
 # check: hours GOES calls high-cloudy get 0.44 of clear-day sun, GOES-clear hours 0.91. 24-47h +41.1% [+0.3, +65.7] but
 # 11/25 days: not served.
-SERVE_CH_BANDS = ("0-5", "6-11", "12-23")
+# v0.7.184: + 24-47h. Raw HRRR vs the value shown, GOES high-top truth, pair log 33 valid days: +40.5% [+7.5, +62.1], halves
+# +30/+48 (17/33 d: a few large days; raw NBM ties shown there, +0.4% [-15.5, +11.9]). The 24-47h serve never changed.
+SERVE_CH_BANDS = ("0-5", "6-11", "12-23", "24-47")
 
 
 def serving_ch():

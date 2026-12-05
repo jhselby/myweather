@@ -161,9 +161,9 @@ def _ch_entry():
     return {"ch": 61.0, "ch_l1": 12.0, "ch_applied": "l3", "ch_selector_source": "nbm"}
 
 
-def test_ch_serves_hrrr_at_6_to_23h_only(monkeypatch):
+def test_ch_serves_hrrr_at_0_to_47h(monkeypatch):
     monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_ch": True})
-    for lead, ok in ((0, True), (3, True), (6, True), (23, True), (24, False), (40, False)):
+    for lead, ok in ((0, True), (3, True), (6, True), (23, True), (24, True), (47, True)):
         e = _ch_entry()
         assert u.apply_ch(e, lead) is ok, lead
         assert (e["ch"] == 12.0) is ok

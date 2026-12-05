@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.184 • December 4, 2026 (high cloud for 24-47 hours from raw HRRR)</strong></summary>
+
+- High cloud for 24-47 hours ahead now comes from raw HRRR, as it already did for 0-23 hours (switch serve_ch, on). Against GOES satellite cloud-top heights over 33 days it is 40.5% better than what was shown (range +7.5 to +62.1, both halves positive: +30 and +48, better on 17 of 33 days, a few large days). Raw NBM ties what was shown there.
+- Architecture: SERVE_CH_BANDS now includes 24-47h; set serve_ch false to revert all ch bands.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.183 • December 4, 2026 (rain chance for 24-47 hours averaged with weather.gov)</strong></summary>
 
 - Rain chance for 24-47 hours ahead is now the average of our own and weather.gov's (switch serve_pp_long, on). Nothing is fitted. Over 31 days with full weather.gov coverage the Brier score is 5.9% better than served (range -0.4 to +14.4, better on 22 of 31 days, both halves positive: +4.5 and +8.3). It misses the usual lower-bound bar; shipped on the looser one-user bar, and the switch reverts it.
