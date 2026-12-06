@@ -115,7 +115,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_t_l2amp"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     return None
@@ -436,4 +436,39 @@ def apply_pp_long(entry, lead_h):
     entry["pp"] = entry["pp_ppmix"] = int(round((float(old) + float(nws)) / 2.0))
     entry["pp_applied"] = "ppmix"
     entry["pp_selector_source"] = "urmab"
+    return True
+
+
+# v0.7.186: stronger L2 for t at 2-5h. L2 adds delta = t_l2 - t_l1 (weighted station bias) to raw HRRR; the served t at 2-5h
+# is L2 (field-blend HRRR weight 1.0), so t = served + (K - 1) * delta with K = 2.0 doubles the applied station bias.
+# analysis/l2_amplitude_wf on URMA truth (12-06, 30 d): fixed K 2.0 +9.8% [+4.2, +14.6] 20/30 d, halves +4.6/+13.5;
+# walk-forward alpha +9.5% [+4.3, +14.2] 15/23 d (alpha drifting up 1.8 -> 2.6). K 2.5 fails (lo +0.1, first half -1.6).
+# Pair log layer "l2amp" (forecast_l2amp / error_l2amp); the replaced value is t_pre_l2amp.
+# Kill switch: {"serve_t_l2amp": false} in urma_blend_serve.json (absent = off).
+SERVE_T_L2AMP_BANDS = ("2-5",)
+T_L2AMP_K = 2.0
+
+
+def serving_t_l2amp():
+    """True when t at 2-5h is served with the L2 station bias amplified. Fails closed (False)."""
+    if not ENABLED:
+        return False
+    try:
+        from .. import runtime_tables
+        doc = runtime_tables.get(SERVE_TABLE, SERVE_PATH, _valid_serve)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  urma_blend_shadow: serve switch unreadable ({e}); not serving t 2-5h L2 amp")
+        return False
+    return bool(doc and doc.get("serve_t_l2amp") is True)
+
+
+def apply_t_l2amp(entry, lead_h):
+    """t = served t + (K - 1) * (t_l2 - t_l1) at 2-5h. Keeps the replaced value as t_pre_l2amp. True when it fired."""
+    old, l1, l2 = entry.get("t"), entry.get("t_l1"), entry.get("t_l2")
+    if None in (old, l1, l2) or not (2 <= lead_h < 6) or not serving_t_l2amp():
+        return False
+    entry["t_pre_l2amp"] = old
+    entry["t"] = entry["t_l2amp"] = round(float(old) + (T_L2AMP_K - 1.0) * (float(l2) - float(l1)), 1)
+    entry["t_applied"] = "l2amp"
+    entry["t_selector_source"] = "urmab"
     return True

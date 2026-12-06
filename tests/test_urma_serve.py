@@ -412,3 +412,35 @@ def test_bundled_serve_doc_pp_long_on():
     import json
     doc = json.load(open(u.SERVE_PATH))
     assert doc.get("serve_pp_long") is True and u._valid_serve(doc) is None
+
+
+def _t_entry():
+    return {"t": 50.0, "t_l1": 48.0, "t_l2": 49.0, "t_applied": "tblend"}
+
+
+def test_t_l2amp_doubles_l2_delta_at_2_to_5h_only(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_t_l2amp": True})
+    for lead, ok in ((0, False), (1, False), (2, True), (5, True), (6, False), (30, False)):
+        e = _t_entry()
+        assert u.apply_t_l2amp(e, lead) is ok, lead
+        assert (e["t"] == 51.0) is ok
+    e = _t_entry(); u.apply_t_l2amp(e, 3)
+    assert e["t_pre_l2amp"] == 50.0 and e["t_l2amp"] == 51.0 and e["t_applied"] == "l2amp" and e["t_selector_source"] == "urmab"
+
+
+def test_t_l2amp_off_without_key_missing_layers_or_error(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True})
+    assert u.apply_t_l2amp(_t_entry(), 3) is False
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_t_l2amp": True})
+    e = _t_entry(); e["t_l2"] = None
+    assert u.apply_t_l2amp(e, 3) is False and e["t"] == 50.0
+    def boom(*a, **k):
+        raise RuntimeError("gcs down")
+    monkeypatch.setattr(runtime_tables, "get", boom)
+    assert u.apply_t_l2amp(_t_entry(), 3) is False
+
+
+def test_bundled_serve_doc_t_l2amp_on():
+    import json
+    doc = json.load(open(u.SERVE_PATH))
+    assert doc.get("serve_t_l2amp") is True and u._valid_serve(doc) is None

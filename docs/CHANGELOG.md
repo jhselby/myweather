@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.186 • December 6, 2026 (temperature 2-5 hours ahead: stronger station correction)</strong></summary>
+
+- Temperature for 2-5 hours ahead now applies twice as much of the station-network correction as before (switch serve_t_l2amp, on). Against URMA over 30 days it is 9.8% better than what was shown (range +4.2 to +14.6, better on 20 of 30 days, both halves positive: +4.6 and +13.5). The day-by-day fitted version scored +9.5% (+4.3 to +14.2). Applying 2.5 times the correction fails the bar, so 2.0 is the setting.
+- Architecture: t at 2-5h = served + (K-1) x (t_l2 - t_l1), K=2.0, written back through the urmab selector source (applied tag l2amp, pair-log layer l2amp, replaced value kept as t_pre_l2amp); set serve_t_l2amp false in urma_blend_serve.json to revert. Cove-side qualify is still False for t, so the first read is 12-13 d since-change.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.185 • December 5, 2026 (model page brought up to date)</strong></summary>
 
 - The model page's "Coming up" list and per-field notes now match what is live: dew point and wind from the URMA blend, gusts raw NBM, rain chance averaged with weather.gov at 24-47 hours, plus the dated since-change reads for Dec 6-11.
