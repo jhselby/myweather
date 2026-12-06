@@ -1205,6 +1205,7 @@
         <li><span class="fp-date">Dec 9</span><span><b>Dew point:</b> first since-change read of the URMA blend now served at every lead. Any lead band that is worse than before on 7 or more days goes back.</span></li>
         <li><span class="fp-date">Dec 10</span><span><b>Wind speed:</b> since-change read of the URMA blend, all four lead bands, same revert rule.</span></li>
         <li><span class="fp-date">Dec 11</span><span><b>Rain chance and high cloud at 24–47 h:</b> since-change reads (rain chance on the Brier score, high cloud against satellite cloud-top heights).</span></li>
+        <li><span class="fp-date">Dec 19</span><span><b>Temperature 2–5 h:</b> since-change read of the doubled station correction against URMA (switch serve_t_l2amp, v0.7.186).</span></li>
       </ul>
       <div style="margin-top:8px;font-size:0.8em;"><a href="#sec-state-now" style="color:#7fb3ff;">What is being tested, what was killed, what is not built →</a></div>
     </div>
@@ -2096,6 +2097,7 @@
     // ws since-change read (ws_urmab 0-5h) removed 2026-12-05 - CLOSED CLEAN: vs raw NBM +8.5% [+2.8,+14.0] 14 d, wins 7/7 last days, tripwire ok (urma_shadow_score). Four-band read moves to 12-10 below.
     { name: "ws since-change read, all four bands (v0.7.177-181)", closeDate: "2026-12-10", note: "python -m analysis.urma_shadow_score; vs raw NBM on URMA open directions; 24-47h was -0.2% [-7.7,+5.4] on 12-05, revert a band if lo<0 on >=7 d; switches serve_ws_short/mid/12/long" },
     { name: "pp 24-47h (Brier) and ch 24-47h since-change reads (v0.7.183-184)", closeDate: "2026-12-11", note: "pp mean(served, weather.gov) Brier vs served; ch raw HRRR vs shown on GOES (ch_goes_score); revert if lo<0 on >=7 d; switches serve_pp_long/serve_ch" },
+    { name: "t 2-5h L2 amplitude since-change read (v0.7.186)", closeDate: "2026-12-19", note: "served t vs t_pre_l2amp on URMA truth (pair log layer l2amp); revert if lo<0 on >=7 d; switch serve_t_l2amp" },
     // dp_urmab 0-5h serve call removed 2026-12-05 - SERVED (v0.7.182, 12-04): holdout vs served +28.9% [+18.5,+37.5] 26/31 d, vs weather.gov +23.6%. Since-change read folded into the 12-09 dp item.
     // t_stnoff night-offset serve call removed 2026-12-05 - CLOSED, NO SERVE (12-03): tripwire tripped, 6-11 +5.2% [-12,+24], 24-47 -3.1%.
     { name: "Cove-side t/dp verdict (plan 1.8) + weather.gov bar switch", closeDate: "2026-12-06", note: "mesonet_cove_qualify; no scores until yard, Driftwood Rd, Neptune Rd all have 10 nights (12-05: 13/13/26 nights, eligible; t and dp qualify False)" },
