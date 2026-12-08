@@ -106,7 +106,7 @@ def _urma(var="TMP", store="urma_truth_t.json"):
 # wg/cc/h. URMA rows do not need observed_stations, so this series starts before 11-02.
 DAILY_SPEC = {
     "t": ("weather.gov", "URMA"), "dp": ("weather.gov", "URMA"), "ws": ("weather.gov", "URMA"),
-    "wd": ("weather.gov", "logged observed"), "pp": ("weather.gov", "logged observed"),
+    "wd": ("weather.gov", "logged observed"), "pp": ("weather.gov", "MRMS radar"),
     "wg": ("raw NBM", "URMA"), "cc": ("raw NBM", "URMA"), "h": ("raw NBM", "stations"),
 }
 # 11-22 (plan Step 3.1/3.2): h is the only field graded on the Mesonet (stations), and at 2-5h the
@@ -161,6 +161,17 @@ def _cc_summ(b):
             "served_bias_urma": round(b["bias"] / b["n"], 3),
             "observed_mae_urma": round(b["obs"] / b["n"], 3),
             "total_lift_urma_pct": _lift(b["pub"], b["srv"])}
+
+
+def _mrms():
+    """{'YYYY-MM-DDTHH' UTC hour-end: 0/100 wet outcome}: MRMS 1h QPE at the Cove >= 0.25 mm (analysis/mrms_truth_backfill.py).
+    v0.7.187: one truth for the whole history. The logged gauge 'observed' used an older instantaneous-rate rule before v0.7.124 (11-20) that over-called wet hours (gauge-only wet 11% of Sep hours, 5% Oct); since 11-21 gauge and radar agree to ~1-2%."""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "output", "mrms_cove_hourly.json")) as fh:
+            raw = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return {f"{k[:4]}-{k[4:6]}-{k[6:8]}T{k[8:10]}": (100.0 if v[0] >= 0.25 else 0.0) for k, v in raw.items() if v and v[0] is not None}
 
 
 def _utc_hour(valid_time):
@@ -221,6 +232,7 @@ def build(path=None):
     nws_sh = {f: {"n": 0, "nws": 0.0, "srv": 0.0} for f in ("wd", "pp")}
     daily = {f: defaultdict(_daily_new) for f in DAILY_SPEC}
     pp_brier = defaultdict(lambda: {"n": 0, "srv": 0.0, "bar": 0.0})   # 11-23: squared error per valid day
+    mrms = _mrms()   # v0.7.187: pp outcome = radar wet/dry, not the dew-prone gauge
     with open(path) as fin:
         for line in fin:
             m = _FIELD_RX.search(line)
@@ -231,6 +243,11 @@ def build(path=None):
                 except json.JSONDecodeError:
                     continue
                 f, nw, obs, lead, srv = r.get("field"), r.get("forecast_nws"), r.get("observed"), r.get("lead_h"), _prod_error(r)
+                if f == "pp" and None not in (obs, srv) and mrms:
+                    y = mrms.get(_utc_hour(r.get("valid_time") or ""))
+                    if y is None:
+                        continue
+                    srv, obs = srv + obs - y, y   # forecast stays; outcome becomes radar
                 if f in nws_sh and None not in (nw, obs, lead, srv) and 2 <= lead < 48:
                     en = nw - obs
                     if f == "wd":

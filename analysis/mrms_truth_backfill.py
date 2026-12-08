@@ -5,6 +5,7 @@ stamp, 0.01 deg grid. Writes analysis/output/mrms_cove_hourly.json {YYYYMMDDHH (
 -3 (missing) is stored as null. Resumable (skips hours already present).
 
     PYTHONPATH=. .venv/bin/python -m analysis.mrms_truth_backfill 2026-08-31 2026-12-07
+    PYTHONPATH=. .venv/bin/python -m analysis.mrms_truth_backfill          # last 14 days (what the digest runs)
 """
 import gzip
 import json
@@ -52,11 +53,15 @@ def fetch(stamp):
 
 
 def main():
-    a, b = (datetime.strptime(x, "%Y-%m-%d") for x in sys.argv[1:3])
+    if len(sys.argv) >= 3:
+        a, b = (datetime.strptime(x, "%Y-%m-%d") for x in sys.argv[1:3])
+    else:   # no args (the daily digest runs every analysis/*.py): refresh the last 14 days, resumable
+        b = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+        a = b - timedelta(days=14)
     data = json.loads(OUT.read_text()) if OUT.exists() else {}
     todo = []
     t = a
-    while t <= b + timedelta(hours=23):
+    while t <= min(b + timedelta(hours=23), datetime.utcnow() - timedelta(hours=3)):   # Pass2 lands ~1-2 h late
         s = t.strftime("%Y%m%d%H")
         if s not in data:
             todo.append(s)

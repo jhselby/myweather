@@ -445,8 +445,9 @@ def apply_pp_long(entry, lead_h):
 
 
 # v0.7.187: rain chance at 0-23h recalibrated (Platt, per band) against RADAR truth (MRMS 1h QPE >= 0.25 mm at the Cove).
-# The pair-log gauge truth calls 12.9% of hours wet vs radar 9.0%; the extra wet hours cluster 02-06 ET (dew on the sensor),
-# so the gauge hid that served pp under-forecasts low and mid probabilities (fc 14% -> radar 21%, 24% -> 35%, 34% -> 43%).
+# Against radar served pp under-forecasts low and mid probabilities (fc 14% -> radar 21%, 24% -> 35%, 34% -> 43%); the pair-log
+# gauge truth before v0.7.124 (11-20; instantaneous rate) over-called wet hours (gauge-only wet 11% Sep, 5% Oct) and hid it.
+# On the station-network rule used since 11-21 the radar-fit curve still wins +25.5/+20.9/+12.9% (0-5/6-11/12-23h, lo > 0, 14-15/18 d).
 # p' = sigmoid(a * logit(p) + b), (a, b) from analysis/mrms_truth_backfill + pp_cal_radar walk-forward (100 d, stable across
 # halves: 0-5h a 1.44/1.47 b 1.02/0.86). Walk-forward vs served on radar: 0-5h +11.7%, 6-11h +10.0%, 12-23h +7.6% (24/35 d,
 # halves +9.5/+15.7); vs weather.gov on radar 0-5h +31.6% [+14.5,+47.6]. Shipped on the looser one-user bar (lo < 0 vs served).
