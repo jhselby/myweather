@@ -92,10 +92,11 @@ def main():
                 results[(h, k, s)] = rmse
                 row.append(rmse)
             print(f"{k:3d} " + " ".join(f"{r:10.2f}" for r in row))
-    base = results.get((3, max(KS), 0))
-    cheap = results.get((3, 6, 60))
+    kmax = max(k for k in KS if k <= len(ids))
+    base = results.get((3, kmax, 0))
+    cheap = results.get((3, min(6, kmax), 60))
     print(f"\nVERDICT mesonet_cadence_replay: bias estimate error vs full network 3 h ahead: "
-          f"12 stations fresh {base:.2f}F, 6 stations hourly {cheap:.2f}F; (Tempest stand-in, "
+          f"{kmax} stations fresh {base:.2f}F, {min(6, kmax)} stations hourly {cheap:.2f}F; (Tempest stand-in, "
           f"{len(times)} ticks) -> if these are within ~0.1F, hourly polling of a handful costs little")
 
 

@@ -1,5 +1,5 @@
 {
- "version": "v0.7.177",
+ "version": "v0.7.186",
  "components": [
   {
    "name": "HRRR cascade",
@@ -66,6 +66,62 @@
   "mesonet_cove_adjust_curated.json"
  ],
  "changes": [
+  {
+   "version": "v0.7.186",
+   "date": "December 6, 2026",
+   "iso": "2026-12-06",
+   "title": "temperature 2-5 hours ahead: stronger station correction",
+   "change": "t at 2-5h = served + (K-1) x (t_l2 - t_l1), K=2.0, written back through the urmab selector source (applied tag l2amp, pair-log layer l2amp, replaced value kept as t_pre_l2amp); set serve_t_l2amp false in urma_blend_serve.json to revert. Cove-side qualify is still False for t, so the first read is 12-13 d since-change."
+  },
+  {
+   "version": "v0.7.184",
+   "date": "December 4, 2026",
+   "iso": "2026-12-04",
+   "title": "high cloud for 24-47 hours from raw HRRR",
+   "change": "SERVE_CH_BANDS now includes 24-47h; set serve_ch false to revert all ch bands."
+  },
+  {
+   "version": "v0.7.183",
+   "date": "December 4, 2026",
+   "iso": "2026-12-04",
+   "title": "rain chance for 24-47 hours averaged with weather.gov",
+   "change": "pp at 24-47h is written back to precipitation_probability through the urmab selector source (applied tag ppmix, pair-log layer ppmix, replaced value kept as pp_pre_urmab); set serve_pp_long false in urma_blend_serve.json to revert."
+  },
+  {
+   "version": "v0.7.182",
+   "date": "December 4, 2026",
+   "iso": "2026-12-04",
+   "title": "dew point for 0-5 hours from the URMA blend",
+   "change": "dp at 0-5h is served from dp_urmab (switch serve_dp_short in urma_blend_serve.json); set it false to revert."
+  },
+  {
+   "version": "v0.7.181",
+   "date": "December 3, 2026",
+   "iso": "2026-12-03",
+   "title": "wind speed for 24-47 hours from the URMA blend",
+   "change": "ws at 24-47h is served from ws_urmab (switch serve_ws_long in urma_blend_serve.json); set it false to revert."
+  },
+  {
+   "version": "v0.7.180",
+   "date": "December 3, 2026",
+   "iso": "2026-12-03",
+   "title": "wind speed for 12-23 hours from the URMA blend",
+   "change": "ws at 12-23h is served from ws_urmab (switch serve_ws_12 in urma_blend_serve.json); set it false to revert."
+  },
+  {
+   "version": "v0.7.179",
+   "date": "December 3, 2026",
+   "iso": "2026-12-03",
+   "title": "wind speed for 6-11 hours from the URMA blend",
+   "change": "ws at 6-11h is served from ws_urmab (switch serve_ws_mid in urma_blend_serve.json); set it false to revert."
+  },
+  {
+   "version": "v0.7.178",
+   "date": "December 2, 2026",
+   "iso": "2026-12-02",
+   "title": "dew point for 24-47 hours from the URMA blend",
+   "change": "dp at 24-47h is served from dp_urmab (switch serve_dp_long in urma_blend_serve.json); set it false to revert."
+  },
   {
    "version": "v0.7.177",
    "date": "November 30, 2026",
@@ -251,6 +307,60 @@
  ],
  "releases": [
   {
+   "version": "v0.7.186",
+   "date": "December 6, 2026",
+   "iso": "2026-12-06",
+   "title": "temperature 2-5 hours ahead: stronger station correction"
+  },
+  {
+   "version": "v0.7.185",
+   "date": "December 5, 2026",
+   "iso": "2026-12-05",
+   "title": "model page brought up to date"
+  },
+  {
+   "version": "v0.7.184",
+   "date": "December 4, 2026",
+   "iso": "2026-12-04",
+   "title": "high cloud for 24-47 hours from raw HRRR"
+  },
+  {
+   "version": "v0.7.183",
+   "date": "December 4, 2026",
+   "iso": "2026-12-04",
+   "title": "rain chance for 24-47 hours averaged with weather.gov"
+  },
+  {
+   "version": "v0.7.182",
+   "date": "December 4, 2026",
+   "iso": "2026-12-04",
+   "title": "dew point for 0-5 hours from the URMA blend"
+  },
+  {
+   "version": "v0.7.181",
+   "date": "December 3, 2026",
+   "iso": "2026-12-03",
+   "title": "wind speed for 24-47 hours from the URMA blend"
+  },
+  {
+   "version": "v0.7.180",
+   "date": "December 3, 2026",
+   "iso": "2026-12-03",
+   "title": "wind speed for 12-23 hours from the URMA blend"
+  },
+  {
+   "version": "v0.7.179",
+   "date": "December 3, 2026",
+   "iso": "2026-12-03",
+   "title": "wind speed for 6-11 hours from the URMA blend"
+  },
+  {
+   "version": "v0.7.178",
+   "date": "December 2, 2026",
+   "iso": "2026-12-02",
+   "title": "dew point for 24-47 hours from the URMA blend"
+  },
+  {
    "version": "v0.7.177",
    "date": "November 30, 2026",
    "iso": "2026-11-30",
@@ -267,60 +377,6 @@
    "date": "November 29, 2026",
    "iso": "2026-11-29",
    "title": "dew point 6-23h served from the URMA blend"
-  },
-  {
-   "version": "v0.7.174",
-   "date": "November 29, 2026",
-   "iso": "2026-11-29",
-   "title": "dew point URMA blend shadowed at 0-5h too"
-  },
-  {
-   "version": "v0.7.173",
-   "date": "November 28, 2026",
-   "iso": "2026-11-28",
-   "title": "wind worry score treats SW wind as reaching the Cove"
-  },
-  {
-   "version": "v0.7.172",
-   "date": "November 28, 2026",
-   "iso": "2026-11-28",
-   "title": "wind scored only where the Cove is open to it"
-  },
-  {
-   "version": "v0.7.171",
-   "date": "November 27, 2026",
-   "iso": "2026-11-27",
-   "title": "high cloud for the next 5 hours now comes from HRRR too"
-  },
-  {
-   "version": "v0.7.170",
-   "date": "November 27, 2026",
-   "iso": "2026-11-27",
-   "title": "high cloud scored on what the app showed"
-  },
-  {
-   "version": "v0.7.169",
-   "date": "November 27, 2026",
-   "iso": "2026-11-27",
-   "title": "wind speed 6-23 h now comes straight from NBM; high cloud shown as scored"
-  },
-  {
-   "version": "v0.7.168",
-   "date": "November 27, 2026",
-   "iso": "2026-11-27",
-   "title": "fog card no longer goes blank when the forecast feed is down"
-  },
-  {
-   "version": "v0.7.167",
-   "date": "November 27, 2026",
-   "iso": "2026-11-27",
-   "title": "selector scoring on the scorecard's truth"
-  },
-  {
-   "version": "v0.7.166",
-   "date": "November 26, 2026",
-   "iso": "2026-11-26",
-   "title": "Mesonet map: Weather Underground readings show their age"
   }
  ],
  "layers": {
@@ -356,152 +412,152 @@
    "cells": {
     "cc": {
      "0-5": {
-      "shift": 9.631,
+      "shift": 9.773,
       "verdict": "SKIP",
-      "improve_pct": -8.83,
-      "n": 10704
+      "improve_pct": -9.12,
+      "n": 10509
      },
      "5-20": {
-      "shift": 13.872,
+      "shift": 12.26,
       "verdict": "SKIP",
-      "improve_pct": -14.42,
-      "n": 3324
+      "improve_pct": -18.51,
+      "n": 3617
      },
      "20-50": {
-      "shift": 1.575,
+      "shift": 0.413,
       "verdict": "SKIP",
-      "improve_pct": -1.0,
-      "n": 2066
+      "improve_pct": -0.31,
+      "n": 2116
      },
      "50-80": {
-      "shift": -24.558,
+      "shift": -26.201,
       "verdict": "SHIP",
-      "improve_pct": 24.15,
-      "n": 1939
+      "improve_pct": 27.23,
+      "n": 1868
      },
      "80-95": {
-      "shift": -44.863,
+      "shift": -46.271,
       "verdict": "SHIP",
-      "improve_pct": 38.97,
-      "n": 1585
+      "improve_pct": 42.76,
+      "n": 1536
      },
      "95-100": {
-      "shift": -31.038,
-      "verdict": "SKIP",
-      "improve_pct": 0.58,
-      "n": 14937
+      "shift": -33.792,
+      "verdict": "SHIP",
+      "improve_pct": 8.19,
+      "n": 15009
      }
     },
     "cl": {
      "0-5": {
-      "shift": 3.918,
+      "shift": 4.23,
       "verdict": "SKIP",
-      "improve_pct": -42.54,
-      "n": 18405
+      "improve_pct": -36.62,
+      "n": 18709
      },
      "5-20": {
-      "shift": 11.386,
+      "shift": 11.253,
       "verdict": "SKIP",
-      "improve_pct": -19.8,
-      "n": 4076
+      "improve_pct": -20.96,
+      "n": 4050
      },
      "20-50": {
-      "shift": 4.213,
+      "shift": 2.672,
       "verdict": "SKIP",
-      "improve_pct": -2.33,
-      "n": 2390
+      "improve_pct": -1.69,
+      "n": 2230
      },
      "50-80": {
-      "shift": -20.362,
+      "shift": -22.419,
       "verdict": "SHIP",
-      "improve_pct": 8.08,
-      "n": 1704
+      "improve_pct": 10.31,
+      "n": 1557
      },
      "80-95": {
-      "shift": -34.686,
+      "shift": -41.889,
       "verdict": "SHIP",
-      "improve_pct": 12.75,
-      "n": 1009
+      "improve_pct": 26.6,
+      "n": 903
      },
      "95-100": {
-      "shift": -26.955,
+      "shift": -27.166,
       "verdict": "SKIP",
-      "improve_pct": -15.09,
-      "n": 6913
+      "improve_pct": -13.62,
+      "n": 6918
      }
     },
     "cm": {
      "0-5": {
-      "shift": 6.143,
+      "shift": 5.057,
       "verdict": "SKIP",
-      "improve_pct": -54.21,
-      "n": 20252
+      "improve_pct": -60.7,
+      "n": 19697
      },
      "5-20": {
-      "shift": 8.181,
+      "shift": 2.192,
       "verdict": "SKIP",
-      "improve_pct": -11.2,
-      "n": 2152
+      "improve_pct": -6.89,
+      "n": 2056
      },
      "20-50": {
-      "shift": -12.099,
+      "shift": -16.803,
       "verdict": "SHIP",
-      "improve_pct": 15.8,
-      "n": 1378
+      "improve_pct": 26.62,
+      "n": 1282
      },
      "50-80": {
-      "shift": -37.646,
+      "shift": -43.281,
       "verdict": "SHIP",
-      "improve_pct": 39.13,
-      "n": 1442
+      "improve_pct": 47.62,
+      "n": 1395
      },
      "80-95": {
-      "shift": -64.094,
+      "shift": -67.218,
       "verdict": "SHIP",
-      "improve_pct": 61.35,
-      "n": 1006
+      "improve_pct": 65.37,
+      "n": 979
      },
      "95-100": {
-      "shift": -70.701,
+      "shift": -74.193,
       "verdict": "SHIP",
-      "improve_pct": 58.82,
-      "n": 8267
+      "improve_pct": 62.68,
+      "n": 8958
      }
     },
     "ch": {
      "0-5": {
-      "shift": 4.261,
+      "shift": 4.043,
       "verdict": "SKIP",
-      "improve_pct": -40.88,
-      "n": 20513
+      "improve_pct": -46.73,
+      "n": 20008
      },
      "5-20": {
-      "shift": 1.038,
+      "shift": 1.77,
       "verdict": "SKIP",
-      "improve_pct": -2.78,
-      "n": 2577
+      "improve_pct": -5.37,
+      "n": 2732
      },
      "20-50": {
-      "shift": -22.946,
+      "shift": -25.888,
       "verdict": "SHIP",
-      "improve_pct": 40.26,
-      "n": 1369
+      "improve_pct": 46.42,
+      "n": 2319
      },
      "50-80": {
-      "shift": -53.075,
+      "shift": -46.431,
       "verdict": "SHIP",
-      "improve_pct": 69.63,
-      "n": 9026
+      "improve_pct": 61.1,
+      "n": 8819
      },
      "80-95": {
-      "shift": -59.759,
+      "shift": -52.781,
       "verdict": "SHIP",
-      "improve_pct": 67.48,
-      "n": 1012
+      "improve_pct": 63.6,
+      "n": 489
      }
     }
    },
-   "fit_generated_at": "2026-11-30T11:55:48.992608+00:00"
+   "fit_generated_at": "2026-12-08T12:15:24.209929+00:00"
   }
  }
 }

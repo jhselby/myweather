@@ -3,29 +3,115 @@
  "calibration_days": 5,
  "references": {
   "yard": {
-   "nights": 3,
-   "eligible": false,
-   "earliest_read": "2026-12-02"
+   "nights": 16,
+   "eligible": true,
+   "earliest_read": "2026-12-02",
+   "scores": {
+    "t": {
+     "offset_day": 1.747,
+     "offset_night": 2.813,
+     "day": {
+      "n": 150,
+      "bias": 2.286,
+      "rmse": 3.031
+     },
+     "night": {
+      "n": 216,
+      "bias": 0.953,
+      "rmse": 1.55
+     }
+    },
+    "dp": {
+     "offset_day": -1.931,
+     "offset_night": -0.886,
+     "day": {
+      "n": 150,
+      "bias": -3.886,
+      "rmse": 4.483
+     },
+     "night": {
+      "n": 216,
+      "bias": -2.31,
+      "rmse": 2.933
+     }
+    }
+   }
   },
   "driftwood": {
-   "nights": 3,
-   "eligible": false,
-   "earliest_read": "2026-12-06"
+   "nights": 16,
+   "eligible": true,
+   "earliest_read": "2026-12-06",
+   "scores": {
+    "t": {
+     "day": {
+      "n": 154,
+      "bias": 0.354,
+      "rmse": 0.981
+     },
+     "night": {
+      "n": 224,
+      "bias": 0.197,
+      "rmse": 0.962
+     }
+    },
+    "dp": {
+     "day": {
+      "n": 154,
+      "bias": 0.146,
+      "rmse": 0.786
+     },
+     "night": {
+      "n": 224,
+      "bias": 0.221,
+      "rmse": 0.566
+     }
+    }
+   }
   },
   "neptune": {
-   "nights": 17,
+   "nights": 29,
    "eligible": true,
-   "earliest_read": "with the other references"
+   "earliest_read": "with the other references",
+   "scores": {
+    "t": {
+     "day": {
+      "n": 293,
+      "bias": 0.5,
+      "rmse": 1.475
+     },
+     "night": {
+      "n": 413,
+      "bias": -0.542,
+      "rmse": 0.949
+     }
+    },
+    "dp": {
+     "day": {
+      "n": 293,
+      "bias": -0.247,
+      "rmse": 0.687
+     },
+     "night": {
+      "n": 413,
+      "bias": -0.39,
+      "rmse": 0.642
+     }
+    }
+   }
   }
  },
  "verdict": {
   "t": {
-   "qualifies": null,
-   "why": "not eligible yet: a reference has fewer than 10 nights"
+   "qualifies": false,
+   "A_precision": true,
+   "B_yard_night": false,
+   "C_stations_night": true
   },
   "dp": {
-   "qualifies": null,
-   "why": "not eligible yet: a reference has fewer than 10 nights"
+   "qualifies": false,
+   "A_precision": false,
+   "B_yard_night": false,
+   "C_stations_night": true
   }
  }
 }
