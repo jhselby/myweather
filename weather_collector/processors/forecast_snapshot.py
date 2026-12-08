@@ -294,7 +294,7 @@ def _build_learned_features(field, i, ims_i, valid_hour_local, derived, cross_ru
     }
 
 
-def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extract=None, current=None, hyperlocal=None, cross_run_spread=None, ecmwf_hourly=None, ens_pp=None):
+def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extract=None, current=None, hyperlocal=None, cross_run_spread=None, ecmwf_hourly=None, ens_pp=None, gem_t=None):
     """Append a snapshot of the corrected 48h forecast for later validation.
     Prunes snapshots older than RETENTION_DAYS on each write. No-op if the
     hourly data has no usable hours.
@@ -842,6 +842,10 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
             for _ek, _col in (("ens", "pp_ens"), ("ens_e", "pp_ens_e"), ("ens_g", "pp_ens_g")):
                 if _en.get(_ek) is not None:
                     entry[_col] = round(float(_en[_ek]))
+        # v0.7.189 SHADOW — GEM 2 m temperature (F), local-hour keyed. Pair log layer gem (forecast_gem / error_gem for t).
+        _gt = (gem_t or {}).get(t[:13]) if isinstance(t, str) else None
+        if _gt is not None:
+            entry["t_gem"] = _round_for("t", float(_gt))
         # v0.6.431 — NWS gridpoint (NBM-derived) values at this hour.
         if nws_gridpoints:
             if target_utc is not None:

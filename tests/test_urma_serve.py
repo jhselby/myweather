@@ -506,3 +506,11 @@ def test_fetch_ensemble_pp_fails_to_none(monkeypatch):
     def boom(*a, **k): raise RuntimeError("down")
     monkeypatch.setattr(om.requests, "get", boom)
     assert om.fetch_ensemble_pp() is None
+
+
+def test_fetch_gem_t_keys_by_local_hour_and_fails_to_none(monkeypatch):
+    from weather_collector.fetchers import open_meteo as om
+    monkeypatch.setattr(om, "_om_get", lambda p, l: ({"hourly": {"time": ["2026-12-08T13:00", "2026-12-08T14:00"], "temperature_2m": [46.1, None]}}, {}))
+    assert om.fetch_gem_t() == {"2026-12-08T13": 46.1}
+    monkeypatch.setattr(om, "_om_get", lambda p, l: (None, {}))
+    assert om.fetch_gem_t() is None

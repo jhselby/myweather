@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.189 • December 8, 2026 (Canadian model temperature recorded for testing)</strong></summary>
+
+- The collector now also records the Canadian model's (GEM) temperature for each of the next 48 hours. It is only recorded, never shown or used. After about three weeks it gets scored against URMA as a possible fourth input to the temperature blend; in the earlier backtest it added 1.2 to 1.9 points but with intervals spanning zero, so the forward data decides.
+- Architecture: SHADOW. open_meteo.fetch_gem_t() (one api.open-meteo.com call per run, models=gem_seamless, None on failure) feeds forecast_snapshot, which stamps t_gem; the pair log carries it as forecast_gem / error_gem for t. Not part of the applied_layer walk. Remove the fetch call in collector.py to stop it.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.188 • December 8, 2026 (ensemble rain chance recorded for testing)</strong></summary>
 
 - The collector now also records an ensemble rain chance for each of the next 48 hours: the share of the 51 ECMWF and 31 GEFS ensemble members that put at least 0.01 inch of rain in that hour. It is only recorded, never shown or used. In a few weeks it gets scored against radar (the same test the v0.7.187 rain curve passed) to decide whether a true ensemble probability beats our single-model rain chance.

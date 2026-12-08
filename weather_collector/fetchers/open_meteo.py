@@ -90,6 +90,22 @@ def fetch_daily_ecmwf():
             logging.error("  ✗ GFS fallback also failed - no daily forecast available")
     return data, meta
 
+def fetch_gem_t():
+    """v0.7.189 SHADOW: Environment Canada GEM (gem_seamless) hourly 2 m temperature, {'YYYY-MM-DDTHH' local: F}.
+    Candidate fourth input of the t blend (analysis/urma_blend_models: GEM adds +1.2..1.9 pts to B3, intervals span 0).
+    Best-effort, one call, no retry, None on any failure. Never served."""
+    params = {"latitude": LAT, "longitude": LON, "hourly": "temperature_2m", "models": "gem_seamless",
+              "forecast_hours": 48, "past_hours": 0, **OM_UNITS}
+    data, _meta = _om_get(params, "GEM hourly")
+    try:
+        h = (data or {}).get("hourly") or {}
+        out = {ts[:13]: float(v) for ts, v in zip(h.get("time") or [], h.get("temperature_2m") or []) if v is not None}
+        return out or None
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  GEM t unavailable: {redact_secrets(e)}")
+        return None
+
+
 ENS_WET_IN = 0.01   # a member is "wet" in an hour at >= 0.01 in (0.254 mm), the radar truth threshold
 
 

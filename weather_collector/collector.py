@@ -861,6 +861,12 @@ def main():
             } or None
     except Exception as e:
         logging.warning(f"  ⚠  ECMWF hourly unavailable: {redact_secrets(e)}")
+    gem_t = None
+    try:
+        from .fetchers.open_meteo import fetch_gem_t
+        gem_t = fetch_gem_t()   # v0.7.189 shadow GEM temperature (never served)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  GEM t unavailable: {redact_secrets(e)}")
     ens_pp = None
     try:
         from .fetchers.open_meteo import fetch_ensemble_pp
@@ -872,6 +878,7 @@ def main():
             weather_data.get("hourly", {}),
             ecmwf_hourly=ecmwf_hourly,
             ens_pp=ens_pp,
+            gem_t=gem_t,
             derived=weather_data.get("derived", {}),
             nws_gridpoints=weather_data.get("nws_gridpoints"),
             nbm_extract=nbm_extract,
