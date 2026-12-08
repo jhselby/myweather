@@ -57,6 +57,7 @@ SERVE_CHANGES = (
     ("pp", ("24-47",), "2026-12-04T14:30", "v0.7.183 pp = mean(served, weather.gov) at 24-47h"),
     ("ch", ("24-47",), "2026-12-04T18:30", "v0.7.184 ch raw HRRR 24-47h"),
     ("t", ("0-5",), "2026-12-06T08:34", "v0.7.186 t 2-5h stronger L2 (serve_t_l2amp, K=2.0); deployed 13:34Z"),
+    ("pp", ("0-5", "6-11", "12-23"), "2026-12-08T08:37", "v0.7.187 pp Platt recalibration on radar truth (0-23h)"),
 )
 _BAND_HI = {"0-5": 6, "6-11": 12, "12-23": 24, "24-47": 48}
 

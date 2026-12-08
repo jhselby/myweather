@@ -444,3 +444,40 @@ def test_bundled_serve_doc_t_l2amp_on():
     import json
     doc = json.load(open(u.SERVE_PATH))
     assert doc.get("serve_t_l2amp") is True and u._valid_serve(doc) is None
+
+
+_PP_CAL_DOC = {"serve": True, "serve_pp_cal": True, "pp_cal": {"0-5": [1.45, 0.97], "6-11": [1.36, 0.74], "12-23": [1.37, 0.53]}}
+
+
+def test_pp_cal_recalibrates_0_to_23h_only(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: _PP_CAL_DOC)
+    for lead, ok in ((0, True), (5, True), (6, True), (23, True), (24, False), (47, False)):
+        e = _pp_entry(14)
+        assert u.apply_pp_cal(e, lead) is ok, lead
+        assert (e["pp"] != 14) is ok
+    e = _pp_entry(14); u.apply_pp_cal(e, 2)
+    assert e["pp_pre_ppcal"] == 14 and e["pp_ppcal"] == e["pp"] == 16 and e["pp_applied"] == "ppcal" and e["pp_selector_source"] == "urmab"
+    e = _pp_entry(50); u.apply_pp_cal(e, 2); assert e["pp"] == 73
+    e = _pp_entry(0); u.apply_pp_cal(e, 2); assert e["pp"] == 0
+    e = _pp_entry(100); u.apply_pp_cal(e, 2); assert e["pp"] == 100
+
+
+def test_pp_cal_off_without_key_table_or_error(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "pp_cal": _PP_CAL_DOC["pp_cal"]})
+    assert u.apply_pp_cal(_pp_entry(14), 2) is False
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_pp_cal": True})
+    assert u.apply_pp_cal(_pp_entry(14), 2) is False
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: _PP_CAL_DOC)
+    assert u.apply_pp_cal({"pp": None}, 2) is False
+    def boom(*a, **k): raise RuntimeError("x")
+    monkeypatch.setattr(runtime_tables, "get", boom)
+    assert u.apply_pp_cal(_pp_entry(14), 2) is False
+
+
+def test_pp_cal_table_validation_and_bundled_doc():
+    assert u._valid_serve({"serve": True, "pp_cal": {"0-5": [1.4, 0.9]}}) is None
+    assert u._valid_serve({"serve": True, "pp_cal": {"0-5": [1.4]}}) is not None
+    assert u._valid_serve({"serve": True, "serve_pp_cal": "yes"}) is not None
+    import json, pathlib
+    doc = json.loads((pathlib.Path(__file__).resolve().parents[1] / "weather_collector/data/urma_blend_serve.json").read_text())
+    assert doc.get("serve_pp_cal") is True and u._valid_serve(doc) is None

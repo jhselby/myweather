@@ -1,5 +1,5 @@
 {
- "version": "v0.7.186",
+ "version": "v0.7.187",
  "components": [
   {
    "name": "HRRR cascade",
@@ -66,6 +66,13 @@
   "mesonet_cove_adjust_curated.json"
  ],
  "changes": [
+  {
+   "version": "v0.7.187",
+   "date": "December 8, 2026",
+   "iso": "2026-12-08",
+   "title": "rain chance 0-23 hours ahead: recalibrated on radar",
+   "change": "Platt curve p' = sigmoid(a x logit(p) + b) per band, table pp_cal in urma_blend_serve.json (0-5h 1.45/0.97, 6-11h 1.36/0.74, 12-23h 1.37/0.53), written back through the urmab selector source (applied tag ppcal, pair-log layer ppcal, replaced value kept as pp_pre_ppcal). New analysis/mrms_truth_backfill.py pulls hourly MRMS QPE for the Cove from the public AWS bucket. Shipped on the looser one-user bar (interval vs shown spans 0). Set serve_pp_cal false to revert without a deploy."
+  },
   {
    "version": "v0.7.186",
    "date": "December 6, 2026",
@@ -307,6 +314,12 @@
  ],
  "releases": [
   {
+   "version": "v0.7.187",
+   "date": "December 8, 2026",
+   "iso": "2026-12-08",
+   "title": "rain chance 0-23 hours ahead: recalibrated on radar"
+  },
+  {
    "version": "v0.7.186",
    "date": "December 6, 2026",
    "iso": "2026-12-06",
@@ -371,12 +384,6 @@
    "date": "November 29, 2026",
    "iso": "2026-11-29",
    "title": "switch ready for dew point 24-47h; walk-forward tools all hold back 2 days"
-  },
-  {
-   "version": "v0.7.175",
-   "date": "November 29, 2026",
-   "iso": "2026-11-29",
-   "title": "dew point 6-23h served from the URMA blend"
   }
  ],
  "layers": {

@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.187 • December 8, 2026 (rain chance 0-23 hours ahead: recalibrated on radar)</strong></summary>
+
+- The rain chance for the next 23 hours is now recalibrated (switch serve_pp_cal, on). The hourly rain gauge we scored against calls 12.9% of hours wet; NOAA radar (MRMS) at the Cove calls 9.0%, and the extra gauge hours cluster before dawn (dew on the sensor). Scored against radar, our low and middle chances were too low (a 14% forecast verified 21%, 24% verified 35%). The new curve is 7-12% better than what was shown (24 of 35 days) and 31.6% better than weather.gov at 0-5 hours (25 of 33 days); its fit was the same in both halves of the 100 days.
+- Architecture: Platt curve p' = sigmoid(a x logit(p) + b) per band, table pp_cal in urma_blend_serve.json (0-5h 1.45/0.97, 6-11h 1.36/0.74, 12-23h 1.37/0.53), written back through the urmab selector source (applied tag ppcal, pair-log layer ppcal, replaced value kept as pp_pre_ppcal). New analysis/mrms_truth_backfill.py pulls hourly MRMS QPE for the Cove from the public AWS bucket. Shipped on the looser one-user bar (interval vs shown spans 0). Set serve_pp_cal false to revert without a deploy.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.186 • December 6, 2026 (temperature 2-5 hours ahead: stronger station correction)</strong></summary>
 
 - Temperature for 2-5 hours ahead now applies twice as much of the station-network correction as before (switch serve_t_l2amp, on). Against URMA over 30 days it is 9.8% better than what was shown (range +4.2 to +14.6, better on 20 of 30 days, both halves positive: +4.6 and +13.5). The day-by-day fitted version scored +9.5% (+4.3 to +14.2). Applying 2.5 times the correction fails the bar, so 2.0 is the setting.

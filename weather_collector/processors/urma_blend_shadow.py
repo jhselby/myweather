@@ -17,6 +17,7 @@ t is kept as `t_pre_urmab` (pair log error_pre_urmab) so analysis/urma_shadow_sc
 the blend against what users would have seen without it.
 """
 import logging
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -115,9 +116,13 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_t_l2amp"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
+    cal = doc.get("pp_cal")
+    if cal is not None and not (isinstance(cal, dict) and all(
+            isinstance(v, list) and len(v) == 2 and all(isinstance(x, (int, float)) for x in v) for v in cal.values())):
+        return "pp_cal must map band -> [a, b]"
     return None
 
 
@@ -435,6 +440,47 @@ def apply_pp_long(entry, lead_h):
     entry["pp_pre_urmab"] = old
     entry["pp"] = entry["pp_ppmix"] = int(round((float(old) + float(nws)) / 2.0))
     entry["pp_applied"] = "ppmix"
+    entry["pp_selector_source"] = "urmab"
+    return True
+
+
+# v0.7.187: rain chance at 0-23h recalibrated (Platt, per band) against RADAR truth (MRMS 1h QPE >= 0.25 mm at the Cove).
+# The pair-log gauge truth calls 12.9% of hours wet vs radar 9.0%; the extra wet hours cluster 02-06 ET (dew on the sensor),
+# so the gauge hid that served pp under-forecasts low and mid probabilities (fc 14% -> radar 21%, 24% -> 35%, 34% -> 43%).
+# p' = sigmoid(a * logit(p) + b), (a, b) from analysis/mrms_truth_backfill + pp_cal_radar walk-forward (100 d, stable across
+# halves: 0-5h a 1.44/1.47 b 1.02/0.86). Walk-forward vs served on radar: 0-5h +11.7%, 6-11h +10.0%, 12-23h +7.6% (24/35 d,
+# halves +9.5/+15.7); vs weather.gov on radar 0-5h +31.6% [+14.5,+47.6]. Shipped on the looser one-user bar (lo < 0 vs served).
+# Table in urma_blend_serve.json "pp_cal" {band: [a, b]}; kill switch serve_pp_cal (absent = off). Pair-log layer "ppcal"
+# (forecast_ppcal / error_ppcal, applied tag "ppcal"); the replaced value is pp_pre_ppcal.
+PP_CAL_BANDS = ("0-5", "6-11", "12-23")
+
+
+def _pp_cal_doc():
+    try:
+        from .. import runtime_tables
+        doc = runtime_tables.get(SERVE_TABLE, SERVE_PATH, _valid_serve)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  urma_blend_shadow: serve switch unreadable ({e}); not serving pp calibration")
+        return None
+    return doc if (doc and doc.get("serve_pp_cal") is True) else None
+
+
+def apply_pp_cal(entry, lead_h):
+    """Recalibrate served pp at 0-23h with the band's Platt (a, b). Keeps the replaced value as pp_pre_ppcal. True when it fired."""
+    old = entry.get("pp")
+    band = _band(lead_h, WG_BANDS)
+    if old is None or band not in PP_CAL_BANDS or not ENABLED:
+        return False
+    doc = _pp_cal_doc()
+    ab = (doc or {}).get("pp_cal", {}).get(band) if doc else None
+    if not ab:
+        return False
+    p = min(max(float(old) / 100.0, 1e-3), 1 - 1e-3)
+    z = ab[0] * math.log(p / (1 - p)) + ab[1]
+    new = int(round(100.0 / (1.0 + math.exp(-max(-30.0, min(30.0, z))))))
+    entry["pp_pre_ppcal"] = old
+    entry["pp"] = entry["pp_ppcal"] = max(0, min(100, new))
+    entry["pp_applied"] = "ppcal"
     entry["pp_selector_source"] = "urmab"
     return True
 
