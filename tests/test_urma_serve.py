@@ -481,3 +481,28 @@ def test_pp_cal_table_validation_and_bundled_doc():
     import json, pathlib
     doc = json.loads((pathlib.Path(__file__).resolve().parents[1] / "weather_collector/data/urma_blend_serve.json").read_text())
     assert doc.get("serve_pp_cal") is True and u._valid_serve(doc) is None
+
+
+def test_fetch_ensemble_pp_share_of_wet_members(monkeypatch):
+    from weather_collector.fetchers import open_meteo as om
+
+    class R:
+        def raise_for_status(self): pass
+        def json(self):
+            return {"hourly": {"time": ["2026-12-08T10:00", "2026-12-08T11:00"],
+                               "precipitation_ecmwf_ifs025_ensemble": [0.5, 0.5],   # the mean column is ignored
+                               "precipitation_member01_ecmwf_ifs025_ensemble": [0.02, 0.0],
+                               "precipitation_member02_ecmwf_ifs025_ensemble": [0.0, 0.0],
+                               "precipitation_member01_ncep_gefs025": [0.01, None],
+                               "precipitation_member02_ncep_gefs025": [0.009, 0.0]}}
+    monkeypatch.setattr(om.requests, "get", lambda *a, **k: R())
+    o = om.fetch_ensemble_pp()
+    assert o["2026-12-08T10"] == {"ens_e": 50.0, "ens_g": 50.0, "ens": 50.0}
+    assert o["2026-12-08T11"]["ens_e"] == 0.0 and o["2026-12-08T11"]["ens_g"] == 0.0
+
+
+def test_fetch_ensemble_pp_fails_to_none(monkeypatch):
+    from weather_collector.fetchers import open_meteo as om
+    def boom(*a, **k): raise RuntimeError("down")
+    monkeypatch.setattr(om.requests, "get", boom)
+    assert om.fetch_ensemble_pp() is None

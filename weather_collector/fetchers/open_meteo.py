@@ -90,6 +90,49 @@ def fetch_daily_ecmwf():
             logging.error("  ✗ GFS fallback also failed - no daily forecast available")
     return data, meta
 
+ENS_WET_IN = 0.01   # a member is "wet" in an hour at >= 0.01 in (0.254 mm), the radar truth threshold
+
+
+def fetch_ensemble_pp():
+    """v0.7.188 SHADOW: ensemble rain probability per local hour, {'YYYY-MM-DDTHH': {'ens_e': %, 'ens_g': %, 'ens': %}}.
+    Share of ECMWF IFS (51) and GEFS (31) members with >= 0.01 in that hour; 'ens' pools every member. Best-effort: one call,
+    no retry, returns None on any failure (the snapshot just carries no pp_ens). Never served."""
+    params = {
+        "latitude": LAT, "longitude": LON, "hourly": "precipitation",
+        "models": "ecmwf_ifs025,gfs025", "forecast_days": 3, **OM_UNITS,
+    }
+    try:
+        r = requests.get("https://ensemble-api.open-meteo.com/v1/ensemble", params=params, headers=HEADERS_DEFAULT, timeout=20)
+        r.raise_for_status()
+        h = r.json()["hourly"]
+        times = h["time"]
+        groups = {"ens_e": [], "ens_g": []}
+        for k, v in h.items():
+            if "_member" in k or k.startswith("precipitation_member"):
+                if "ecmwf" in k:
+                    groups["ens_e"].append(v)
+                elif "gefs" in k or "gfs" in k:
+                    groups["ens_g"].append(v)
+        if not groups["ens_e"] and not groups["ens_g"]:
+            return None
+        out = {}
+        for i, ts in enumerate(times):
+            row, wet, n = {}, 0, 0
+            for g, members in groups.items():
+                vals = [m[i] for m in members if i < len(m) and m[i] is not None]
+                if vals:
+                    w = sum(1 for x in vals if x >= ENS_WET_IN)
+                    row[g] = round(100.0 * w / len(vals), 1)
+                    wet += w; n += len(vals)
+            if n:
+                row["ens"] = round(100.0 * wet / n, 1)
+                out[ts[:13]] = row
+        return out or None
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  ensemble pp unavailable: {redact_secrets(e)}")
+        return None
+
+
 def fetch_directional_clouds(lat, lon, bearing_deg, distances_miles, skip_retry=False):
     """
     Fetch cloud cover at multiple points along a bearing.

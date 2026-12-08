@@ -74,7 +74,7 @@ def test_layer_tuples_match():
     # scoring but are not part of the HRRR-side applied_layer walk (NBM attribution is
     # selector_source; urmab must never be stamped as the served layer). ppmix and l2amp (v0.7.186) are
     # serve-time overlays stamped through ppmix_applied / t_applied, not walk layers.
-    hrrr_log = {k for k in error_log if k not in ("nws", "ecmwf", "urmab", "ppmix", "l2amp", "ppcal") and not k.endswith("_nbm")}
+    hrrr_log = {k for k in error_log if k not in ("nws", "ecmwf", "urmab", "ppmix", "l2amp", "ppcal", "ens", "ens_e", "ens_g") and not k.endswith("_nbm")}
     missing_in_log = set(snapshot) - set(error_log)
     missing_in_snap = hrrr_log - set(snapshot)
     assert not missing_in_log, (

@@ -861,10 +861,17 @@ def main():
             } or None
     except Exception as e:
         logging.warning(f"  ⚠  ECMWF hourly unavailable: {redact_secrets(e)}")
+    ens_pp = None
+    try:
+        from .fetchers.open_meteo import fetch_ensemble_pp
+        ens_pp = fetch_ensemble_pp()   # v0.7.188 shadow rain probability (never served)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  ensemble pp unavailable: {redact_secrets(e)}")
     try:
         append_forecast_snapshot(
             weather_data.get("hourly", {}),
             ecmwf_hourly=ecmwf_hourly,
+            ens_pp=ens_pp,
             derived=weather_data.get("derived", {}),
             nws_gridpoints=weather_data.get("nws_gridpoints"),
             nbm_extract=nbm_extract,

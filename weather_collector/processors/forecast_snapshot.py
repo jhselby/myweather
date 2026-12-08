@@ -294,7 +294,7 @@ def _build_learned_features(field, i, ims_i, valid_hour_local, derived, cross_ru
     }
 
 
-def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extract=None, current=None, hyperlocal=None, cross_run_spread=None, ecmwf_hourly=None):
+def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extract=None, current=None, hyperlocal=None, cross_run_spread=None, ecmwf_hourly=None, ens_pp=None):
     """Append a snapshot of the corrected 48h forecast for later validation.
     Prunes snapshots older than RETENTION_DAYS on each write. No-op if the
     hourly data has no usable hours.
@@ -835,6 +835,13 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
             for _ef in ("t", "h", "ws", "sr", "dp"):
                 if _ec.get(_ef) is not None:
                     entry[f"{_ef}_ecmwf"] = _round_for(_ef, float(_ec[_ef]))
+        # v0.7.188 SHADOW — ensemble rain probability (share of ECMWF/GEFS members wet), local-hour keyed. Pair log layers
+        # ens / ens_e / ens_g (forecast_ens ...); never served, never walked by applied_layer.
+        _en = (ens_pp or {}).get(t[:13]) if isinstance(t, str) else None
+        if _en:
+            for _ek, _col in (("ens", "pp_ens"), ("ens_e", "pp_ens_e"), ("ens_g", "pp_ens_g")):
+                if _en.get(_ek) is not None:
+                    entry[_col] = round(float(_en[_ek]))
         # v0.6.431 — NWS gridpoint (NBM-derived) values at this hour.
         if nws_gridpoints:
             if target_utc is not None:

@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.188 • December 8, 2026 (ensemble rain chance recorded for testing)</strong></summary>
+
+- The collector now also records an ensemble rain chance for each of the next 48 hours: the share of the 51 ECMWF and 31 GEFS ensemble members that put at least 0.01 inch of rain in that hour. It is only recorded, never shown or used. In a few weeks it gets scored against radar (the same test the v0.7.187 rain curve passed) to decide whether a true ensemble probability beats our single-model rain chance.
+- Architecture: SHADOW. open_meteo.fetch_ensemble_pp() (one call to ensemble-api.open-meteo.com per run, no retry, None on any failure) feeds forecast_snapshot, which stamps pp_ens / pp_ens_e / pp_ens_g on each hourly entry; the pair log carries them as forecast_ens / forecast_ens_e / forecast_ens_g / error_*. Not part of the applied_layer walk. No switch needed: remove the fetch call in collector.py to stop it.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.187 • December 8, 2026 (rain chance 0-23 hours ahead: recalibrated on radar)</strong></summary>
 
 - The rain chance for the next 23 hours is now recalibrated (switch serve_pp_cal, on). Scored against NOAA radar (MRMS) at the Cove, our low and middle chances were too low (a 14% forecast verified 21%, 24% verified 35%). The curve is fitted on radar; on the station-network rain rule used since 11-21 it is 12.9-25.5% better than what was shown at 0-23 hours (every band's lower bound above zero, 14-15 of 18 days), and on radar 7.6-11.7% better and 31.6% better than weather.gov at 0-5 hours. Its fit was the same in both halves of the 100 days. The older gauge truth (before v0.7.124, 11-20) called far more wet hours than radar (11% of September hours, 5% of October), which is why this was not visible before.
