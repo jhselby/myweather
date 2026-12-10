@@ -216,6 +216,10 @@ def main():
         _mv = base_dir / 'analysis' / 'mesonet_validation.json'
         if _mv.exists():
             (base_dir / 'mesonet_validation.json').write_text(_mv.read_text())
+        # Landing page "checked against Cove-side stations" line reads this verdict.
+        _mq = base_dir / 'analysis' / 'mesonet_cove_qualify.json'
+        if _mq.exists():
+            (base_dir / 'mesonet_cove_qualify.json').write_text(_mq.read_text())
 
         # Bump sw.js CACHE_VERSION to match — without this, the service worker
         # keeps serving the previous version's app shell (app.html, app.css,

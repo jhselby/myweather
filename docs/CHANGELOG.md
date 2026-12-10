@@ -1,4 +1,13 @@
 <details open>
+<summary><strong>v0.7.190 • December 10, 2026 (landing page: Cove-side check for temperature, humidity, dew point)</strong></summary>
+
+- The landing page line under the Mesonet used to say "Good enough to grade forecasts with: humidity qualifies, temperature not yet, dew point not yet". That was an old check against URMA, a coarse government grid that cannot see the water, and humidity passed it by 0.006. The line now reads "Checked against two Cove-side stations" and shows the new result: temperature confirmed, humidity confirmed, dew point not yet (it misses the held-out precision bar, 0.813 against 0.81).
+- The check compares the Mesonet, recomputed without each station, to Driftwood Rd and Neptune Rd. Your own station no longer gates it: against the Cove stations its night reading swings 0.4 to 2.9 F warmer from one night to the next, so a fixed correction cannot fix it. It is still reported as a diagnostic. Humidity now gets the same test, with a limit of 3 humidity points. The scoreboard still grades temperature against URMA; nothing served or scored changed.
+- Architecture: analysis/mesonet_cove_qualify.py gains GATE_YARD = False, NIGHT_BIAS_STATION_MAX_H = 3.0 and an h field (recompute_h); build.py copies analysis/mesonet_cove_qualify.json to the site root; index.html reads it in place of mesonet_validation.json. Tests: tests/test_mesonet_cove_qualify.py (11).
+
+</details>
+
+<details open>
 <summary><strong>v0.7.189 • December 8, 2026 (Canadian model temperature recorded for testing)</strong></summary>
 
 - The collector now also records the Canadian model's (GEM) temperature for each of the next 48 hours. It is only recorded, never shown or used. After about three weeks it gets scored against URMA as a possible fourth input to the temperature blend; in the earlier backtest it added 1.2 to 1.9 points but with intervals spanning zero, so the forward data decides.

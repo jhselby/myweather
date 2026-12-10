@@ -17,10 +17,12 @@ nights, the output has NO scores, only the night counts. The verdict combines al
 one early is reading a partial result. This stops anyone peeking before the pre-registered dates
 (yard Dec 2, Driftwood Rd Dec 6).
 
-Verdict for t (dp likewise with its own limits): qualifies only if
+Verdict for t (dp, h likewise with their own limits): qualifies only if
   A. precision (held-out agreement, from mesonet_validation.json) passes, AND
-  B. against the yard, after its offset, night rows: |bias| <= BIAS_MAX[f] and, for t, RMSE <= RMSE_MAX, AND
-  C. against Driftwood Rd and Neptune Rd: |night bias| <= NIGHT_BIAS_STATION_MAX each.
+  B. against the yard, after its offset, night rows: |bias| <= BIAS_MAX[f] and, for t, RMSE <= RMSE_MAX
+     (t and dp only; since 12-10 B is reported but does NOT gate, GATE_YARD = False), AND
+  C. against Driftwood Rd and Neptune Rd: |night bias| <= NIGHT_BIAS_STATION_MAX each
+     (h: NIGHT_BIAS_STATION_MAX_H RH points).
 Otherwise t stays graded on URMA, labelled, as now.
 
     PYTHONPATH=. .venv/bin/python -m analysis.mesonet_cove_qualify [archive_dir]
@@ -36,7 +38,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from analysis.mesonet_recompute import recompute_dp, recompute_t, station_inputs
+from analysis.mesonet_recompute import recompute_dp, recompute_h, recompute_t, station_inputs
 from weather_collector.utils import magnus_dew_point_f
 
 ET = ZoneInfo("America/New_York")
@@ -47,6 +49,10 @@ MIN_NIGHTS = 10
 BIAS_MAX = {"t": 0.5, "dp": 0.7}          # F, per reference, day and night separately
 RMSE_MAX = {"t": 1.0}                      # F, hourly RMSE of the difference (t only)
 NIGHT_BIAS_STATION_MAX = 1.0               # F, vs Driftwood Rd and Neptune Rd
+# --- 12-10 (Joe): the yard no longer gates; h gets the same Cove-station test. Limit fixed before scoring h. ---
+GATE_YARD = False                          # yard night bias drifts 0.4-2.9 F night to night (coop eave): reported, not a gate
+NIGHT_BIAS_STATION_MAX_H = 3.0             # RH points, vs Driftwood Rd and Neptune Rd (= the precision bar for h)
+FIELDS = ("t", "dp", "h")
 # --- fixed here, before any scoring (not stated numerically in 1.8) ---
 CALIBRATION_DAYS = 5                       # first N yard days fit the yard offset; scoring uses later days
 MIN_NIGHT_HOURS = 8                        # a calendar night counts only with this many valid hours
@@ -99,28 +105,35 @@ def yard_offsets(yard, anchor, hours):
 
 
 def verdict(field, yard_res, station_res, precision_ok):
-    """Plan 1.8 verdict for one field from the per-reference results (each None when ineligible)."""
-    if yard_res is None or any(r is None for r in station_res.values()):
+    """Plan 1.8 verdict for one field from the per-reference results (each None when ineligible).
+    The yard (B) gates only when GATE_YARD; it is always reported when present."""
+    if any(r is None for r in station_res.values()) or (GATE_YARD and yard_res is None):
         return {"qualifies": None, "why": "not eligible yet: a reference has fewer than %d nights" % MIN_NIGHTS}
-    y = yard_res["night"]
-    b_ok = y["bias"] is not None and abs(y["bias"]) <= BIAS_MAX[field] and (
-        field not in RMSE_MAX or y["rmse"] <= RMSE_MAX[field])
-    c_ok = all(r["night"]["bias"] is not None and abs(r["night"]["bias"]) <= NIGHT_BIAS_STATION_MAX
+    b_ok = None
+    if yard_res is not None and field in BIAS_MAX:
+        y = yard_res["night"]
+        b_ok = bool(y["bias"] is not None and abs(y["bias"]) <= BIAS_MAX[field] and (
+            field not in RMSE_MAX or y["rmse"] <= RMSE_MAX[field]))
+    lim = NIGHT_BIAS_STATION_MAX_H if field == "h" else NIGHT_BIAS_STATION_MAX
+    c_ok = all(r["night"]["bias"] is not None and abs(r["night"]["bias"]) <= lim
                for r in station_res.values())
-    return {"qualifies": bool(precision_ok and b_ok and c_ok), "A_precision": bool(precision_ok),
-            "B_yard_night": bool(b_ok), "C_stations_night": bool(c_ok)}
+    out = {"qualifies": bool(precision_ok and c_ok and (b_ok or not GATE_YARD)), "A_precision": bool(precision_ok),
+           "C_stations_night": bool(c_ok)}
+    if b_ok is not None:
+        out["B_yard_night_diagnostic"] = b_ok
+    return out
 
 
 def score(ticks, stations_meta, yard_obs, precision_ok, today=None):
     """ticks: {ts: tick}; yard_obs: [(epoch, {"t":..., "dp":...})]. Returns the output dict."""
     inp = station_inputs(stations_meta)
     out = {"min_nights": MIN_NIGHTS, "calibration_days": CALIBRATION_DAYS, "references": {}, "verdict": {}}
-    mes_all = {f: [] for f in ("t", "dp")}
-    mes_wo = {k: {f: [] for f in ("t", "dp")} for k in STATIONS}
-    stn = {k: {f: [] for f in ("t", "dp")} for k in STATIONS}
+    mes_all = {f: [] for f in FIELDS}
+    mes_wo = {k: {f: [] for f in FIELDS} for k in STATIONS}
+    stn = {k: {f: [] for f in FIELDS} for k in STATIONS}
     for ts, tick in sorted(ticks.items()):
         ep = datetime.strptime(ts, "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc).timestamp()
-        for f, fn in (("t", recompute_t), ("dp", recompute_dp)):
+        for f, fn in (("t", recompute_t), ("dp", recompute_dp), ("h", recompute_h)):
             v = fn(tick, inp)
             v = v[0] if isinstance(v, tuple) else v
             mes_all[f].append((ep, v))
@@ -133,19 +146,22 @@ def score(ticks, stations_meta, yard_obs, precision_ok, today=None):
                 stn[k]["t"].append((ep, r["t"]))
                 if r.get("rh"):
                     stn[k]["dp"].append((ep, magnus_dew_point_f(r["t"], r["rh"])))
+                    stn[k]["h"].append((ep, r["rh"]))
     H = {k: {f: hourly(v) for f, v in d.items()} for k, d in mes_wo.items()}
     S = {k: {f: hourly(v) for f, v in d.items()} for k, d in stn.items()}
     A = {f: hourly(v) for f, v in mes_all.items()}
-    Y = {f: hourly([(e, o.get(f)) for e, o in yard_obs]) for f in ("t", "dp")}
+    Y = {f: hourly([(e, o.get(f)) for e, o in yard_obs]) for f in ("t", "dp")}   # no yard humidity
 
     results = {"yard": {}, "driftwood": {}, "neptune": {}}
     nights = {}
-    for f in ("t", "dp"):
+    for f in FIELDS:
         # stations: Mesonet without that station vs that station's own reading (offset-corrected by the archive)
         for k in STATIONS:
             hrs = set(H[k][f]) & set(S[k][f])
             nights.setdefault(k, count_nights(hrs))
             results[k][f] = compare(H[k][f], S[k][f], hrs)
+        if f not in Y:
+            continue
         # yard: offset from calibration days, scored on later days
         yh = sorted(set(Y[f]) & set(A[f]))
         days = sorted({datetime.fromtimestamp(h, ET).date().isoformat() for h in yh})
@@ -160,17 +176,17 @@ def score(ticks, stations_meta, yard_obs, precision_ok, today=None):
         results["yard"][f] = {"offset_day": None if off["day"] is None else round(off["day"], 3),
                               "offset_night": None if off["night"] is None else round(off["night"], 3),
                               **compare(A[f], yc, sc_hours)}
-    all_eligible = all(nights.get(ref, 0) >= MIN_NIGHTS for ref in results)
+    all_eligible = all(nights.get(ref, 0) >= MIN_NIGHTS for ref in results if GATE_YARD or ref != "yard")
     for ref in results:
         eligible = nights.get(ref, 0) >= MIN_NIGHTS
         out["references"][ref] = {"nights": nights.get(ref, 0), "eligible": eligible,
                                   "earliest_read": EARLIEST.get(ref, "with the other references")}
         # The verdict combines every reference, so NO score is shown until all of them have the
         # pre-registered minimum: reading one reference early is reading a partial result.
-        if all_eligible:
+        if all_eligible and eligible:
             out["references"][ref]["scores"] = results[ref]
-    for f in ("t", "dp"):
-        yr = results["yard"][f] if out["references"]["yard"]["eligible"] else None
+    for f in FIELDS:
+        yr = results["yard"].get(f) if out["references"]["yard"]["eligible"] else None
         sr = {k: (results[k][f] if out["references"][k]["eligible"] else None) for k in STATIONS}
         out["verdict"][f] = verdict(f, yr, sr, precision_ok.get(f, False))
     return out
@@ -192,7 +208,7 @@ def main():
     prec = {}
     try:
         v = json.load(open(Path(__file__).parent / "mesonet_validation.json"))["verdict"]
-        prec = {f: bool(v[f]["pass_A"]) for f in ("t", "dp")}
+        prec = {f: bool(v[f]["pass_A"]) for f in FIELDS}
     except Exception:
         pass
     res = score(ticks, meta, yard, prec)

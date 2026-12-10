@@ -284,9 +284,9 @@
       (wuN ? ` Held out for validation: ${wuN} more, sampled a few times a day. ` : " ") +
       `The stations say ${fx(h.station_temp, 1)}°F right now; the forecast model said ${fx(h.model_temp, 1)}°F.`;
     const V = (v && v.verdict) || {}, name = { t: "temperature", h: "humidity", dp: "dew point" };
-    const tag = f => V[f] ? `${name[f]}<span class="tag ${V[f].qualifies ? "good" : "warn"}">${V[f].qualifies ? "qualifies" : "not yet"}</span>` : "";
+    const tag = f => V[f] ? `${name[f]}<span class="tag ${V[f].qualifies ? "good" : "warn"}">${V[f].qualifies ? "confirmed" : "not yet"}</span>` : "";
     $("mesonet-val").innerHTML = V.t || V.h || V.dp
-      ? "Good enough to grade forecasts with: " + ["h", "t", "dp"].map(tag).filter(Boolean).join(" · ") : "";
+      ? "Checked against two Cove-side stations: " + ["h", "t", "dp"].map(tag).filter(Boolean).join(" · ") : "";
   }
 
   function model(tc, pf) {
@@ -308,7 +308,7 @@
   get("weather_data.json").then(d => {
     weather(d);
     alerts(d);
-    Promise.all([getLocal("mesonet_validation.json").catch(() => null), getLocal("mesonet.json").catch(() => null)]).then(([v, m]) => mesonet(d, v, m));
+    Promise.all([getLocal("mesonet_cove_qualify.json").catch(() => null), getLocal("mesonet.json").catch(() => null)]).then(([v, m]) => mesonet(d, v, m));
   }).catch(() => {
     $("headline").textContent = "Weather data is unavailable right now";
     $("mesonet-sum").textContent = "Unavailable.";

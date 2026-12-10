@@ -11,6 +11,11 @@ from analysis import mesonet_cove_qualify as q  # noqa: E402
 UTC = timezone.utc
 
 
+@pytest.fixture
+def gate_yard(monkeypatch):
+    monkeypatch.setattr(q, "GATE_YARD", True)
+
+
 def hours(start, n):
     return [int((start + timedelta(hours=i)).timestamp()) for i in range(n)]
 
@@ -42,7 +47,7 @@ def test_compare_bias_and_rmse():
         assert r[per]["bias"] == pytest.approx(0.0, abs=0.2) and r[per]["rmse"] == pytest.approx(1.0, abs=0.01)
 
 
-def test_verdict_not_eligible_without_all_references():
+def test_verdict_not_eligible_without_all_references(gate_yard):
     ok = {"night": {"bias": 0.1, "rmse": 0.5}, "day": {"bias": 0.1, "rmse": 0.5}}
     v = q.verdict("t", None, {"driftwood": ok, "neptune": ok}, True)
     assert v["qualifies"] is None and "not eligible" in v["why"]
@@ -50,7 +55,7 @@ def test_verdict_not_eligible_without_all_references():
     assert v["qualifies"] is None
 
 
-def test_verdict_uses_the_pre_registered_limits():
+def test_verdict_uses_the_pre_registered_limits(gate_yard):
     def res(b, r=0.5):
         return {"night": {"bias": b, "rmse": r}, "day": {"bias": b, "rmse": r}}
     st_ok = {"driftwood": res(0.9), "neptune": res(-0.9)}
@@ -69,6 +74,7 @@ def fake_world(n_days, monkeypatch):
     monkeypatch.setattr(q, "station_inputs", lambda meta: {})
     monkeypatch.setattr(q, "recompute_t", lambda tick, inp, drop=(): (40.0, 8))
     monkeypatch.setattr(q, "recompute_dp", lambda tick, inp, drop=(): 30.0)
+    monkeypatch.setattr(q, "recompute_h", lambda tick, inp, drop=(): (60.0, 8))
     start = datetime(2026, 11, 10, 0, tzinfo=UTC)
     ticks, yard = {}, []
     for h in range(24 * n_days):
@@ -79,7 +85,7 @@ def fake_world(n_days, monkeypatch):
     return ticks, yard
 
 
-def test_guard_withholds_all_numbers_before_ten_nights(monkeypatch):
+def test_guard_withholds_all_numbers_before_ten_nights(monkeypatch, gate_yard):
     ticks, yard = fake_world(8, monkeypatch)             # ~8 days: yard has < 10 scored nights after 5 calibration days
     out = q.score(ticks, {}, yard, {"t": True, "dp": True})
     for ref, r in out["references"].items():
@@ -89,7 +95,7 @@ def test_guard_withholds_all_numbers_before_ten_nights(monkeypatch):
     assert out["verdict"]["t"]["qualifies"] is None
 
 
-def test_yard_offset_is_removed_and_scores_appear_once_eligible(monkeypatch):
+def test_yard_offset_is_removed_and_scores_appear_once_eligible(monkeypatch, gate_yard):
     ticks, yard = fake_world(20, monkeypatch)
     out = q.score(ticks, {}, yard, {"t": True, "dp": True})
     y = out["references"]["yard"]
@@ -100,7 +106,7 @@ def test_yard_offset_is_removed_and_scores_appear_once_eligible(monkeypatch):
     assert out["verdict"]["t"]["qualifies"] is True
 
 
-def test_no_scores_for_any_reference_until_all_are_eligible(monkeypatch):
+def test_no_scores_for_any_reference_until_all_are_eligible(monkeypatch, gate_yard):
     # Driftwood/Neptune have every night, the yard has too few: Neptune's numbers must still be withheld.
     ticks, yard = fake_world(20, monkeypatch)
     yard = yard[: 24 * 8]                                 # yard stops after 8 days: 3 scored days after calibration
@@ -109,3 +115,29 @@ def test_no_scores_for_any_reference_until_all_are_eligible(monkeypatch):
     assert out["references"]["yard"]["eligible"] is False
     assert all("scores" not in r for r in out["references"].values())
     assert out["verdict"]["t"]["qualifies"] is None
+
+
+def test_yard_does_not_gate_by_default_but_is_still_reported():
+    def res(b, r=0.5):
+        return {"night": {"bias": b, "rmse": r}, "day": {"bias": b, "rmse": r}}
+    st_ok = {"driftwood": res(0.9), "neptune": res(-0.9)}
+    v = q.verdict("t", res(2.0), st_ok, True)                    # yard far off: diagnostic only
+    assert v["qualifies"] is True and v["B_yard_night_diagnostic"] is False
+    assert q.verdict("t", None, st_ok, True)["qualifies"] is True   # no yard data at all
+    assert q.verdict("t", res(0.1), {"driftwood": res(1.01), "neptune": res(0)}, True)["qualifies"] is False
+
+
+def test_humidity_uses_the_station_test_in_rh_points():
+    def res(b):
+        return {"night": {"bias": b, "rmse": 1.0}, "day": {"bias": b, "rmse": 1.0}}
+    assert q.verdict("h", None, {"driftwood": res(3.0), "neptune": res(-3.0)}, True)["qualifies"] is True
+    assert q.verdict("h", None, {"driftwood": res(3.01), "neptune": res(0)}, True)["qualifies"] is False
+    assert q.verdict("h", None, {"driftwood": res(0), "neptune": res(0)}, False)["qualifies"] is False   # A fails
+
+
+def test_ungated_yard_does_not_hold_back_scores(monkeypatch):
+    ticks, yard = fake_world(20, monkeypatch)
+    out = q.score(ticks, {}, yard[: 24 * 8], {"t": True, "dp": True, "h": True})   # yard too short
+    assert out["references"]["yard"]["eligible"] is False and "scores" not in out["references"]["yard"]
+    assert out["references"]["neptune"]["eligible"] and "scores" in out["references"]["neptune"]
+    assert out["verdict"]["t"]["qualifies"] is True and out["verdict"]["h"]["qualifies"] is True
