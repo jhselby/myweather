@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.191 • December 10, 2026 (/mesonet page uses the same Cove-side check)</strong></summary>
+
+- The Mesonet page said humidity "qualifies as truth" and temperature and dew point were "not yet the truth" in fixed text, and its validation table still judged them against URMA. Both now show the same Cove-side result as the landing page: temperature and humidity confirmed, dew point not yet. A new line lists each field's night difference against Driftwood Rd and Neptune Rd, and says dew point misses the agreement bar by 0.003 F (0.813 against 0.81). The bias against URMA stays in the table for reference with no pass or fail limit.
+- Architecture: mesonet.html fetches mesonet_cove_qualify.json (copied to the site root by build.py since v0.7.190) and renders coveTag() and cove() from it. The root mesonet_validation.json and mesonet.json are refreshed by build.py.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.190 • December 10, 2026 (landing page: Cove-side check for temperature, humidity, dew point)</strong></summary>
 
 - The landing page line under the Mesonet used to say "Good enough to grade forecasts with: humidity qualifies, temperature not yet, dew point not yet". That was an old check against URMA, a coarse government grid that cannot see the water, and humidity passed it by 0.006. The line now reads "Checked against two Cove-side stations" and shows the new result: temperature confirmed, humidity confirmed, dew point not yet (it misses the held-out precision bar, 0.813 against 0.81).
