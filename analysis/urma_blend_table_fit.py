@@ -50,8 +50,9 @@ GCS_STORE = "urma_truth_t.json"   # cloud mode: {"YYYY-MM-DDTHH": [[lat, lon, km
 GCS_STORE_DPT = "urma_truth_dpt.json"   # same shape, dew point (v0.7.100): h/dp scored on URMA; not used by the fit
 GCS_STORE_TCDC = "urma_truth_tcdc.json"   # same shape, total cloud cover % (v0.7.102): cc scored on URMA; not used by the fit
 GCS_STORE_WIND = "urma_truth_wind.json"   # same shape, 10 m wind m/s (v0.7.123): ws_urmab fit + ws scored on URMA
+GCS_STORE_WDIR = "urma_truth_wdir.json"   # same shape, 10 m wind direction deg (v0.7.193): wd scored on URMA direction
 GCS_STORE_GUST = "urma_truth_gust.json"   # same shape, 10 m gust m/s (v0.7.125): wg_urmab fit
-AUX_STORES = (("DPT", GCS_STORE_DPT), ("TCDC", GCS_STORE_TCDC), ("WIND", GCS_STORE_WIND), ("GUST", GCS_STORE_GUST))
+AUX_STORES = (("DPT", GCS_STORE_DPT), ("TCDC", GCS_STORE_TCDC), ("WIND", GCS_STORE_WIND), ("GUST", GCS_STORE_GUST), ("WDIR", GCS_STORE_WDIR))
 WG_BANDS = (("0-5", 0, 6),) + BANDS
 MS_TO_MPH = 2.23694
 KEEP_DAYS = 25
@@ -86,7 +87,7 @@ def _save_cloud(new, name=GCS_STORE):
     upload_json(store, name, "urma truth store")
 
 
-LOCAL_AUX_VARS = ("DPT", "TCDC", "WIND", "GUST")   # urma_field_score + truth_compare read these locally
+LOCAL_AUX_VARS = ("DPT", "TCDC", "WIND", "GUST", "WDIR")   # urma_field_score + truth_compare read these locally
 
 
 def update_aux():

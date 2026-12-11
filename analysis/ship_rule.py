@@ -63,6 +63,18 @@ SERVE_CHANGES = (
 _BAND_HI = {"0-5": 6, "6-11": 12, "12-23": 24, "24-47": 48}
 
 
+def issued_after_change(field, lead_h, run_time):
+    """True when a forecast issued at `run_time` (ET 'YYYY-MM-DDTHH:MM') for lead `lead_h` post-dates the field's last serve change in that lead band."""
+    band = next((b for b, hi in _BAND_HI.items() if lead_h < hi), None)
+    last = max((ts for f, bands, ts, _ in SERVE_CHANGES if f == field and band in bands), default="")
+    return (run_time or "") >= last
+
+
+def last_change_day(field):
+    """First valid day on which every 2-47h forecast of `field` was issued after its last serve change."""
+    return max(holdout_start(field, b) for b in _BAND_HI)
+
+
 def holdout_start(field, band, vs_served=True):
     """First valid day to score: HOLDOUT_START, or for a vs-served comparison the first day whose every
     forecast in `band` was issued after the field's last serve change (change + band's max lead, next midnight)."""

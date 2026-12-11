@@ -39,6 +39,7 @@ Runtime:
     python3 -m analysis.truth_compare
 """
 import json
+import math
 import os
 import re
 import sys
@@ -48,6 +49,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from analysis._cache import cached_path
 from analysis._output import out as _out
 from analysis._truth import WIND_RULE, wind_open
+from analysis.ship_rule import issued_after_change
 
 PAIR_LOG_URL = "https://data.wymancove.com/forecast_error_log.jsonl"
 OUT_JSON = _out("truth_compare.json")
@@ -106,14 +108,15 @@ def _urma(var="TMP", store="urma_truth_t.json"):
 # wg/cc/h. URMA rows do not need observed_stations, so this series starts before 11-02.
 DAILY_SPEC = {
     "t": ("weather.gov", "URMA"), "dp": ("weather.gov", "URMA"), "ws": ("weather.gov", "URMA"),
-    "wd": ("weather.gov", "logged observed"), "pp": ("weather.gov", "MRMS radar"),
+    "wd": ("weather.gov", "URMA direction"), "pp": ("weather.gov", "MRMS radar"),
     "wg": ("raw NBM", "URMA"), "cc": ("raw NBM", "URMA"), "h": ("raw NBM", "stations"),
 }
 # 11-22 (plan Step 3.1/3.2): h is the only field graded on the Mesonet (stations), and at 2-5h the
 # forecast's L2 reads the same stations, so h is graded on leads 6-47h only. A rule change rebuilds that
 # field's stored history from the live log (h station truth starts 11-02, inside the live log).
 DAILY_MIN_LEAD = {"h": 6}
-DAILY_RULES = {"h": "stations, leads 6-47h", "ws": WIND_RULE, "wg": WIND_RULE}
+WD_OPEN_MPH = 8.0   # direction is only defined for real wind: URMA 10 m wind >= 8 mph (the logged observed direction sat 34 deg from URMA in open air, 12-11)
+DAILY_RULES = {"h": "stations, leads 6-47h", "ws": WIND_RULE, "wg": WIND_RULE, "wd": "URMA 10 m direction, hours with URMA wind >= 8 mph"}
 DAILY_FIRST_DAY = "2026-08-25"   # backstamped log + URMA DPT/WIND/TCDC/GUST start here
 DAILY_HISTORY = "truth_compare_daily_history.json"   # finished days, kept forever (the live log and
                                                     # the cloud URMA stores only reach back ~25 days)
@@ -161,6 +164,33 @@ def _cc_summ(b):
             "served_bias_urma": round(b["bias"] / b["n"], 3),
             "observed_mae_urma": round(b["obs"] / b["n"], 3),
             "total_lift_urma_pct": _lift(b["pub"], b["srv"])}
+
+
+def _urma_dir(store="urma_truth_wdir.json"):
+    """{UTC 'YYYY-MM-DDTHH': degrees}: inverse-distance circular mean of the 4 URMA cells' 10 m wind direction (v0.7.193)."""
+    def idw(nb):
+        w = [(1 / max(x[2], 0.1) ** 2, x[3]) for x in nb if x[3] is not None]
+        return math.degrees(math.atan2(sum(a * math.sin(math.radians(b)) for a, b in w),
+                                       sum(a * math.cos(math.radians(b)) for a, b in w))) % 360
+    try:
+        if os.environ.get("MYWEATHER_CACHE_MODE") == "gcs":
+            from weather_collector.gcs_io import load_json
+            return {k: idw(nb) for k, nb in (load_json(store) or {}).items()}
+        out = {}
+        local = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output", "urma_truth", "urma_cell.jsonl")
+        if os.path.exists(local):
+            for line in open(local):
+                r = json.loads(line)
+                if r.get("var") == "WDIR":
+                    out[r["valid"][:13]] = idw(r["nb"])
+        return out
+    except Exception as e:  # noqa: BLE001
+        print(f"  ⚠ URMA WDIR truth unavailable ({type(e).__name__}: {e})")
+        return {}
+
+
+def _cdiff(a, b):
+    return abs((a - b + 180) % 360 - 180)
 
 
 def _mrms():
@@ -226,6 +256,7 @@ def build(path=None):
     urma_by_field = {"t": urma, "dp": _urma("DPT", "urma_truth_dpt.json"),
                      "ws": _urma("WIND", "urma_truth_wind.json"), "wg": _urma("GUST", "urma_truth_gust.json")}
     urma_cc = _urma("TCDC", "urma_truth_tcdc.json")
+    urma_wdir = _urma_dir()
     cc_new = lambda: {"n": 0, "pub": 0.0, "srv": 0.0, "bias": 0.0, "obs": 0.0}  # noqa: E731
     cc_band = {b[0]: cc_new() for b in CC_BANDS}
     cc_day = defaultdict(cc_new)
@@ -243,6 +274,16 @@ def build(path=None):
                 except json.JSONDecodeError:
                     continue
                 f, nw, obs, lead, srv = r.get("field"), r.get("forecast_nws"), r.get("observed"), r.get("lead_h"), _prod_error(r)
+                if f == "wd":   # v0.7.193: direction graded on URMA, open-air hours only; weather.gov is the bar
+                    hr = _utc_hour(r.get("valid_time") or "")
+                    fc, ud, uw = r.get("forecast"), urma_wdir.get(hr), urma_by_field["ws"].get(hr)
+                    if None in (nw, fc, lead, ud, uw) or uw < WD_OPEN_MPH or not 2 <= lead < 48:
+                        continue
+                    es, en = _cdiff(fc, ud), _cdiff(nw, ud)
+                    _daily_add(daily, "wd", r, es, en)   # the daily history keeps every day (the old serve lost: that is what happened)
+                    if issued_after_change("wd", lead, r.get("run_time")):   # the scorecard number scores what is served now
+                        b = nws_sh["wd"]; b["n"] += 1; b["nws"] += en; b["srv"] += es
+                    continue
                 if f == "pp" and None not in (obs, srv) and mrms:
                     y = mrms.get(_utc_hour(r.get("valid_time") or ""))
                     if y is None:

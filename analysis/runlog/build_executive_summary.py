@@ -1444,7 +1444,29 @@ def selector_status():
         if _bar > 0:
             nws.append(f"pp {100 * (_bar - sum(b['srv'] for b in _pb.values())) / _bar:+.1f}% (Brier, {len(_pb)} full-coverage d)")
         if nws:
-            out.append(f"  vs weather.gov (served vs NWS forecast, 2-47h; t/dp/ws on URMA, ws open directions only): {' · '.join(nws)}")
+            out.append(f"  vs weather.gov (served vs NWS forecast, 2-47h; t/dp/ws/wd on URMA, ws open directions only, wd URMA wind >= 8 mph): {' · '.join(nws)}")
+        # 12-11 (CLAUDE.md s0, rows that shipped): the pooled line above averages in valid days whose forecasts were issued before
+        # the field's last serve change (dp read +4.7% pooled against ~+19..26% on the days since; wd is now on URMA direction and
+        # the old serve is in the pool). This line scores only valid days every 2-47h forecast of which was issued after the change.
+        try:
+            import datetime as _dt
+            from zoneinfo import ZoneInfo as _Z
+            from analysis.ship_rule import last_change_day as _lcd
+            _today = _dt.datetime.now(_Z("America/New_York")).strftime("%Y-%m-%d")
+            _since = []
+            for f in ("t", "dp", "ws", "wd", "pp"):
+                _d0 = _lcd(f)
+                if f == "pp":
+                    _days = [(b["srv"], b["bar"]) for d, b in ((tcd.get("pp_brier") or {}).get("days") or {}).items()
+                             if _d0 <= d < _today and b["n"] >= 1000]
+                else:
+                    _days = [(b["srv"], b["bar"]) for d, b in (((tcd.get("daily") or {}).get("fields") or {}).get(f, {}).get("days") or {}).items()
+                             if _d0 <= d < _today and b["n"]]
+                _bar = sum(x[1] for x in _days)
+                _since.append(f"{f} {100 * (_bar - sum(x[0] for x in _days)) / _bar:+.1f}% ({len(_days)} d)" if _bar > 0 else f"{f} n/a (0 d, from {_d0})")
+            out.append(f"  vs weather.gov, only days after each field's last serve change (pp Brier; wd URMA wind >= 8 mph): {' · '.join(_since)}")
+        except Exception as _e:  # noqa: BLE001
+            out.append(f"  (since-change vs weather.gov line unavailable: {_e})")
         wind = []
         for f in ("ws", "wg"):
             v = ((tcd.get("fields") or {}).get(f) or {}).get("lead_2h_plus") or {}

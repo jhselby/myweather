@@ -1,4 +1,13 @@
 <details open>
+<summary><strong>v0.7.193 • December 11, 2026 (scoreboard: wind direction on URMA; "since last serve change" line)</strong></summary>
+
+- Wind direction is now scored against URMA's 10 m direction on open-air hours (URMA wind of 8 mph or more), with weather.gov as the bar. The old truth, the logged observed direction, sat 34 degrees from URMA. The scorecard's wd number counts only forecasts issued after the v0.7.192 change, so it stays blank until rows accumulate instead of showing the old serve's loss; the daily history keeps every day. 
+- The digest's "vs weather.gov" block gains a second line that scores only valid days on which every 2-47h forecast was issued after the field's last serve change (t +52.6%, dp +12.0%, ws +38.7% on 4-6 days). The pooled line since 11-02 stays for reference; dp read +4.7% pooled because it averages in days before dp_urmab was served.
+- Architecture: the URMA wind-direction store urma_truth_wdir.json is seeded (25 days) and the refitter appends it daily; truth_compare reads it (publisher deployed 13:33Z, verified 13:38Z). ship_rule gains issued_after_change and last_change_day. Tests: test_wd_truth.py.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.192 • December 11, 2026 (wind direction now the weather.gov / NBM average; Mesonet wind check)</strong></summary>
 
 - Wind direction was graded against the logged "observed" direction, which sits 34 degrees from URMA's 10 m direction in open air (wind of 8 mph or more), and the NBM L3 layer served on about 80% of hours was fitted to it. Against URMA direction the served direction was 16-20 degrees off, weather.gov 11-12 and raw NBM 10-13. Served wind direction is now the circular mean of weather.gov and raw NBM at 2-47 hours (nothing fitted). On 35 holdout days it beats the old serve by +47/+43/+42/+40% (0-5/6-11/12-23/24-47h, all intervals above zero, both halves agree) and is at least as good as weather.gov (+8.6% at 0-5h, ties elsewhere). Kill switch: serve_wd in urma_blend_serve.json. Pair log layer wdmix; the replaced value is wd_pre_urmab.
