@@ -1,4 +1,13 @@
 <details open>
+<summary><strong>v0.7.192 • December 11, 2026 (wind direction now the weather.gov / NBM average; Mesonet wind check)</strong></summary>
+
+- Wind direction was graded against the logged "observed" direction, which sits 34 degrees from URMA's 10 m direction in open air (wind of 8 mph or more), and the NBM L3 layer served on about 80% of hours was fitted to it. Against URMA direction the served direction was 16-20 degrees off, weather.gov 11-12 and raw NBM 10-13. Served wind direction is now the circular mean of weather.gov and raw NBM at 2-47 hours (nothing fitted). On 35 holdout days it beats the old serve by +47/+43/+42/+40% (0-5/6-11/12-23/24-47h, all intervals above zero, both halves agree) and is at least as good as weather.gov (+8.6% at 0-5h, ties elsewhere). Kill switch: serve_wd in urma_blend_serve.json. Pair log layer wdmix; the replaced value is wd_pre_urmab.
+- Mesonet wind check (diagnostic, nothing published changes): the Mesonet wind speed reads 4.7 mph low against URMA (6.2 low in open air). A per-station gain fit leave-one-day-out cuts the error from 4.67 to 2.13 mph. mesonet_validation.json carries it under wind_gain.
+- Architecture: urma_blend_shadow.apply_wd, ship_rule.SERVE_CHANGES row, tests in test_urma_serve.py and test_mesonet_wind_gain.py. The URMA wind-direction store (WDIR) is backfilled in analysis/output/urma_truth/urma_cell.jsonl.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.191 • December 10, 2026 (/mesonet page uses the same Cove-side check)</strong></summary>
 
 - The Mesonet page said humidity "qualifies as truth" and temperature and dew point were "not yet the truth" in fixed text, and its validation table still judged them against URMA. Both now show the same Cove-side result as the landing page: temperature and humidity confirmed, dew point not yet. A new line lists each field's night difference against Driftwood Rd and Neptune Rd, and says dew point misses the agreement bar by 0.003 F (0.813 against 0.81). The bias against URMA stays in the table for reference with no pass or fail limit.

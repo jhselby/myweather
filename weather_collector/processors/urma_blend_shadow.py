@@ -116,7 +116,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     cal = doc.get("pp_cal")
@@ -441,6 +441,46 @@ def apply_pp_long(entry, lead_h):
     entry["pp"] = entry["pp_ppmix"] = int(round((float(old) + float(nws)) / 2.0))
     entry["pp_applied"] = "ppmix"
     entry["pp_selector_source"] = "urmab"
+    return True
+
+
+# v0.7.192: wind direction served as the circular mean of weather.gov (wd_nws) and raw NBM (wd_raw_nbm) at 2-47h. Nothing is fitted.
+# wd was scored on the logged "observed" direction, which sits 34 deg from URMA 10 m direction in open air (URMA wind >= 8 mph),
+# and the NBM L3 layer (served on ~80% of hours) was fitted to it: against URMA direction served wd was 16-20 deg off, weather.gov
+# 11-12, raw NBM 10-13. analysis scratch wd_ship.py (942 URMA-direction hours 11-02..12-11, holdout days >= 11-03, 35 d): the mean
+# beats served +46.8/+43.4/+42.0/+39.5% (0-5/6-11/12-23/24-47h, lo > 0, halves agree) and is >= weather.gov (+8.6% [+3.4,+14.2] at
+# 0-5h, spans 0 elsewhere). Pair log layer "wdmix" (forecast_wdmix / error_wdmix, applied tag "wdmix"); the replaced value is
+# wd_pre_urmab. Hours with only one of the two sources serve that one. Kill switch: {"serve_wd": false} in urma_blend_serve.json.
+SERVE_WD_MIN_LEAD = 2
+
+
+def serving_wd():
+    """True when the weather.gov / raw NBM direction mean replaces served wd at 2-47h. Fails closed (False)."""
+    if not ENABLED:
+        return False
+    try:
+        from .. import runtime_tables
+        doc = runtime_tables.get(SERVE_TABLE, SERVE_PATH, _valid_serve)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  urma_blend_shadow: serve switch unreadable ({e}); not serving wd")
+        return False
+    return bool(doc and doc.get("serve_wd") is True)
+
+
+def apply_wd(entry, lead_h):
+    """Serve the circular mean of wd_nws and wd_raw_nbm in place of wd at 2-47h. Keeps the replaced value as wd_pre_urmab. True when it fired."""
+    old = entry.get("wd")
+    srcs = [float(v) for v in (entry.get("wd_nws"), entry.get("wd_raw_nbm")) if v is not None]
+    if old is None or not srcs or lead_h < SERVE_WD_MIN_LEAD or lead_h > 47 or not serving_wd():
+        return False
+    x = sum(math.sin(math.radians(a)) for a in srcs)
+    y = sum(math.cos(math.radians(a)) for a in srcs)
+    if abs(x) < 1e-9 and abs(y) < 1e-9:   # exactly opposed: no defined mean, keep the served value
+        return False
+    entry["wd_pre_urmab"] = old
+    entry["wd"] = entry["wd_wdmix"] = int(round(math.degrees(math.atan2(x, y)))) % 360
+    entry["wd_applied"] = "wdmix"
+    entry["wd_selector_source"] = "urmab"
     return True
 
 

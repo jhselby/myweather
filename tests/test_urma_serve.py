@@ -514,3 +514,34 @@ def test_fetch_gem_t_keys_by_local_hour_and_fails_to_none(monkeypatch):
     assert om.fetch_gem_t() == {"2026-12-08T13": 46.1}
     monkeypatch.setattr(om, "_om_get", lambda p, l: (None, {}))
     assert om.fetch_gem_t() is None
+
+
+def _wd_entry(wd=200, nws=10, nbm=350):
+    return {"wd": wd, "wd_nws": nws, "wd_raw_nbm": nbm, "wd_applied": "l3_nbm"}
+
+
+def test_wd_serves_circular_mean_of_weather_gov_and_raw_nbm_from_2h(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_wd": True})
+    for lead, ok in ((0, False), (1, False), (2, True), (24, True), (47, True), (48, False)):
+        e = _wd_entry()
+        assert u.apply_wd(e, lead) is ok, lead
+    e = _wd_entry(); u.apply_wd(e, 5)
+    assert e["wd"] == e["wd_wdmix"] == 0 and e["wd_pre_urmab"] == 200   # 10 and 350 straddle north: mean 0, not 180
+    assert e["wd_applied"] == "wdmix" and e["wd_selector_source"] == "urmab"
+
+
+def test_wd_single_source_off_switch_and_opposed(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_wd": True})
+    e = _wd_entry(nbm=None); u.apply_wd(e, 10)
+    assert e["wd"] == 10
+    e = _wd_entry(nws=None, nbm=None)
+    assert u.apply_wd(e, 10) is False and e["wd"] == 200
+    assert u.apply_wd(_wd_entry(nws=0, nbm=180), 10) is False
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True})
+    assert u.apply_wd(_wd_entry(), 10) is False
+
+
+def test_bundled_serve_doc_wd_on():
+    import json
+    doc = json.load(open(u.SERVE_PATH))
+    assert doc.get("serve_wd") is True and u._valid_serve(doc) is None

@@ -215,6 +215,43 @@ def cove_adjustment(mes_t, proxy):
             "adjustment_by_hour_et_all_days": {hr: round(st.mean(v), 2) for hr, v in sorted(table.items())}}
 
 
+def wind_gain(wsh, ref, octs, min_urma=5.0, min_n=30):
+    """Backyard anemometers read 0.2-0.4x open air, so the published ws (per-octant max, median) runs low.
+    Per-station gain = median(station ws / URMA 10 m wind) over hours with URMA >= min_urma, fitted leave-one-day-out
+    (the scored day never sets its own gain); corrected ws = median over stations of ws / gain. Scored against URMA
+    on the same hours as the published method. Diagnostic: nothing served or published changes."""
+    hrs = {h: v for h, v in wsh.items() if h in ref}
+    by_day = collections.defaultdict(list)
+    for h in hrs:
+        by_day[day_et(h)].append(h)
+    pub, gm, truth = [], [], []
+    for d, hs in by_day.items():
+        ratios = collections.defaultdict(list)
+        for h, v in hrs.items():
+            if day_et(h) != d and ref[h] >= min_urma:
+                for sid, w in v.items():
+                    ratios[sid].append(w / ref[h])
+        gains = {sid: st.median(r) for sid, r in ratios.items() if len(r) >= min_n and st.median(r) > 0.03}
+        for h in hs:
+            v = hrs[h]
+            p = wind_agg(v, octs)
+            sc = [w / gains[sid] for sid, w in v.items() if sid in gains]
+            if p is None or len(sc) < 5:
+                continue
+            pub.append(p - ref[h]); gm.append(st.median(sc) - ref[h]); truth.append(ref[h])
+    if not pub:
+        return None
+    op = [i for i, u in enumerate(truth) if u >= 8]
+    allr = collections.defaultdict(list)
+    for h, v in hrs.items():
+        if ref[h] >= min_urma:
+            for sid, w in v.items():
+                allr[sid].append(w / ref[h])
+    return {"hours": len(pub), "published": _stats(pub), "gain_median": _stats(gm),
+            "open_air_urma_ge_8": {"published": _stats([pub[i] for i in op]), "gain_median": _stats([gm[i] for i in op])},
+            "gain_by_station_all_days": {sid: round(st.median(r), 2) for sid, r in allr.items() if len(r) >= min_n}}
+
+
 def day_et(h):
     return datetime.fromtimestamp(h, ET).strftime("%Y-%m-%d")
 
@@ -238,6 +275,7 @@ def main():
     hourly = collections.defaultdict(lambda: collections.defaultdict(list))
     rain_hours = collections.Counter()
     proxy_acc = collections.defaultdict(list)
+    wsh = {}   # hour -> {station: ws mph} (last tick of the hour)
     n_stations, n_octants = [], []
     for ts in order:
         t = ticks[ts]
@@ -267,6 +305,8 @@ def main():
         pr_ = t["readings"].get(COVE_PROXY) or {}
         if h is not None and pr_.get("valid") and pr_.get("t") is not None and (pr_.get("age_min") or 0) < 15:
             proxy_acc[h].append(pr_["t"])
+        if h is not None and ps["ws"]:
+            wsh[h] = dict(ps["ws"])
         if h is not None:
             for f, v in mesonet_tick(t, ps, octs).items():
                 if v is not None:
@@ -320,6 +360,8 @@ def main():
         jump = [n for n, s in sorted(coverage["t"].items()) if s and s["mae"] > 1.25 * base]
         cov_threshold = (max(jump) + 1) if jump else min(coverage["t"])
 
+    wind = wind_gain(wsh, ref_urma["ws"], octs)
+
     verdict = {}
     for f, r in RULE.items():
         a = loo_out[f]["all"]["mae"] if loo_out[f]["all"] else None
@@ -347,6 +389,7 @@ def main():
         "rain": {"wet_hours": len(wet), "mean_fraction_of_stations_wet": round(st.mean(wet.values()), 2) if wet else None},
         "verdict": verdict,
         "cove_adjustment_shadow": cove,
+        "wind_gain": wind,
     }
     OUT.write_text(json.dumps(out, indent=1, default=str))
 
@@ -366,6 +409,8 @@ def main():
           f"Mesonet vs proxy {cove['mesonet_vs_proxy']} -> adjusted {cove['mesonet_plus_adj_vs_proxy']}")
     for k, v in cove["by_period"].items():
         print(f"   {k:6} Mesonet {v['mesonet']} -> adjusted {v['adjusted']}")
+    if wind:
+        print(f"wind (vs URMA 10 m): published {wind['published']} -> station-gain median {wind['gain_median']} ({wind['hours']} h, leave-one-day-out)")
     for f, v in verdict.items():
         print(f"VERDICT {f}: {'QUALIFIES' if v['qualifies'] else 'DOES NOT QUALIFY'} "
               f"(A held-out {v['loo_mae']} <= {v['loo_max']}: {v['pass_A']}; B |URMA bias| {v['urma_bias']} <= {v['bias_max']}: {v['pass_B']})")
