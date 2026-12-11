@@ -149,6 +149,42 @@ def _tempest_candidates(tempest_data):
     return candidates
 
 
+def _apply_wind_cal(current, tempest_data, kbos, kbvy):
+    """Stamp wind_*_cal (shadow-visible) and, when serving, replace the observed wind with the calibrated one. Never raises.
+    The airport floor still wins: if KBOS+KBVY (median, both reporting) read > 1.4x the calibrated speed, the old path's
+    airport-floor result stands (calibration cannot see a wind regime every backyard station is sheltered from)."""
+    try:
+        from . import wind_cal
+        cal = wind_cal.get_calibration(tempest_data)
+        if not cal:
+            return
+        current["wind_speed_legacy"] = current.get("wind_speed")
+        current["wind_gusts_legacy"] = current.get("wind_gusts")
+        current["wind_direction_legacy"] = current.get("wind_direction")
+        current["wind_speed_cal"], current["wind_gusts_cal"], current["wind_direction_cal"] = cal["speed"], cal["gust"], cal["direction"]
+        current["wind_cal_stations"] = cal["n"]
+        if not wind_cal.serving():
+            return
+        auth = []
+        if kbos.get("wind_speed_kt") is not None:
+            auth.append(kbos["wind_speed_kt"] * KT_TO_MPH)
+        if kbvy and kbvy.get("wind_speed_kt") is not None:
+            auth.append(kbvy["wind_speed_kt"] * KT_TO_MPH)
+        if len(auth) >= 2 and statistics.median(auth) > cal["speed"] * 1.4:
+            current["wind_cal_deferred"] = "airport floor"
+            return
+        current["wind_speed"] = cal["speed"]
+        if cal["gust"] is not None:
+            current["wind_gusts"] = max(cal["gust"], cal["speed"])
+        if cal["direction"] is not None and (current.get("wind_speed") or 0) >= wind_cal.DIR_WS_MIN:
+            current["wind_direction"] = cal["direction"]
+        current["wind_aggregation"] = f"station_gain ({cal['n']} stations)"
+        current["condition_source"] = "Tempest network (calibrated)"
+        current.pop("wind_authoritative_floor", None)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  wind_cal apply failed ({e}); old wind stands")
+
+
 def select_observed_wind(weather_data, kbvy_data, wu_data, tempest_data,
                          kbos_data=None):
     """Override model wind with the best available observation.
@@ -395,6 +431,10 @@ def select_observed_wind(weather_data, kbvy_data, wu_data, tempest_data,
                         "consensus_n": len(consensus_dirs),
                         "offset_deg": round(diff, 1),
                     }
+
+    # v0.7.195: calibrated Mesonet wind (per-station scale and turn vs URMA; weather_collector/processors/wind_cal.py).
+    # The old octant-max values stay as current.*_legacy for comparison; the calibrated ones are served when serve_wind_cal is on.
+    _apply_wind_cal(current, tempest_data, kbos_data or weather_data.get("kbos") or {}, kbvy_data)
 
     # Physical sanity floor (v0.6.154): gust >= wind. By definition a gust is
     # a transient peak above the sustained wind speed. When the selectors

@@ -1,4 +1,13 @@
 <details open>
+<summary><strong>v0.7.195 • December 11, 2026 (Mesonet wind: per-station scale and turn, live)</strong></summary>
+
+- The wind the app shows as "now" came from the Mesonet's backyard anemometers, which read 0.1-0.8 of open-air wind, and several units are mounted rotated by 35-150 degrees: the speed ran about 4.7 mph low and the direction about 34 degrees off URMA's. Each station now has a speed gain, a gust gain and a direction turn learned against URMA (refit daily in the cloud over 21 days). The wind speed, gust and direction on the Right Now panel and the observed wind that feeds the first forecast hours are the calibrated ones. Leave-one-day-out on 33 days: speed error 4.7 to 1.9 mph, direction error 34 to 12 degrees (wind of 8 mph or more).
+- The old aggregation is kept next to it as current.wind_speed_legacy, wind_gusts_legacy and wind_direction_legacy, and every station-archive tick logs served, legacy and calibrated wind so they can be scored against URMA. If the airports (KBOS and KBVY, both reporting) read more than 1.4 times the calibrated speed, the airport floor still wins. Kill switch: serve_wind_cal in urma_blend_serve.json. Table: mesonet_wind_cal_curated.json (refitter, 04:30 ET); with no fresh table nothing changes.
+- Architecture: wind_cal.py, analysis/mesonet_wind_cal_fit.py, wind_blend._apply_wind_cal, refitter table, station_readings_log "wind" block. Tests in test_wind_cal.py.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.194 • December 11, 2026 (Mesonet page: wind and direction check)</strong></summary>
 
 - The Mesonet's wind was never checked against an independent source. Against URMA it reads 4.7 mph low, and its average direction misses by 34 degrees in open air (wind of 8 mph or more). Several stations are mounted rotated by 35-150 degrees. A per-station scale and turn, each learned only from other days, cuts the speed miss to 2.1 mph and the direction miss to 12 degrees. The Mesonet page's validation section now says so. This is a test only: nothing published or served uses the correction yet.

@@ -1,0 +1,142 @@
+{
+  "window_days": 21,
+  "n_rows_kept": 22251,
+  "stations": {
+    "226429": {
+      "name": "Driftwood Rd",
+      "speed_gain": 0.312,
+      "n_speed": 1168,
+      "gust_gain": 0.315,
+      "dir_offset": 1.2,
+      "dir_iqr": 62.8,
+      "n_dir": 710,
+      "dir_ok": true
+    },
+    "193183": {
+      "name": "Baldwin Rd",
+      "speed_gain": 0.478,
+      "n_speed": 1243,
+      "gust_gain": 0.415,
+      "dir_offset": 136.3,
+      "dir_iqr": 28.8,
+      "n_dir": 844,
+      "dir_ok": true
+    },
+    "192019": {
+      "name": "Neptune Rd",
+      "speed_gain": 0.62,
+      "n_speed": 1224,
+      "gust_gain": 0.477,
+      "dir_offset": 34.9,
+      "dir_iqr": 57.7,
+      "n_dir": 785,
+      "dir_ok": true
+    },
+    "193746": {
+      "name": "Maple St",
+      "speed_gain": 0.42,
+      "n_speed": 1250,
+      "gust_gain": 0.406,
+      "dir_offset": -147.8,
+      "dir_iqr": 32.6,
+      "n_dir": 871,
+      "dir_ok": true
+    },
+    "168702": {
+      "name": "Forest Ave",
+      "speed_gain": 0.511,
+      "n_speed": 1248,
+      "gust_gain": 0.45,
+      "dir_offset": 7.8,
+      "dir_iqr": 20.9,
+      "n_dir": 860,
+      "dir_ok": true
+    },
+    "135494": {
+      "name": "Lincoln Ave",
+      "speed_gain": 0.163,
+      "n_speed": 1220,
+      "gust_gain": 0.201,
+      "dir_offset": 5.8,
+      "dir_iqr": 61.2,
+      "n_dir": 509,
+      "dir_ok": true
+    },
+    "130945": {
+      "name": "Gallison Ave",
+      "speed_gain": 0.367,
+      "n_speed": 1250,
+      "gust_gain": 0.364,
+      "dir_offset": 76.2,
+      "dir_iqr": 26.8,
+      "n_dir": 804,
+      "dir_ok": true
+    },
+    "142949": {
+      "name": "Coolidge Rd",
+      "speed_gain": 0.854,
+      "n_speed": 1237,
+      "gust_gain": 0.684,
+      "dir_offset": 15.4,
+      "dir_iqr": 36.4,
+      "n_dir": 880,
+      "dir_ok": true
+    },
+    "86357": {
+      "name": "ColleeninMHD",
+      "speed_gain": 0.358,
+      "n_speed": 1244,
+      "gust_gain": 0.332,
+      "dir_offset": 20.7,
+      "dir_iqr": 49.8,
+      "n_dir": 812,
+      "dir_ok": true
+    },
+    "141896": {
+      "name": "Front St",
+      "speed_gain": 0.183,
+      "n_speed": 1230,
+      "gust_gain": 0.206,
+      "dir_offset": -50.2,
+      "dir_iqr": 89.2,
+      "n_dir": 510,
+      "dir_ok": true
+    },
+    "85616": {
+      "name": "Orleans",
+      "speed_gain": 0.212,
+      "n_speed": 1250,
+      "gust_gain": 0.192,
+      "dir_offset": -33.6,
+      "dir_iqr": 162.5,
+      "n_dir": 561,
+      "dir_ok": false
+    },
+    "109319": {
+      "name": "South Essex Sewerage District",
+      "speed_gain": 0.539,
+      "n_speed": 1246,
+      "gust_gain": 0.476,
+      "dir_offset": 20.5,
+      "dir_iqr": 19.5,
+      "n_dir": 875,
+      "dir_ok": true
+    },
+    "170101": {
+      "name": "Marblehead Neck",
+      "speed_gain": 0.341,
+      "n_speed": 1224,
+      "gust_gain": 0.371,
+      "dir_offset": 56.0,
+      "dir_iqr": 65.0,
+      "n_dir": 779,
+      "dir_ok": true
+    }
+  },
+  "fitted_at": "2026-12-11T13:51",
+  "days": [
+    "2026-11-20",
+    "2026-12-11"
+  ],
+  "notes": "Per-station speed gain, gust gain and direction turn vs URMA 10 m wind (LIVE since v0.7.195; the old octant-max aggregation is kept as current.wind_*_legacy). Kill switch serve_wind_cal in urma_blend_serve.json."
+}

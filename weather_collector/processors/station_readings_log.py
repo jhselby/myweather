@@ -80,6 +80,12 @@ def build_entry(weather_data, tempest_data, station_offsets, now_utc):
         "l2": {k: hyp.get(k) for k in _ANCHOR_KEYS if hyp.get(k) is not None},
         "readings": readings,
     }
+    cur = weather_data.get("current") or {}
+    wind = {k: cur.get(k) for k in ("wind_speed", "wind_gusts", "wind_direction", "wind_speed_legacy", "wind_gusts_legacy",
+                                    "wind_direction_legacy", "wind_speed_cal", "wind_gusts_cal", "wind_direction_cal", "wind_cal_stations")
+            if cur.get(k) is not None}
+    if wind:
+        entry["wind"] = wind   # v0.7.195: served vs legacy vs calibrated, for the URMA comparison
     # v0.7.137: shadow stations (outside the 2.5 mi Mesonet limit) under their own keys, so
     # nothing that reads "readings" / "stations" can pick them up. No offsets: never in the Mesonet.
     shadow, shadow_meta = {}, {}

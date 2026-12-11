@@ -10,6 +10,7 @@ runtime_tables/). URMA hours come from the public AWS bucket, fetched incrementa
     PYTHONPATH=. .venv/bin/python -m analysis.urma_blend_table_fit
 """
 import json
+import math
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -220,6 +221,25 @@ def load_wind(var="WIND", store=None):
             if f'"{var}"' in line:
                 r = json.loads(line)
                 out[r["valid"][:13]] = _idw_raw(r["nb"]) * MS_TO_MPH
+    return out
+
+
+def load_wdir():
+    """{UTC 'YYYY-MM-DDTHH': URMA 10 m wind direction, degrees}: inverse-distance circular mean, cloud store or local file."""
+    def idw(nb):
+        w = [(1.0 / max(x[2], 0.1) ** 2, x[3]) for x in nb if x[3] is not None]
+        return math.degrees(math.atan2(sum(a * math.sin(math.radians(b)) for a, b in w),
+                                       sum(a * math.cos(math.radians(b)) for a, b in w))) % 360
+    out = {}
+    if _cloud():
+        from weather_collector.gcs_io import load_json
+        for k, nb in (load_json(GCS_STORE_WDIR) or {}).items():
+            out[k] = idw(nb)
+    elif URMA_FILE.exists():
+        for line in open(URMA_FILE):
+            if '"WDIR"' in line:
+                r = json.loads(line)
+                out[r["valid"][:13]] = idw(r["nb"])
     return out
 
 
