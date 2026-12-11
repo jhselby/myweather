@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.196 • December 11, 2026 (Mesonet page shows the calibrated wind)</strong></summary>
+
+- The Wind and Gusts rows on the Mesonet page now show the per-station calibrated values (tagged "each station scaled") with the old method beside them, and a new Wind direction row shows the turned-station direction against KBVY, the buoy and the old method. The method note and the validation paragraph say the correction is live instead of a test.
+- Architecture: mesonet.html reads current.wind_*_cal and wind_*_legacy from weather_data.json.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.195 • December 11, 2026 (Mesonet wind: per-station scale and turn, live)</strong></summary>
 
 - The wind the app shows as "now" came from the Mesonet's backyard anemometers, which read 0.1-0.8 of open-air wind, and several units are mounted rotated by 35-150 degrees: the speed ran about 4.7 mph low and the direction about 34 degrees off URMA's. Each station now has a speed gain, a gust gain and a direction turn learned against URMA (refit daily in the cloud over 21 days). The wind speed, gust and direction on the Right Now panel and the observed wind that feeds the first forecast hours are the calibrated ones. Leave-one-day-out on 33 days: speed error 4.7 to 1.9 mph, direction error 34 to 12 degrees (wind of 8 mph or more).
