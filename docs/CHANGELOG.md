@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.194 • December 11, 2026 (Mesonet page: wind and direction check)</strong></summary>
+
+- The Mesonet's wind was never checked against an independent source. Against URMA it reads 4.7 mph low, and its average direction misses by 34 degrees in open air (wind of 8 mph or more). Several stations are mounted rotated by 35-150 degrees. A per-station scale and turn, each learned only from other days, cuts the speed miss to 2.1 mph and the direction miss to 12 degrees. The Mesonet page's validation section now says so. This is a test only: nothing published or served uses the correction yet.
+- Architecture: mesonet_validation.py gains wind_gain and wind_direction (leave-one-day-out); mesonet.html reads them from mesonet_validation.json. Tests in test_mesonet_wind_gain.py.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.193 • December 11, 2026 (scoreboard: wind direction on URMA; "since last serve change" line)</strong></summary>
 
 - Wind direction is now scored against URMA's 10 m direction on open-air hours (URMA wind of 8 mph or more), with weather.gov as the bar. The old truth, the logged observed direction, sat 34 degrees from URMA. The scorecard's wd number counts only forecasts issued after the v0.7.192 change, so it stays blank until rows accumulate instead of showing the old serve's loss; the daily history keeps every day. 

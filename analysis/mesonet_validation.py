@@ -103,6 +103,8 @@ def per_station(t):
         for k in ("ws", "wg"):
             if r.get(k) is not None:
                 out[k][sid] = r[k]
+        if r.get("wd") is not None:
+            out["wd"][sid] = r["wd"]
         if r.get("sr") is not None:
             out["sr"][sid] = r["sr"]
         if r.get("pa1h") is not None:
@@ -252,6 +254,61 @@ def wind_gain(wsh, ref, octs, min_urma=5.0, min_n=30):
             "gain_by_station_all_days": {sid: round(st.median(r), 2) for sid, r in allr.items() if len(r) >= min_n}}
 
 
+def urma_dir(name="urma_truth_wdir.json"):
+    """{hour epoch: URMA 10 m wind direction, degrees}: inverse-distance circular mean of the 4 cells."""
+    out = {}
+    for k, pts in (_cat(name) or {}).items():
+        w = [(1.0 / max(p[2], 0.1) ** 2, p[3]) for p in pts if p[3] is not None]
+        if w:
+            out[hour_epoch(k)] = math.degrees(math.atan2(sum(a * math.sin(math.radians(b)) for a, b in w),
+                                                         sum(a * math.cos(math.radians(b)) for a, b in w))) % 360
+    return out
+
+
+def _cd(a, b):
+    return (a - b + 180) % 360 - 180
+
+
+def _vec_mean(pairs):
+    x = sum(w * math.sin(math.radians(a)) for w, a in pairs)
+    y = sum(w * math.cos(math.radians(a)) for w, a in pairs)
+    return None if abs(x) < 1e-9 and abs(y) < 1e-9 else math.degrees(math.atan2(x, y)) % 360
+
+
+def wind_direction(wdh, ref_dir, ref_ws, open_mph=8.0, min_ws=2.0, min_n=30):
+    """Several Tempest units are mounted rotated (north arrow off by 35-150 deg), so the plain wind-weighted vector mean of station
+    directions sits ~34 deg from URMA. Per-station offset = median(station dir - URMA dir) at wind >= min_ws over hours with URMA wind
+    >= open_mph, fitted leave-one-day-out; corrected = vector mean of (dir - offset). Scored on the same hours. Diagnostic only."""
+    hrs = {h: v for h, v in wdh.items() if h in ref_dir and ref_ws.get(h, 0) >= open_mph}
+    days = sorted({day_et(h) for h in hrs})
+    plain, fixed, offs_all = [], [], collections.defaultdict(list)
+    for d in days:
+        tr = collections.defaultdict(list)
+        for h, v in hrs.items():
+            if day_et(h) != d:
+                for sid, (w, a) in v.items():
+                    if w >= min_ws:
+                        tr[sid].append(_cd(a, ref_dir[h]))
+        off = {sid: st.median(e) for sid, e in tr.items() if len(e) >= min_n}
+        for h, v in hrs.items():
+            if day_et(h) != d:
+                continue
+            p = _vec_mean([(w, a) for w, a in v.values() if w >= min_ws])
+            q = _vec_mean([(w, (a - off[sid]) % 360) for sid, (w, a) in v.items() if w >= min_ws and sid in off])
+            if p is not None and q is not None:
+                plain.append(abs(_cd(p, ref_dir[h]))); fixed.append(abs(_cd(q, ref_dir[h])))
+    if not plain:
+        return None
+    for h, v in hrs.items():
+        for sid, (w, a) in v.items():
+            if w >= min_ws:
+                offs_all[sid].append(_cd(a, ref_dir[h]))
+    return {"hours": len(plain),
+            "vector_mean": {"n": len(plain), "mae_deg": round(st.mean(plain), 1)},
+            "offset_vector_mean": {"n": len(fixed), "mae_deg": round(st.mean(fixed), 1)},
+            "offset_by_station_deg": {sid: round(st.median(e)) for sid, e in offs_all.items() if len(e) >= min_n}}
+
+
 def day_et(h):
     return datetime.fromtimestamp(h, ET).strftime("%Y-%m-%d")
 
@@ -276,6 +333,7 @@ def main():
     rain_hours = collections.Counter()
     proxy_acc = collections.defaultdict(list)
     wsh = {}   # hour -> {station: ws mph} (last tick of the hour)
+    wdh = {}   # hour -> {station: (ws mph, wd deg)}
     n_stations, n_octants = [], []
     for ts in order:
         t = ticks[ts]
@@ -307,6 +365,7 @@ def main():
             proxy_acc[h].append(pr_["t"])
         if h is not None and ps["ws"]:
             wsh[h] = dict(ps["ws"])
+            wdh[h] = {sid: (ps["ws"][sid], d) for sid, d in ps["wd"].items() if sid in ps["ws"]}
         if h is not None:
             for f, v in mesonet_tick(t, ps, octs).items():
                 if v is not None:
@@ -361,6 +420,7 @@ def main():
         cov_threshold = (max(jump) + 1) if jump else min(coverage["t"])
 
     wind = wind_gain(wsh, ref_urma["ws"], octs)
+    wdir = wind_direction(wdh, urma_dir(), ref_urma["ws"])
 
     verdict = {}
     for f, r in RULE.items():
@@ -390,6 +450,7 @@ def main():
         "verdict": verdict,
         "cove_adjustment_shadow": cove,
         "wind_gain": wind,
+        "wind_direction": wdir,
     }
     OUT.write_text(json.dumps(out, indent=1, default=str))
 
@@ -411,6 +472,8 @@ def main():
         print(f"   {k:6} Mesonet {v['mesonet']} -> adjusted {v['adjusted']}")
     if wind:
         print(f"wind (vs URMA 10 m): published {wind['published']} -> station-gain median {wind['gain_median']} ({wind['hours']} h, leave-one-day-out)")
+    if wdir:
+        print(f"wind direction (vs URMA, wind >= 8 mph): vector mean {wdir['vector_mean']} -> per-station offset {wdir['offset_vector_mean']} ({wdir['hours']} h, leave-one-day-out)")
     for f, v in verdict.items():
         print(f"VERDICT {f}: {'QUALIFIES' if v['qualifies'] else 'DOES NOT QUALIFY'} "
               f"(A held-out {v['loo_mae']} <= {v['loo_max']}: {v['pass_A']}; B |URMA bias| {v['urma_bias']} <= {v['bias_max']}: {v['pass_B']})")

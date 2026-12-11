@@ -547,7 +547,8 @@
       row("t") + row("h") + row("dp") + `</tbody></table>` +
       cove(v) +
       `<p class="small" style="margin:12px 0 4px;"><b>Other fields</b> (shown, not graded on the Mesonet). Pressure: stations agree to ${ag("pr", 3)} inHg. ` +
-      `Wind and gusts: the Mesonet reads ${ub("ws")} and ${ub("wg")} mph against URMA, because backyard anemometers sit in sheltered yards; wind is graded on URMA.</p>` +
+      `Wind and gusts: the Mesonet reads ${ub("ws")} and ${ub("wg")} mph against URMA, because backyard anemometers sit in sheltered yards; wind is graded on URMA.` +
+      ((v.wind_gain && v.wind_direction) ? ` A test correction learned from earlier days only (not used anywhere yet) would cut the wind-speed miss from ${fx(v.wind_gain.published.mae, 1)} to ${fx(v.wind_gain.gain_median.mae, 1)} mph: each station gets its own scale. Several stations are also mounted rotated, so the average direction misses URMA by ${fx(v.wind_direction.vector_mean.mae_deg, 0)}°; a per-station turn learned the same way cuts that to ${fx(v.wind_direction.offset_vector_mean.mae_deg, 0)}° (wind of 8 mph or more).` : "") + `</p>` +
       `<p class="small" style="margin:12px 0 0;"><b>Why the Mesonet reads warmer than URMA at night.</b> At night the Mesonet runs about 1°F warmer than URMA; at midday they agree. ` +
       `The stations nearest the water run warmest at night, which fits the bay holding heat that URMA's 2.5 km grid smooths out. ` +
       `The Mesonet also averages all of Marblehead, so it blurs the Cove's own pattern: a waterfront station on the Cove side of the Cliffs runs warmer than the Mesonet at night and cooler at midday. ` +

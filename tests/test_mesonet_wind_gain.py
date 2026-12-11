@@ -28,3 +28,17 @@ def test_too_little_history_returns_none_or_skips():
     ref = {_h(1, 0): 10.0}
     wsh = {_h(1, 0): {"a": 4.0}}
     assert wind_gain(wsh, ref, {"a": 0}) is None
+
+
+def test_wind_direction_offset_removes_mounting_rotation():
+    from analysis.mesonet_validation import wind_direction
+    offsets = {"a": 0, "b": 90, "c": -60, "d": 150}   # station mounting rotations
+    ref_dir, ref_ws, wdh = {}, {}, {}
+    for day in (1, 2, 3, 4):
+        for hr in range(24):
+            h = _h(day, hr); true = (hr * 15) % 360
+            ref_dir[h], ref_ws[h] = true, 12.0
+            wdh[h] = {s: (6.0, (true + o) % 360) for s, o in offsets.items()}
+    out = wind_direction(wdh, ref_dir, ref_ws)
+    assert out["vector_mean"]["mae_deg"] > 20
+    assert out["offset_vector_mean"]["mae_deg"] < 1.5
