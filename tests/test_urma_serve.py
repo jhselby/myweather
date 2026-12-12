@@ -545,3 +545,31 @@ def test_bundled_serve_doc_wd_on():
     import json
     doc = json.load(open(u.SERVE_PATH))
     assert doc.get("serve_wd") is True and u._valid_serve(doc) is None
+
+
+def _h_entry(h=80, nws=70, ind=True):
+    return {"h": h, "h_nws": nws, "h_applied": "tblend", "dp_urmab_independent": ind}
+
+
+def test_h_serves_mean_with_weather_gov_from_6h(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_h": True})
+    for lead, ok in ((2, False), (5, False), (6, True), (24, True), (47, True), (48, False)):
+        assert u.apply_h(_h_entry(), lead) is ok, lead
+    e = _h_entry(h=81); u.apply_h(e, 10)
+    assert e["h"] == e["h_hmix"] == 76 and e["h_pre_hmix"] == 81   # 75.5 rounds half-to-even -> 76
+    assert e["h_applied"] == "hmix" and e["h_selector_source"] == "urmab"
+
+
+def test_h_needs_independent_dp_weather_gov_and_switch(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_h": True})
+    e = _h_entry(ind=False)
+    assert u.apply_h(e, 10) is False and e["h"] == 80
+    assert u.apply_h(_h_entry(nws=None), 10) is False
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True})
+    assert u.apply_h(_h_entry(), 10) is False
+
+
+def test_bundled_serve_doc_h_on():
+    import json
+    doc = json.load(open(u.SERVE_PATH))
+    assert doc.get("serve_h") is True and u._valid_serve(doc) is None

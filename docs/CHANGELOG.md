@@ -1,4 +1,13 @@
 <details open>
+<summary><strong>v0.7.197 • December 12, 2026 (humidity: average with weather.gov at 6-47h)</strong></summary>
+
+- Forecast humidity at 6-47 hours is now the average of our value and weather.gov's. Against the Mesonet stations our humidity ran 3-5 points too moist from 6 hours out, weather.gov about 1 point dry. On 20-21 days the fit never saw, the average cuts the error by 17% (6-11h), 24% (12-23h) and 27% (24-47h), every interval above zero and both halves of the window agreeing, and it beats our own value with its bias removed. On URMA, the analysis NBM is tuned to, the average does not pass; the Cove stations are what we serve to. 2-5 hours stays as is (fails the test).
+- It applies on hours whose dew point is the independent URMA dew point (all hours today), so the humidity shown moves with it. The old value is logged as h_pre_hmix; kill switch serve_h in urma_blend_serve.json.
+- Architecture: urma_blend_shadow.apply_h, pair-log layer "hmix", ship_rule SERVE_CHANGES h row, analysis/h_nws_mix.py.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.196 • December 11, 2026 (Mesonet page shows the calibrated wind)</strong></summary>
 
 - The Wind and Gusts rows on the Mesonet page now show the per-station calibrated values (tagged "each station scaled") with the old method beside them, and a new Wind direction row shows the turned-station direction against KBVY, the buoy and the old method. The method note and the validation paragraph say the correction is live instead of a test.

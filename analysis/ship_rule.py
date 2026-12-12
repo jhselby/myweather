@@ -59,6 +59,7 @@ SERVE_CHANGES = (
     ("t", ("0-5",), "2026-12-06T08:34", "v0.7.186 t 2-5h stronger L2 (serve_t_l2amp, K=2.0); deployed 13:34Z"),
     ("pp", ("0-5", "6-11", "12-23"), "2026-12-08T08:37", "v0.7.187 pp Platt recalibration on radar truth (0-23h)"),
     ("wd", ("0-5", "6-11", "12-23", "24-47"), "2026-12-11T08:17", "v0.7.192 wd = circular mean(weather.gov, raw NBM) at 2-47h (URMA direction truth)"),
+    ("h", ("6-11", "12-23", "24-47"), "2026-12-12T09:07", "v0.7.197 h = mean(served, weather.gov) at 6-47h (Mesonet truth); deployed 13:56Z"),
 )
 _BAND_HI = {"0-5": 6, "6-11": 12, "12-23": 24, "24-47": 48}
 

@@ -1394,6 +1394,7 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
                         entry["dp"] = _dpv2
             # v0.7.140 — dew point blend served for dew point only (6-23h, kill switch off by default).
             urma_blend_shadow.apply_dp(entry, i)
+            urma_blend_shadow.apply_h(entry, i)   # v0.7.197: h = mean(served, weather.gov) at 6-47h (Mesonet truth)
             urma_blend_shadow.apply_ch(entry, i)
             urma_blend_shadow.apply_ws(entry, i)   # v0.7.169: raw NBM wind speed at 6-23h (URMA truth)
             urma_blend_shadow.apply_ws_short(entry, i)   # v0.7.177: ws_urmab at 0-5h (URMA truth)

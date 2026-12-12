@@ -484,6 +484,44 @@ def apply_wd(entry, lead_h):
     return True
 
 
+# v0.7.197: relative humidity served as the mean of the served value and weather.gov (h_nws) at 6-47h. Nothing is fitted.
+# On the Mesonet (observed_stations, the h truth since 11-22) served h runs moist by +3.0/+4.6/+4.8 RH at 6-11/12-23/24-47h,
+# weather.gov by -0.6/-0.6/-1.0. analysis/h_nws_mix.py (holdout 20-21 d, 11-22..12-12): the mean beats served +17.4% [+6.9,+25.9],
+# +23.8% [+12.1,+32.3], +27.3% [+16.5,+35.2], both halves positive, and beats served minus its own bias (24-47h MAE 4.73 vs 5.40).
+# On URMA (NBM's calibration target, ~2.5 RH moister than the stations) the mean does not pass (-4.8/+5.2/+11.5%): the Cove
+# stations are the truth we serve to. 2-5h fails (+7.1% [-0.8,+13.7]), so it stays. Fires only on hours whose dp is the independent
+# URMA dew point (dp_urmab_independent), because on other hours collector.main rebuilds h from (t, dp) and the shown h would not move.
+# Pair log layer "hmix" (forecast_hmix / error_hmix, applied tag "hmix"); the replaced value is h_pre_hmix.
+# Kill switch: {"serve_h": false} in urma_blend_serve.json (absent = off).
+SERVE_H_MIN_LEAD = 6
+
+
+def serving_h():
+    """True when the served / weather.gov humidity mean replaces served h at 6-47h. Fails closed (False)."""
+    if not ENABLED:
+        return False
+    try:
+        from .. import runtime_tables
+        doc = runtime_tables.get(SERVE_TABLE, SERVE_PATH, _valid_serve)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  urma_blend_shadow: serve switch unreadable ({e}); not serving h")
+        return False
+    return bool(doc and doc.get("serve_h") is True)
+
+
+def apply_h(entry, lead_h):
+    """Serve mean(h, h_nws) in place of h at 6-47h on independent-dp hours. Keeps the replaced value as h_pre_hmix. True when it fired."""
+    old, nws = entry.get("h"), entry.get("h_nws")
+    if (old is None or nws is None or lead_h < SERVE_H_MIN_LEAD or lead_h > 47
+            or not entry.get("dp_urmab_independent") or not serving_h()):
+        return False
+    entry["h_pre_hmix"] = old
+    entry["h"] = entry["h_hmix"] = int(round(min(100.0, max(0.0, (float(old) + float(nws)) / 2.0))))
+    entry["h_applied"] = "hmix"
+    entry["h_selector_source"] = "urmab"
+    return True
+
+
 # v0.7.187: rain chance at 0-23h recalibrated (Platt, per band) against RADAR truth (MRMS 1h QPE >= 0.25 mm at the Cove).
 # Against radar served pp under-forecasts low and mid probabilities (fc 14% -> radar 21%, 24% -> 35%, 34% -> 43%); the pair-log
 # gauge truth before v0.7.124 (11-20; instantaneous rate) over-called wet hours (gauge-only wet 11% Sep, 5% Oct) and hid it.
