@@ -116,7 +116,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short", "serve_wd_short", "serve_multiday"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short", "serve_wd_short", "serve_multiday", "serve_pp_seam"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     cal = doc.get("pp_cal")
@@ -660,6 +660,40 @@ def apply_pp_cal(entry, lead_h):
     entry["pp_applied"] = "ppcal"
     entry["pp_selector_source"] = "urmab"
     return True
+
+# v0.7.206: smooth the 23/24 h rain-chance seam. Leads 0-23 are Platt-recalibrated HRRR-feed pp (v0.7.187), leads 24-47 the
+# mean of that feed, weather.gov and raw NBM (v0.7.200); on 12-13 the two methods gave 33% at 1 PM and 12% at 2 PM, and the
+# briefing's rain start landed on the blip. Over 20-27 h the served value moves linearly from the 12-23 h Platt value to the
+# 24-47 h mean (w = (lead - 20) / 8). Radar Brier, 22 wet-season days since 11-22: +1.3% at 16-23 h, +1.0% at 24-31 h (19/22 d),
+# not significant, never worse; the 12-23 Platt was partly fitted on those days. Kill switch {"serve_pp_seam": false}.
+PP_SEAM_LO, PP_SEAM_HI = 20, 28
+
+
+def apply_pp_seam(entry, lead_h):
+    """Run after apply_pp_long and apply_pp_cal. Blend Platt(feed) and mean(feed, weather.gov, NBM) over 20-27 h. True when it fired."""
+    if not PP_SEAM_LO <= lead_h < PP_SEAM_HI:
+        return False
+    doc = _pp_cal_doc()
+    if not doc or doc.get("serve_pp_seam") is not True:
+        return False
+    ab = (doc.get("pp_cal") or {}).get("12-23")
+    base = entry.get("pp_pre_ppcal", entry.get("pp_pre_urmab", entry.get("pp")))
+    nws = entry.get("pp_nws")
+    if not ab or base is None or nws is None:
+        return False
+    p = min(max(float(base) / 100.0, 1e-3), 1 - 1e-3)
+    platt = 100.0 / (1.0 + math.exp(-max(-30.0, min(30.0, ab[0] * math.log(p / (1 - p)) + ab[1]))))
+    vals = [float(base), float(nws)]
+    nb = entry.get("pp_raw_nbm")
+    if nb is not None and abs(float(nb) - sum(vals) / 2.0) <= 60:
+        vals.append(float(nb))
+    w = (lead_h - PP_SEAM_LO) / float(PP_SEAM_HI - PP_SEAM_LO)
+    entry["pp_pre_ppseam"] = entry.get("pp")
+    entry["pp"] = entry["pp_ppseam"] = max(0, min(100, int(round((1 - w) * platt + w * sum(vals) / len(vals)))))
+    entry["pp_applied"] = "ppseam"
+    entry["pp_selector_source"] = "urmab"
+    return True
+
 
 
 # v0.7.186: stronger L2 for t at 2-5h. L2 adds delta = t_l2 - t_l1 (weighted station bias) to raw HRRR; the served t at 2-5h

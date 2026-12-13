@@ -1406,6 +1406,7 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
             urma_blend_shadow.apply_pa(entry, i)   # v0.7.199: rain amount = raw NBM 0-5h, mean(NBM, weather.gov) 6-47h (MRMS truth)
             urma_blend_shadow.apply_wd(entry, i)   # v0.7.192: wd = circular mean(weather.gov, raw NBM) at 2-47h (URMA direction truth)
             urma_blend_shadow.apply_pp_cal(entry, i)   # v0.7.187: pp recalibrated at 0-23h (radar truth)
+            urma_blend_shadow.apply_pp_seam(entry, i)   # v0.7.206: smooth the 23/24h pp seam (20-27h ramp)
             urma_blend_shadow.apply_t_l2amp(entry, i)   # v0.7.186: t 2-5h = served + (K-1) * L2 delta (URMA truth)
         except Exception as _e:  # noqa: BLE001
             logging.warning(f"  ⚠  urma_blend_shadow stamp failed ({_e})")

@@ -668,3 +668,14 @@ def test_wd_short_needs_its_own_switch(monkeypatch):
     assert u.apply_wd(e(), 0) is False and u.apply_wd(e(), 2) is True
     monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_wd": True, "serve_wd_short": True})
     x = e(); assert u.apply_wd(x, 0) is True and x["wd"] == 310 and x["wd_pre_urmab"] == 200
+
+
+def test_pp_seam_ramps_between_methods(monkeypatch):
+    doc = {"serve": True, "serve_pp_cal": True, "serve_pp_seam": True, "pp_cal": {"12-23": [1.0, 0.0]}}
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: doc)
+    e = {"pp": 40, "pp_pre_ppcal": 40, "pp_nws": 10, "pp_raw_nbm": 40}
+    assert u.apply_pp_seam(e, 20) is True and e["pp"] == 40          # w = 0: Platt(a=1, b=0) = identity
+    e = {"pp": 30, "pp_pre_urmab": 40, "pp_nws": 10, "pp_raw_nbm": 40}
+    u.apply_pp_seam(e, 24); assert e["pp"] == 35                      # w = 0.5: (40 + 30) / 2
+    assert u.apply_pp_seam({"pp": 30, "pp_nws": 10}, 28) is False
+    assert u.apply_pp_seam({"pp": 30, "pp_nws": 10}, 19) is False

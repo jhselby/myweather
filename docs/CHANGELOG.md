@@ -1,4 +1,14 @@
 <details open>
+<summary><strong>v0.7.206 • December 13, 2026 (rain chance: smooth hand-off at 20-27 hours)</strong></summary>
+
+- Rain chance switches method at 24 hours (recalibrated before, three-way average after). Over 20-27 hours it now moves linearly from one to the other. On radar (22 days since November 22) that is slightly better on both sides (+1.3% and +1.0%, not significant, never worse). Kill switch serve_pp_seam.
+- The one-hour jumps that remain (e.g. 33% at Monday 1 PM between 12% and 10%) are in NBM's own hourly rain chance, which our feed copies, at fixed clock hours. Smoothing them was tested on radar over 14 days of stored runs and does not help (3-hour mean 4-10% worse, 3-hour median -2..+3%), so they stay; the briefing needs two hours in a row before it calls a rain start.
+- Wind check for Monday night's High Wind Warning, by direction: on past hours when weather.gov forecast much stronger wind than ours, URMA sided with ours in both the Cove's open directions (gusts: weather.gov off 10.0 mph, ours 2.6) and its sheltered ones (12.3 vs 2.3). Monday night's wind is SSE-S, a direction the Cove is sheltered from.
+- Architecture: urma_blend_shadow.apply_pp_seam (pair-log layer "ppseam"), SERVE_CHANGES pp row.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.205 • December 13, 2026 (card and briefing use the final forecast; real overnight lows)</strong></summary>
 
 - The 10-day card's today and tomorrow highs and lows were computed before the served temperatures were written into the hourly forecast, so since v0.7.114 (November 19) they came from the replaced temperature forecast, which runs 25-38% worse on URMA, not from the one the hourly chart shows. They are now recomputed from the final forecast after the write-back, and the card is rebuilt then (today's run: Monday's high 59 became 61).
