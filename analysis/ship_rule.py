@@ -71,6 +71,7 @@ SERVE_CHANGES = (
     ("pp", ("24-47",), "2026-12-13T08:37", "v0.7.200 pp 24-47h = mean(HRRR, weather.gov, raw NBM) (radar Brier, walk-forward)"),
     ("h", ("0-5",), "2026-12-13T09:57", "v0.7.201 h 2-5h = mean(served, weather.gov) (Mesonet; ship_rule tier 2)"),
     ("wd", ("0-5",), "2026-12-13T10:07", "v0.7.202 wd 0-1h = circular mean(weather.gov, raw NBM) (URMA direction)"),
+    # 12-13 v0.7.203: the 10-day card days 2-5 highs / 2-4 lows (not an hourly field; graded from GCS multiday_log.json).
 )
 _BAND_HI = {"0-5": 6, "6-11": 12, "12-23": 24, "24-47": 48}
 

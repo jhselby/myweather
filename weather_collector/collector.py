@@ -469,11 +469,22 @@ def build_weather_data(current_data, hourly_data, daily_data, pws_data, tide_dat
     else:
         forecast_hourly = None
     
+    # v0.7.203: multi-day highs/lows candidate (five debiased models) for the card's days 2-5; served under serve_multiday.
+    try:
+        from .processors import multiday as _multiday
+        _multiday.stamp(weather_data)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  multiday stamp failed: {redact_secrets(e)}")
+
     if forecast_hourly and "daily" in weather_data:
         _hyp_bias = weather_data.get("hyperlocal", {}).get("weighted_bias", 0) or 0
         forecast_text = generate_forecast_text(forecast_hourly, weather_data["daily"], nws_gridpoints, temp_bias=_hyp_bias, derived=weather_data.get("derived", {}))
         if forecast_text:
             weather_data["forecast_text"] = forecast_text
+        try:
+            _multiday.log_card(weather_data, nws_gridpoints)   # hourly card log: served vs weather.gov vs candidate (days 0-9)
+        except Exception as e:  # noqa: BLE001
+            logging.warning(f"  ⚠  multiday log failed: {redact_secrets(e)}")
 
     if sunset_directional:
         weather_data["sunset_directional"] = sunset_directional

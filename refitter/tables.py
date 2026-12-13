@@ -33,6 +33,7 @@ from weather_collector.processors.terminal_static_blend import validate_field_ta
 from weather_collector.processors.urma_blend_shadow import validate_table as _urma_structure
 from weather_collector.processors.cove_value import validate_table as _cove_structure
 from weather_collector.processors.wind_cal import validate_table as _wind_cal_structure
+from weather_collector.processors.multiday import validate_table as _multiday_structure
 
 MIN_ROWS_RATIO = 0.5   # refuse a fit that saw < half the rows of the previous one
 
@@ -287,5 +288,12 @@ TABLES = [
         "steps": [{"module": "analysis.mesonet_wind_cal_fit", "call": "fit"}],
         "guard": _rows_guard(_wind_cal_structure, "n_rows_kept", 3_000),
         "summary": lambda new, prev: f"{len(new.get('stations') or {})} stations, {new.get('n_rows_kept'):,} rows",
+    },
+    {   # Multi-day high/low bias per model x days ahead (live on the 10-day card days 2-5, v0.7.203).
+        "name": "multiday_bias_curated.json",
+        "out": "weather_collector/data/multiday_bias_curated.json",
+        "steps": [{"module": "analysis.multiday_bias_fit", "call": "fit"}],
+        "guard": _rows_guard(_multiday_structure, "n_rows_kept", 300),
+        "summary": lambda new, prev: f"{len(new.get('bias') or {})} models, {new.get('n_rows_kept'):,} rows",
     },
 ]

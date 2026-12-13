@@ -334,6 +334,9 @@ def _generate_period_forecast(hrrr_data, gfs_data, target_date, is_daytime, peri
             _key = "today_low" if current_day_offset == 0 else "tomorrow_low"
             if derived.get(_key) is not None:
                 temp = derived[_key]
+    elif ((derived or {}).get("multiday_serve") or {}).get(target_date.isoformat(), {}).get("hi" if is_daytime else "lo") is not None:
+        # v0.7.203: days 2-5 highs / 2-4 lows = mean of five debiased models (processors/multiday.py), not weather.gov's hourly max/min.
+        temp = derived["multiday_serve"][target_date.isoformat()]["hi" if is_daytime else "lo"]
     elif temp_bias:
         temp = temp + temp_bias
     

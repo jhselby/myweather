@@ -1,4 +1,16 @@
 <details open>
+<summary><strong>v0.7.203 • December 13, 2026 (10-day card: days 2-5 highs and lows from five models)</strong></summary>
+
+- Days 2-6 of the 10-day card showed weather.gov's numbers, and nothing past tomorrow had ever been scored. A backtest from September to now against URMA (analysis/multiday_backtest.py) found that the average of five models (ECMWF, GFS, NBM, GEM, ICON), each with its recent bias removed, beats raw NBM on highs out to day 5 (+16-23%) and lows out to day 4 (+24-42%), and at day 1, the only day where weather.gov's own numbers are on file, beats weather.gov by 33% on highs and 55% on lows. The card now shows that average for highs on days 2-5 and lows on days 2-4. Today and tomorrow keep our corrected hourly forecast; day 6 on stays as before (no gain there).
+- Checked: the mean beats the median (by 2-10%), and the average gains more over NBM on days when the models disagree most (fronts).
+- Biases refit daily in the cloud (multiday_bias_curated.json). Kill switch serve_multiday.
+- New: the whole card is logged every hour with weather.gov's 7-day numbers next to it (GCS multiday_log.json), so days 2-9 can finally be graded against weather.gov itself.
+- Found: Open-Meteo's rain chance is the same NBM-based product under every model name (GFS included), so the card's day 2-6 rain % is NBM's. Open-Meteo's ECMWF point sits on the inland grid cell at 42.5, -71.0.
+- Architecture: processors/multiday.py (stamp, log_card), forecast_text multiday_serve override, analysis/multiday_bias_fit.py (refitter table), analysis/multiday_backtest.py, tests/test_multiday.py.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.202 • December 13, 2026 (wind direction: first two hours)</strong></summary>
 
 - The forecast wind direction for the first two hours now uses the same weather.gov / NBM average as hours 2-47 (since December 11). Those two hours had kept the old layer tied to the station direction: on URMA direction over 37 days they were 28-33 degrees off against 10.5 for the average (61-68% better, 35 of 37 days). Since the December 11 station calibration the gap is smaller (11-16 vs 6-12 degrees, 2 days) but the same way. Kill switch serve_wd_short. The Right Now direction still comes from the calibrated stations.

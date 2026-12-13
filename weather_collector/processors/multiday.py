@@ -1,0 +1,218 @@
+"""Multi-day highs/lows for the 10-day card (v0.7.203) + a daily log of the card.
+
+Days 2-6 of the card showed weather.gov's hourly temperature (max 06-17 ET = high, min 18-05 ET = low; forecast_text.py).
+analysis/multiday_backtest.py (Sep-Dec, URMA truth, walk-forward trailing-bias): the mean of five debiased models (ECMWF IFS,
+GFS, NBM, GEM, ICON via Open-Meteo) beats raw NBM on highs at days 1-5 (+16..23%) and lows at days 1-4 (+24..42%), and at
+day 1, where real weather.gov is in the pair log, beats weather.gov by +32.6% (highs) and +55.3% (lows). Days 6+ show no gain.
+So the card serves the debiased mean for highs on days 2-5 and lows on days 2-4 (today and tomorrow keep our corrected hourly).
+Biases: runtime table multiday_bias_curated.json (analysis/multiday_bias_fit.py, cloud refitter daily).
+Kill switch: {"serve_multiday": false} in urma_blend_serve.json.
+
+The card is logged hourly to GCS multiday_log.json (served, weather.gov, candidate, each model) so days 2-9 can be graded
+against real weather.gov, which is not archived anywhere else.
+"""
+import logging
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ET = ZoneInfo("America/New_York")
+LAT, LON = 42.5014, -70.8750
+MODELS = ("ecmwf_ifs025", "gfs_seamless", "ncep_nbm_conus", "gem_seamless", "icon_seamless")
+LEADS = range(1, 8)
+SERVE_HI_DAYS = (2, 3, 4, 5)
+SERVE_LO_DAYS = (2, 3, 4)
+MIN_MODELS = 3
+TABLE = "multiday_bias_curated.json"
+TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / TABLE
+LOG_PATH = "multiday_log.json"
+LOG_KEEP_DAYS = 400
+
+
+def periods(times_utc, vals):
+    """{(ET date, 'hi'|'lo'): F}: hi = max 06-17 ET on D, lo = min 18 ET D .. 05 ET D+1; needs >= 10 of the 12 hours."""
+    buckets = defaultdict(list)
+    for t, v in zip(times_utc, vals):
+        if v is None:
+            continue
+        lt = datetime.strptime(t[:16], "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc).astimezone(ET)
+        if 6 <= lt.hour < 18:
+            buckets[(lt.date().isoformat(), "hi")].append(float(v))
+        elif lt.hour >= 18:
+            buckets[(lt.date().isoformat(), "lo")].append(float(v))
+        else:
+            buckets[((lt.date() - timedelta(days=1)).isoformat(), "lo")].append(float(v))
+    return {k: (max(v) if k[1] == "hi" else min(v)) for k, v in buckets.items() if len(v) >= 10}
+
+
+def validate_table(doc):
+    try:
+        bias = doc["bias"]
+    except (KeyError, TypeError):
+        return "missing bias"
+    if not isinstance(bias, dict) or len(bias) < MIN_MODELS:
+        return f"fewer than {MIN_MODELS} models"
+    for m, by_n in bias.items():
+        for n, e in (by_n or {}).items():
+            for kind in ("hi", "lo"):
+                v = (e or {}).get(kind)
+                if v is not None and not (isinstance(v, (int, float)) and -15 <= v <= 15):
+                    return f"{m} d{n} {kind}: bias out of range"
+    return None
+
+
+def fetch_models():
+    """{model: {(date, kind): F}} from one Open-Meteo multi-model call (hourly 2 m temperature, 9 days). None on failure."""
+    from ..fetchers.open_meteo import _om_get
+    from ..config import OM_UNITS
+    params = {"latitude": LAT, "longitude": LON, "hourly": "temperature_2m", "models": ",".join(MODELS),
+              "forecast_days": 9, "past_days": 0, **OM_UNITS, "timezone": "GMT"}
+    data, _meta = _om_get(params, "multi-model 9-day t")
+    h = (data or {}).get("hourly") or {}
+    times = h.get("time") or []
+    out = {}
+    for m in MODELS:
+        vals = h.get(f"temperature_2m_{m}")
+        if vals:
+            out[m] = periods(times, vals)
+    return out or None
+
+
+def _table():
+    try:
+        from .. import runtime_tables
+        return runtime_tables.get(TABLE, TABLE_PATH, validate_table)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  multiday: bias table unreadable ({e})")
+        return None
+
+
+def candidate(fc, table, today):
+    """{date: {'hi': F, 'lo': F, 'n_hi': k, 'n_lo': k, 'ahead': n}} = mean of debiased models, days 1-7 ahead."""
+    bias = (table or {}).get("bias") or {}
+    out = {}
+    for n in LEADS:
+        d = (today + timedelta(days=n)).isoformat()
+        for kind in ("hi", "lo"):
+            vals = []
+            for m, per in fc.items():
+                b = ((bias.get(m) or {}).get(str(n)) or {}).get(kind)
+                v = per.get((d, kind))
+                if v is not None and b is not None:
+                    vals.append(v - b)
+            if len(vals) >= MIN_MODELS:
+                e = out.setdefault(d, {"ahead": n})
+                e[kind] = round(sum(vals) / len(vals), 1)
+                e[f"n_{kind}"] = len(vals)
+    return out
+
+
+def serving():
+    try:
+        from .. import runtime_tables
+        from .urma_blend_shadow import SERVE_PATH, SERVE_TABLE, _valid_serve
+        doc = runtime_tables.get(SERVE_TABLE, SERVE_PATH, _valid_serve)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  multiday: serve switch unreadable ({e}); not serving")
+        return False
+    return bool(doc and doc.get("serve_multiday") is True)
+
+
+def stamp(weather_data):
+    """Compute the candidate, store it in derived['multiday'] (all days, for the log) and derived['multiday_serve']
+    (the days/kinds the card uses when serving). Best effort: any failure leaves the card on weather.gov."""
+    try:
+        today = datetime.now(ET).date()
+        fc = fetch_models()
+        if not fc:
+            return
+        cand = candidate(fc, _table(), today)
+        derived = weather_data.setdefault("derived", {})
+        derived["multiday"] = cand
+        derived["multiday_models"] = {m: {f"{d}|{k}": round(v, 1) for (d, k), v in per.items()} for m, per in fc.items()}
+        if serving():
+            serve = {}
+            for d, e in cand.items():
+                s = {}
+                if e["ahead"] in SERVE_HI_DAYS and "hi" in e:
+                    s["hi"] = e["hi"]
+                if e["ahead"] in SERVE_LO_DAYS and "lo" in e:
+                    s["lo"] = e["lo"]
+                if s:
+                    serve[d] = s
+            derived["multiday_serve"] = serve
+        else:
+            derived.pop("multiday_serve", None)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  multiday stamp failed ({e})")
+
+
+def _nws_periods(nws_gridpoints, key, agg):
+    """weather.gov gridpoint property -> {(date, 'hi'|'lo' or 'day'|'night'): value}, hourly-expanded. Temperature in F."""
+    prop = (nws_gridpoints or {}).get(key) or {}
+    import re
+    hours_t, hours_v = [], []
+    for e in prop.get("values") or []:
+        vt, v = e.get("validTime") or "", e.get("value")
+        if v is None or "/" not in vt:
+            continue
+        start, dur = vt.split("/")
+        t0 = datetime.fromisoformat(start.replace("Z", "+00:00")).astimezone(timezone.utc)
+        m = re.match(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?)?", dur)
+        n_h = (int(m.group(1) or 0) * 24 + int(m.group(2) or 0)) if m else 1
+        for i in range(max(n_h, 1)):
+            hours_t.append((t0 + timedelta(hours=i)).strftime("%Y-%m-%dT%H:%M"))
+            hours_v.append(v * 9 / 5 + 32 if key == "temperature" else v)
+    if agg == "temp":
+        return periods(hours_t, hours_v)
+    buckets = defaultdict(list)
+    for t, v in zip(hours_t, hours_v):
+        lt = datetime.strptime(t, "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc).astimezone(ET)
+        if 6 <= lt.hour < 18:
+            buckets[(lt.date().isoformat(), "day")].append(v)
+        else:
+            d = lt.date() if lt.hour >= 18 else lt.date() - timedelta(days=1)
+            buckets[(d.isoformat(), "night")].append(v)
+    return {k: max(v) for k, v in buckets.items() if len(v) >= 10}
+
+
+def log_card(weather_data, nws_gridpoints):
+    """Once per hour (the run in minutes 00-09), append the card to GCS multiday_log.json. Best effort."""
+    try:
+        now = datetime.now(ET)
+        if now.minute >= 10:
+            return
+        from ..gcs_io import load_json, upload_json
+        derived = weather_data.get("derived") or {}
+        card = {}
+        ft = weather_data.get("forecast_text") or []
+        for p in ft:
+            d = p.get("date")
+            if not d:
+                continue
+            e = card.setdefault(d, {})
+            if p.get("is_simple_daily"):
+                e["hi"] = p.get("temperature")
+                e["lo"] = p.get("low_temp")
+                e["pop_day"] = p.get("precip_probability")
+            elif p.get("is_daytime"):
+                e["hi"] = p.get("temperature")
+                e["pop_day"] = p.get("precip_probability")
+            else:
+                e["lo"] = p.get("temperature")
+                e["pop_night"] = p.get("precip_probability")
+        nws_t = _nws_periods(nws_gridpoints, "temperature", "temp")
+        nws_p = _nws_periods(nws_gridpoints, "probabilityOfPrecipitation", "pop")
+        nws = {}
+        for (d, k), v in list(nws_t.items()) + list(nws_p.items()):
+            nws.setdefault(d, {})[k] = round(v, 1)
+        entry = {"run": now.strftime("%Y-%m-%dT%H:%M"), "card": card, "nws": nws,
+                 "candidate": derived.get("multiday") or {}, "models": derived.get("multiday_models") or {},
+                 "serving": bool(derived.get("multiday_serve"))}
+        doc = load_json(LOG_PATH, default=None) or {"entries": []}
+        cutoff = (now - timedelta(days=LOG_KEEP_DAYS)).strftime("%Y-%m-%d")
+        doc["entries"] = [x for x in doc.get("entries", []) if x.get("run", "") >= cutoff] + [entry]
+        upload_json(doc, LOG_PATH, "multiday log")
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  multiday log failed ({e})")
