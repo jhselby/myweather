@@ -127,6 +127,20 @@ def rank(acc):
     return rows
 
 
+def _card_rows():
+    """10-day card rows (analysis/multiday_score.py, v0.7.203): days 1-9 ahead vs weather.gov. Empty until the log has days."""
+    try:
+        from analysis.multiday_score import rows as card_rows
+        out = []
+        for r in card_rows():
+            r["state"] = ("LOSING" if r["hi"] < 0 else "losing?" if r["gain"] < 0 else "level" if r["lo"] <= 0 else "winning")
+            out.append(r)
+        return out
+    except Exception as e:  # noqa: BLE001
+        print(f"  (card rows unavailable: {e})")
+        return []
+
+
 def lines(rows):
     out = []
     for r in rows:
@@ -137,7 +151,8 @@ def lines(rows):
 
 
 def main():
-    rows = rank(collect())
+    rows = rank(collect()) + _card_rows()
+    rows.sort(key=lambda r: (r["mixed"], r["gain"]))
     OUT.write_text(json.dumps({"generated": datetime.now().strftime("%Y-%m-%dT%H:%M"), "rows": rows}, indent=1))
     print("LOSING LIST: served vs the normal source per field x band, since the band's last serve change; worst first")
     for ln in lines(rows):

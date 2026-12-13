@@ -1,0 +1,84 @@
+"""Grade the 10-day card (v0.7.203 log, GCS multiday_log.json) against weather.gov by days ahead.
+
+For each logged run, each card date D at n = D - run date days ahead: the card's high/low, weather.gov's (hourly max 06-17 /
+min 18-05), and the five-model candidate, all against URMA (truth_compare._urma_t; same periods). Uses the 07-09 ET run of each
+day (one forecast per issue day). Rain: card day/night PoP vs weather.gov PoP vs radar (Brier).
+rows() feeds analysis/losing_list.py (fields card_hi / card_lo / card_pop, bands d1..d9; baseline weather.gov).
+
+    PYTHONPATH=. .venv/bin/python -m analysis.multiday_score
+"""
+import collections
+import json
+from datetime import date
+
+from analysis._cache import cached_path
+from analysis.ship_rule import day_block_gain, verdict
+from analysis.truth_compare import _urma_t
+from weather_collector.processors.multiday import periods
+
+URL = "https://data.wymancove.com/multiday_log.json"
+
+
+def _truth():
+    U = _urma_t()
+    ut = sorted(U)
+    return periods([f"{h}:00" for h in ut], [U[h] for h in ut])
+
+
+def _radar():
+    from analysis.multiday_backtest import radar_periods
+    return radar_periods()
+
+
+def per_day():
+    """{(kind, n): {valid day: (sum base err, sum card err, n)}} with kind hi/lo (MAE) or pop (Brier); base = weather.gov."""
+    doc = json.load(open(cached_path(URL, max_age_hours=6)))
+    T, R = _truth(), _radar()
+    out = collections.defaultdict(dict)
+    seen = set()
+    for e in doc.get("entries", []):
+        run = e.get("run", "")
+        if not ("07" <= run[11:13] <= "09") or run[:10] in seen:
+            continue
+        seen.add(run[:10])
+        r0 = date.fromisoformat(run[:10])
+        for d, c in (e.get("card") or {}).items():
+            n = (date.fromisoformat(d) - r0).days
+            w = (e.get("nws") or {}).get(d) or {}
+            for kind in ("hi", "lo"):
+                y = T.get((d, kind))
+                if y is None or c.get(kind) is None or w.get(kind) is None:
+                    continue
+                out[(kind, n)][d] = (abs(w[kind] - y), abs(c[kind] - y), 1)
+            for pk, wk, rk in (("pop_day", "day", "day"), ("pop_night", "night", "night")):
+                y = R.get((d, rk))
+                if y is None or c.get(pk) is None or w.get(wk) is None:
+                    continue
+                a = out[("pop", n)].setdefault(d, [0.0, 0.0, 0])
+                a[0] += ((w[wk] - y) / 100) ** 2; a[1] += ((c[pk] - y) / 100) ** 2; a[2] += 1
+    return {k: {d: tuple(v) for d, v in pd.items()} for k, pd in out.items()}
+
+
+def rows():
+    """Losing-list rows: gain of the card over weather.gov per (kind, days ahead)."""
+    res = []
+    for (kind, n), pd in sorted(per_day().items(), key=lambda kv: (kv[0][0], kv[0][1])):
+        g = day_block_gain(pd, holdout_only=False)
+        if not g["days"]:
+            continue
+        nn = sum(v[2] for v in pd.values())
+        res.append({"field": f"card_{kind}", "band": f"d{n}", "gain": g["gain"], "lo": g["lo"], "hi": g["hi"],
+                    "days": g["days"], "wins": g["wins"], "served": round(sum(v[1] for v in pd.values()) / nn, 4),
+                    "base": round(sum(v[0] for v in pd.values()) / nn, 4), "base_name": "weather.gov",
+                    "truth": "URMA" if kind != "pop" else "radar, Brier", "mixed": g["days"] < 5, "from": min(pd)})
+    return res
+
+
+def main():
+    for r in rows():
+        print(f"{r['field']:>8} {r['band']:>3}: card {r['served']:.3g} vs weather.gov {r['base']:.3g}  "
+              f"gain {r['gain']:+.1f}% [{r['lo']:+.1f}, {r['hi']:+.1f}] {r['wins']}/{r['days']} d{'  THIN' if r['mixed'] else ''}")
+
+
+if __name__ == "__main__":
+    main()
