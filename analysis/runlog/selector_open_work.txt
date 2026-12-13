@@ -161,3 +161,4 @@
     12-13 PM GEM quick look (raw GEM mixed into served t, URMA, 4-5 d): loses 6-35% -- NOT the planned test (B3 vs B3+debiased GEM, walk-forward); GEM watch stays to 12-29. Ensemble pp: no wet days to grade yet.
     12-13 PM v0.7.201 SHIPPED h 2-5h = mean(served, weather.gov) (tier 2: +8.2% [-0.4,+15.3], 16/22 d, halves +11.3/+5.5; switch serve_h_short; verified 09:57). ship_rule tier 2 added. dp 12-47h mixes (weather.gov, NBM, 3-way) all lose: closed.
     12-13 PM v0.7.202 SHIPPED wd 0-1h = weather.gov/NBM mean (URMA dir 37 d: +61..68%, 35/37 d; switch serve_wd_short; verified 10:07).
+    12-13 PM Losing list worked to empty: cc 'losing' was a 30-d window artifact (served == raw NBM at 2-47h every run since 11-30; list window now 14 d), cc 2-5 -0.9% = rounding; dp 12-47 'level': 4-way bias+weights with weather.gov (urma_blend_wf_dp D) loses to served -3..-9% on holdout; post-blend mixes lose. dp closed. Remaining list items are THIN (h 6-23 1 d, wd 2 d).

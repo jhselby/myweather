@@ -82,6 +82,14 @@ def load():
     return out
 
 
+# 12-13: weather.gov as a 4th bias-corrected input (Losing list: dp 12-47h only "level" vs weather.gov; post-blend mixes lose).
+GRID4 = np.array([(a / 10, b / 10, c / 10, (10 - a - b - c) / 10) for a in range(11) for b in range(11 - a) for c in range(11 - a - b)])
+
+
+def best_w4(e4):
+    return GRID4[int(np.abs(e4 @ GRID4.T).sum(0).argmin())]
+
+
 def run():
     data = load()
     print(f"rows {len(data):,}; days {min(r[0] for r in data)}..{max(r[0] for r in data)}")
@@ -91,14 +99,14 @@ def run():
     for b, _, _ in tb.BANDS:
         rows = byband[b]
         days = sorted({r[0] for r in rows})
-        per = {"A weights": {}, "B bias+weights": {}, "C served-bias": {}}
+        per = {"A weights": {}, "B bias+weights": {}, "C served-bias": {}, "D B+nws 4-way": {}}
         pern = {k: {} for k in per}   # same candidates vs weather.gov
         for D in days:
             d0 = datetime.strptime(D, "%Y-%m-%d")
             fit_days = {d for d in days if d0 - timedelta(days=WIN + FIT_GAP_DAYS) <= datetime.strptime(d, "%Y-%m-%d") < d0 - timedelta(days=FIT_GAP_DAYS)}
             if len(fit_days) < WIN - 2:
                 continue
-            fit = np.array([r[2:6] for r in rows if r[0] in fit_days])
+            fit = np.array([r[2:7] for r in rows if r[0] in fit_days])
             test = np.array([r[2:7] for r in rows if r[0] == D])
             if len(fit) < MIN_N or len(test) == 0:
                 continue
@@ -107,9 +115,12 @@ def run():
             wA = best_w(fit[:, 1:4])
             bias = fit[:, 1:4].mean(0)
             wB = best_w(fit[:, 1:4] - bias)
+            bias4 = fit[:, 1:5].mean(0)
+            wD = best_w4(fit[:, 1:5] - bias4)
             cand = {"A weights": float(np.abs(test[:, 1:4] @ wA).sum()),
                     "B bias+weights": float(np.abs((test[:, 1:4] - bias) @ wB).sum()),
-                    "C served-bias": float(np.abs(test[:, 0] - fit[:, 0].mean()).sum())}
+                    "C served-bias": float(np.abs(test[:, 0] - fit[:, 0].mean()).sum()),
+                    "D B+nws 4-way": float(np.abs((test[:, 1:5] - bias4) @ wD).sum())}
             for k, v in cand.items():
                 per[k][D] = (base, v, len(test))
                 pern[k][D] = (nws, v, len(test))
