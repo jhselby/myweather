@@ -1368,6 +1368,28 @@ def selector_status():
            "   Report what shipped and what is next. Joe has had to say all of this dozens of times.",
            "=" * 50,
            "🎯 SELECTOR — the work. Read this first; alerts below are health checks.", "=" * 50]
+    # 12-13 (Joe: "we never actually do anything after the digest"): the Losing list is the agenda. Every field x band where
+    # served loses to the normal source on independent truth, forecasts issued after the band's last serve change
+    # (analysis/losing_list.py, run by the digest). The top non-THIN LOSING / losing? line is today's work; the session ends
+    # with a ship or a ledger row (ship_tests.jsonl) on it.
+    try:
+        ll = json.loads((HERE.parent / "output" / "losing_list.json").read_text())
+        from analysis.losing_list import lines as _ll_lines
+        bad = [r for r in ll["rows"] if r["state"] in ("LOSING", "losing?") and not r["mixed"]]
+        thin = [r for r in ll["rows"] if r["state"] in ("LOSING", "losing?") and r["mixed"]]
+        out.append(f"  🔴 LOSING LIST ({ll['generated']}; served vs normal source, forecasts issued since each band's last change)")
+        if bad:
+            out.extend(f"    {ln}" for ln in _ll_lines(bad))
+            out.append(f"    → TODAY'S WORK: {bad[0]['field']} {bad[0]['band']}. End the session with a ship or a ship_tests.jsonl verdict on it.")
+        else:
+            out.append("    nothing losing with >= 5 days: work the largest 'level' gap or a new input")
+        if thin:
+            out.append(f"    thin (too few days since the change, not trusted): " + ", ".join(f"{r['field']} {r['band']} {r['gain']:+.0f}%" for r in thin))
+        lv = [r for r in ll["rows"] if r["state"] == "level" and not r["mixed"]]
+        if lv:
+            out.append("    level (not yet beating it): " + ", ".join(f"{r['field']} {r['band']} {r['gain']:+.1f}%" for r in lv))
+    except (OSError, ValueError, KeyError, ImportError) as e:
+        out.append(f"  ⚠ Losing list unavailable ({e}); run PYTHONPATH=. .venv/bin/python -m analysis.losing_list")
     try:
         doc = json.loads((HERE.parent / "output" / "per_field_scoring.json").read_text())
         w7 = doc["windows"]["7d"]["per_field"]
@@ -1491,7 +1513,7 @@ def selector_status():
         from datetime import datetime
         age = (datetime.now() - datetime.fromtimestamp(SELECTOR_WORK.stat().st_mtime)).days
         out.append(f"  Open selector work (updated {age}d ago{' — STALE, update it' if age > 3 else ''}):")
-        out.extend(f"    {ln}" for ln in work.splitlines())
+        out.extend(f"    {ln.strip()}" for ln in work.splitlines()[-5:])   # 12-13: last 5 entries; the full file is history
     except OSError:
         out.append(f"  ⚠ no open selector work recorded ({SELECTOR_WORK.name})")
     out.append("")

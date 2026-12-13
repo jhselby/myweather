@@ -1,4 +1,14 @@
 <details open>
+<summary><strong>v0.7.199 • December 13, 2026 (rain amounts: NBM and weather.gov; Losing list heads the digest)</strong></summary>
+
+- Hourly rain amounts were raw HRRR. They are now raw NBM for the first 5 hours and the average of NBM and weather.gov from 6 to 47 hours. Against radar rainfall at the Cove (MRMS, 21-22 days the test never saw): NBM beats HRRR by 37% at 0-5 hours; the average beats it by 23% at 6-11 hours and 31% at 24-47 hours (12-23 hours +22%, not significant). On wet hours the error drops from 0.08-0.09 inches to about 0.05. Kill switch serve_pa; the old value is logged as pa_pre_pamix.
+- The digest now opens with a Losing list: every field and lead band where what we serve loses to what a person would read anyway (weather.gov, or raw NBM where weather.gov has nothing), scored only on forecasts issued since that band's last change. The top line is the day's work. Rain chance needs at least 20 radar-wet hours before it is graded (dry days score near zero for any forecast).
+- Checked and kept: wind direction (weather.gov alone loses to the weather.gov/NBM average by 2-10%), dew point (ECMWF fails the holdout test).
+- Architecture: urma_blend_shadow.apply_pa, pair-log layer "pamix", hourly precipitation write-back, ship_rule SERVE_CHANGES pa row, analysis/losing_list.py, analysis/pa_source_test.py, analysis/wd_source_test.py, build_executive_summary Losing block (open-work block trimmed to the last 5 entries).
+
+</details>
+
+<details open>
 <summary><strong>v0.7.198 • December 13, 2026 (gusts: raw NBM at every lead)</strong></summary>
 
 - Forecast gusts are now raw NBM at every lead, never below the forecast wind speed. v0.7.141 (November 23) was meant to do this, but the terminal blend and the Mesonet anchor kept moving served gusts off NBM: only about 1 hour in 10 matched, and served gusts lost to raw NBM, by 75% in the first two hours (5.4 vs 3.1 mph error on URMA). On the holdout days since November 25, raw NBM beats the old served gust by 24.8% [+15.9, +33.3] at 0-5 hours (18 of 19 days) and by 1-5% at 6-47 hours (not significant, but raw NBM is the normal source, so this is parity at worst). The 11-30 note that served gusts equalled raw NBM was wrong.

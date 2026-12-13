@@ -116,7 +116,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     cal = doc.get("pp_cal")
@@ -554,6 +554,38 @@ def apply_wg(entry, lead_h):
     entry["wg"] = entry["wg_wgnbm"] = round(v, 1)
     entry["wg_applied"] = "wgnbm"
     entry["wg_selector_source"] = "nbm"
+    return True
+
+
+# v0.7.199: hourly rain amount (pa, inches) served as raw NBM at 0-5h and mean(raw NBM, weather.gov) at 6-47h; it was raw HRRR.
+# analysis/pa_source_test.py, truth = MRMS 1 h QPE at the Cove, 21-22 holdout days: raw NBM vs served 0-5h +37.0% [+30.0,+43.4];
+# mean vs served 6-11h +22.9% [+2.0,+38.3], 12-23h +22.0% [-9.5,+39.1] (fails, point estimate only), 24-47h +31.4% [+20.6,+44.7].
+# Wet-hour MAE (>= 0.01 in) served 0.076-0.094 in vs mean 0.047-0.055. When weather.gov is missing at 6-47h raw NBM alone is served;
+# when NBM is missing nothing changes. Pair log layer "pamix" (forecast_pamix); the replaced value is pa_pre_pamix.
+# Kill switch: {"serve_pa": false} in urma_blend_serve.json (absent = off).
+def serving_pa():
+    """True when the NBM / weather.gov rain amount replaces served pa at 0-47h. Fails closed (False)."""
+    if not ENABLED:
+        return False
+    try:
+        from .. import runtime_tables
+        doc = runtime_tables.get(SERVE_TABLE, SERVE_PATH, _valid_serve)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  urma_blend_shadow: serve switch unreadable ({e}); not serving pa")
+        return False
+    return bool(doc and doc.get("serve_pa") is True)
+
+
+def apply_pa(entry, lead_h):
+    """Serve raw NBM (0-5h) or mean(raw NBM, weather.gov) (6-47h) in place of pa. Keeps the replaced value as pa_pre_pamix."""
+    old, nb, nws = entry.get("pa"), entry.get("pa_raw_nbm"), entry.get("pa_nws")
+    if old is None or nb is None or lead_h < 0 or lead_h > 47 or not serving_pa():
+        return False
+    v = float(nb) if (lead_h < 6 or nws is None) else (float(nb) + float(nws)) / 2.0
+    entry["pa_pre_pamix"] = old
+    entry["pa"] = entry["pa_pamix"] = round(max(0.0, v), 3)
+    entry["pa_applied"] = "pamix"
+    entry["pa_selector_source"] = "urmab"
     return True
 
 

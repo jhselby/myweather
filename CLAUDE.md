@@ -39,6 +39,13 @@ When a number disagrees with reality ("app says overcast, it's pouring"), the nu
 2. **Digest pass, capped.** Read the top alerts and executive summary only. For each fire or verdict: one line, the known explanation if memory has one, then move on. Investigate only if it changes what gets served AND has no explanation in memory, or if Joe asks. Correction-layer items (τ, L2/L3/L4, skip tables, specialists) get no investigation while the selector has room to gain.
 3. **Back to the selector work item** for the rest of the session.
 
+**12-13 update: the Losing list is the agenda (supersedes steps 1-3 where they conflict).** The digest opens with 🔴 LOSING LIST (`analysis/losing_list.py`): every field × band where served loses to the normal source on independent truth, on forecasts issued since that band's last serve change. Rules:
+- The top non-THIN LOSING/losing? line is the day's work. If the list is empty, work the largest "level" gap or a new input.
+- **Every session ends with a ship or a ledger verdict** (`analysis/runlog/ship_tests.jsonl`) on that item. "Read on date X" is not a deliverable.
+- **A "closed" note in memory is not an explanation** when the digest shows that field losing: re-prove it with numbers before skipping (11-30 "wg == raw NBM, closed" was false; gusts lost 25% at 0-5h for three weeks while the digest printed the loss daily).
+- Every serve release adds its SERVE_CHANGES row, so the list grades only what is served now.
+Joe 12-13: "Every day we run the digest and talk about the next things to do, but the next digest just kicks them forward." Same morning: two real losses (gusts, rain amount) found and shipped within two hours of starting on the list.
+
 **History of failures:** 10-14: "For a month now, I've been focusing on the selector and you continue to focus on the corrections." 10-20: the memory note said the same; Claude still opened with a dp-fire investigation from the digest and only reached the selector when Joe pushed. Joe chose to keep running the digest every morning; the digest is not the problem — letting it set the agenda is.
 
 ---

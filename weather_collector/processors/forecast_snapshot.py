@@ -1403,6 +1403,7 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
             urma_blend_shadow.apply_ws_long(entry, i)   # v0.7.181: ws_urmab at 24-47h (URMA truth)
             urma_blend_shadow.apply_pp_long(entry, i)   # v0.7.183: pp = mean(served, weather.gov) at 24-47h
             urma_blend_shadow.apply_wg(entry, i)   # v0.7.198: wg = raw NBM at 0-47h, floored at ws (URMA gust truth)
+            urma_blend_shadow.apply_pa(entry, i)   # v0.7.199: rain amount = raw NBM 0-5h, mean(NBM, weather.gov) 6-47h (MRMS truth)
             urma_blend_shadow.apply_wd(entry, i)   # v0.7.192: wd = circular mean(weather.gov, raw NBM) at 2-47h (URMA direction truth)
             urma_blend_shadow.apply_pp_cal(entry, i)   # v0.7.187: pp recalibrated at 0-23h (radar truth)
             urma_blend_shadow.apply_t_l2amp(entry, i)   # v0.7.186: t 2-5h = served + (K-1) * L2 delta (URMA truth)
@@ -1473,6 +1474,7 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
         "ch": "cloud_cover_high",
         "wd": "wind_direction",
         "pp": "precipitation_probability",   # v0.7.183: only hours whose pp_selector_source is "urmab" (24-47h mix)
+        "pa": "precipitation",   # v0.7.199: only hours whose pa_selector_source is "urmab" (pamix)
     }
     # v0.7.20 — the writeback must cover "l1_blend" as well as "nbm". The
     # L1 static blender writes entry[f] (snapshot log + pair log) but the

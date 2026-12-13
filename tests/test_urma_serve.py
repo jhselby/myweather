@@ -606,3 +606,32 @@ def test_bundled_serve_doc_wg_on():
     import json
     doc = json.load(open(u.SERVE_PATH))
     assert doc.get("serve_wg") is True and u._valid_serve(doc) is None
+
+
+def _pa_entry(pa=0.10, nb=0.04, nws=0.06):
+    return {"pa": pa, "pa_raw_nbm": nb, "pa_nws": nws, "pa_applied": "l1", "pa_selector_source": "hrrr"}
+
+
+def test_pa_nbm_short_mean_long(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_pa": True})
+    e = _pa_entry(); assert u.apply_pa(e, 3) is True
+    assert e["pa"] == e["pa_pamix"] == 0.04 and e["pa_pre_pamix"] == 0.10 and e["pa_selector_source"] == "urmab"
+    e = _pa_entry(); u.apply_pa(e, 6)
+    assert e["pa"] == 0.05 and e["pa_applied"] == "pamix"
+    e = _pa_entry(nws=None); u.apply_pa(e, 30)
+    assert e["pa"] == 0.04
+    assert u.apply_pa(_pa_entry(), 48) is False
+
+
+def test_pa_needs_nbm_and_switch(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_pa": True})
+    e = _pa_entry(nb=None)
+    assert u.apply_pa(e, 10) is False and e["pa"] == 0.10
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True})
+    assert u.apply_pa(_pa_entry(), 10) is False
+
+
+def test_bundled_serve_doc_pa_on():
+    import json
+    doc = json.load(open(u.SERVE_PATH))
+    assert doc.get("serve_pa") is True and u._valid_serve(doc) is None
