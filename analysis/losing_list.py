@@ -23,7 +23,7 @@ from analysis.truth_compare import WD_OPEN_MPH, _cdiff, _mrms, _urma, _urma_dir,
 
 LOG = Path.home() / ".cache" / "myweather" / "forecast_error_log.jsonl"
 OUT = Path(__file__).resolve().parent / "output" / "losing_list.json"
-BANDS = [("0-5", 1, 6), ("6-11", 6, 12), ("12-23", 12, 24), ("24-47", 24, 48)]
+BANDS = [("0-1", 0, 2), ("2-5", 2, 6), ("6-11", 6, 12), ("12-23", 12, 24), ("24-47", 24, 48)]
 BASE = {"t": "nws", "dp": "nws", "ws": "nws", "wd": "nws", "pp": "nws", "h": "nws",
         "wg": "raw_nbm", "cc": "raw_nbm", "sr": "raw_nbm", "pa": "raw_nbm"}
 BASE_NAME = {"nws": "weather.gov", "raw_nbm": "raw NBM"}
