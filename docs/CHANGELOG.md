@@ -1,4 +1,15 @@
 <details open>
+<summary><strong>v0.7.205 • December 13, 2026 (card and briefing use the final forecast; real overnight lows)</strong></summary>
+
+- The 10-day card's today and tomorrow highs and lows were computed before the served temperatures were written into the hourly forecast, so since v0.7.114 (November 19) they came from the replaced temperature forecast, which runs 25-38% worse on URMA, not from the one the hourly chart shows. They are now recomputed from the final forecast after the write-back, and the card is rebuilt then (today's run: Monday's high 59 became 61).
+- "Tonight" on the card was the lowest temperature of today's calendar day, usually this morning's. Today it showed 30 for a night forecast at 43 (weather.gov 44). It is now the overnight low, 6 PM to 6 AM.
+- The morning briefing now gets the weekday (it had guessed "Sunday night" for rain that arrives Monday evening), tonight's and tomorrow night's overnight lows, and the strongest wind and gust in the next 48 hours (it had only the current wind and wrote "calm breeze" ahead of 40 mph gusts). Rain start needs two hours in a row at 30% or more (a one-hour blip at the 23/24-hour seam had put it at 1 PM instead of 6 PM). A new check rejects a briefing that quotes a temperature for tonight more than 6 degrees off the overnight low.
+- Checked against the High Wind Warning for Monday night: weather.gov forecasts 58-60 mph gusts, our forecast (and NBM, HRRR) about 40. On past hours when weather.gov forecast much stronger wind than ours, URMA sided with ours (gusts: weather.gov off by 11.7 mph, ours 2.4, 5 days; sustained: 8.1 vs 3.2, 19 days). Kept as is; Tuesday morning is the next test.
+- Architecture: processors/multiday.finalize + overnight_lows (collector.main, after the snapshot write-back, before the briefing), briefing_ai _wind_outlook_line and validator rule 0.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.204 • December 13, 2026 (tomorrow night's low; icons and today's rain chance logged)</strong></summary>
 
 - The 10-day card's low for tomorrow night was the lowest temperature of tomorrow's calendar day, which is often tomorrow early morning (tonight's low). It is now tomorrow night's overnight low (6 pm to 6 am), averaged with the five-model low. Against URMA since November 20: 18% better than our own overnight low [+5.9, +29.9], better on 16 of 22 days, both halves of the window better.

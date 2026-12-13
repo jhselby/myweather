@@ -481,10 +481,6 @@ def build_weather_data(current_data, hourly_data, daily_data, pws_data, tide_dat
         forecast_text = generate_forecast_text(forecast_hourly, weather_data["daily"], nws_gridpoints, temp_bias=_hyp_bias, derived=weather_data.get("derived", {}))
         if forecast_text:
             weather_data["forecast_text"] = forecast_text
-        try:
-            _multiday.log_card(weather_data, nws_gridpoints)   # hourly card log: served vs weather.gov vs candidate (days 0-9)
-        except Exception as e:  # noqa: BLE001
-            logging.warning(f"  ⚠  multiday log failed: {redact_secrets(e)}")
 
     if sunset_directional:
         weather_data["sunset_directional"] = sunset_directional
@@ -948,6 +944,13 @@ def main():
         sync_current_from_hourly_corrected(weather_data)
     except Exception as e:
         logging.warning(f"  ⚠  final current sync skipped: {redact_secrets(e)}")
+
+    # v0.7.205: card today/tomorrow numbers + overnight lows from the FINAL hourly (after the snapshot write-back), then log.
+    try:
+        from .processors import multiday as _multiday
+        _multiday.finalize(weather_data, fetched.hourly_7day_data, weather_data.get("nws_gridpoints"))
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  multiday finalize failed: {redact_secrets(e)}")
 
     # AI briefing: last, so its headline is written from, and validated against, the final payload.
     apply_briefing_to_weather_data(weather_data)

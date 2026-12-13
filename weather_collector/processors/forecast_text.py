@@ -334,7 +334,10 @@ def _generate_period_forecast(hrrr_data, gfs_data, target_date, is_daytime, peri
             if derived.get(_key) is not None:
                 temp = derived[_key]
         else:
+            # v0.7.205: "Tonight" is the overnight low (processors/multiday.overnight_lows), not the calendar-day minimum.
             _key = "today_low" if current_day_offset == 0 else "tomorrow_low"
+            if current_day_offset == 0 and derived.get("tonight_low") is not None:
+                _key = "tonight_low"
             if derived.get(_key) is not None:
                 temp = derived[_key]
     elif ((derived or {}).get("multiday_serve") or {}).get(target_date.isoformat(), {}).get("hi" if is_daytime else "lo") is not None:

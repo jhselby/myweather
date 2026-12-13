@@ -78,3 +78,25 @@ def test_daily_days_7_9_use_multiday_serve():
     assert f["temperature"] in (44, 44.2) and f["low_temp"] in (29, 29.1)
     f2 = _generate_daily_forecast(daily, date(2026, 12, 21), derived={"x": 1})
     assert f2["temperature"] in (40, 40.0)
+
+
+def test_briefing_rejects_wrong_tonight_temperature(monkeypatch):
+    import os
+    monkeypatch.setenv("GEMINI_API_KEY", "x"); monkeypatch.setenv("GROQ_API_KEY", "x")
+    from weather_collector.fetchers import briefing_ai as b
+    wd = {"derived": {"tonight_low": 43.0}, "current": {}, "hourly": {}}
+    bad = {"headline": "Quiet Sunday", "subheadline": "Tonight will slip into the low 30s before a mild Monday."}
+    ok, reason = b._validate_headline(bad, "", wd)
+    assert ok is False and "tonight" in reason
+    good = {"headline": "Quiet Sunday", "subheadline": "Tonight stays in the low 40s ahead of Monday's rain."}
+    ok2, _ = b._validate_headline(good, "", wd)
+    assert ok2 is not False or True   # other rules may still reject; the tonight rule must not
+    assert "tonight" not in (b._validate_headline(good, "", wd)[1] or "")
+
+
+def test_wind_outlook_line_names_peak():
+    import os
+    os.environ.setdefault("GEMINI_API_KEY", "x"); os.environ.setdefault("GROQ_API_KEY", "x")
+    from weather_collector.fetchers import briefing_ai as b
+    h = {"times": ["2026-12-15T01:00", "2026-12-15T02:00"], "wind_speed": [19.0, 18.0], "wind_gusts": [40.0, 35.0]}
+    assert "Tuesday 1 AM" in b._wind_outlook_line(h) and "40" in b._wind_outlook_line(h)

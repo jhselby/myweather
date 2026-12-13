@@ -120,6 +120,26 @@ def serving():
     return bool(doc and doc.get("serve_multiday") is True)
 
 
+def overnight_lows(weather_data, now=None):
+    """{'tonight_low': F, 'tomorrow_night_low': F} from corrected hourly temps (18 ET .. 05 ET next day) plus, for tonight,
+    observed temps since 18 ET. v0.7.205: the card and the briefing used the calendar-day minimum as "Tonight", which is
+    usually this morning's low (12-13: showed 30 for a night forecast at 43, weather.gov 44)."""
+    now = now or datetime.now(ET)
+    hrs = weather_data.get("hourly") or {}
+    out = {}
+    for key, d0 in (("tonight_low", now.date()), ("tomorrow_night_low", now.date() + timedelta(days=1))):
+        lo_t = f"{d0.isoformat()}T18:00"
+        hi_t = f"{(d0 + timedelta(days=1)).isoformat()}T06:00"
+        vals = [v for t, v in zip(hrs.get("times") or [], hrs.get("corrected_temperature") or [])
+                if v is not None and lo_t <= t[:16] < hi_t]
+        if key == "tonight_low":
+            vals += [e["temp"] for e in ((weather_data.get("obs_temp_log") or {}).get("entries") or [])
+                     if e.get("temp") is not None and lo_t <= (e.get("time") or "")[:16] < hi_t]
+        if vals:
+            out[key] = round(min(vals), 1)
+    return out
+
+
 def stamp(weather_data):
     """Compute the candidate, store it in derived['multiday'] (all days, for the log) and derived['multiday_serve']
     (the days/kinds the card uses when serving). Best effort: any failure leaves the card on weather.gov."""
@@ -134,16 +154,7 @@ def stamp(weather_data):
         derived["multiday_models"] = {m: {f"{d}|{k}": round(v, 1) for (d, k), v in per.items()} for m, per in fc.items()}
         if serving():
             serve = {}
-            # v0.7.204: tomorrow night's low = mean(our corrected hourly min over 18 ET tomorrow .. 05 ET the day after, the
-            # five-model debiased low). The card showed the min of tomorrow's calendar day (often tomorrow early morning, i.e.
-            # tonight's low). Backtest since 11-20 (t_urmab era, URMA, card night periods): +18.2% [+5.9, +29.9] vs our own
-            # night low, 16/22 d, halves +7.3/+26.9 (the model mean alone +23.9% [-1.4, +45.0]).
-            tom = (today + timedelta(days=1)).isoformat()
-            hrs = weather_data.get("hourly") or {}
-            own = periods([datetime.strptime(t[:16], "%Y-%m-%dT%H:%M").replace(tzinfo=ET).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M")
-                           for t in hrs.get("times") or []], hrs.get("corrected_temperature") or [])
-            if (tom, "lo") in own and "lo" in cand.get(tom, {}):
-                serve[tom] = {"lo": round((own[(tom, "lo")] + cand[tom]["lo"]) / 2, 1)}
+
             for d, e in cand.items():
                 s = {}
                 if e["ahead"] in SERVE_HI_DAYS and "hi" in e:
@@ -163,6 +174,45 @@ def stamp(weather_data):
             derived.pop("multiday_serve", None)
     except Exception as e:  # noqa: BLE001
         logging.warning(f"  ⚠  multiday stamp failed ({e})")
+
+
+def finalize(weather_data, hourly_7day, nws_gridpoints):
+    """v0.7.205: run AFTER the forecast snapshot write-back (collector.main), so the card's today/tomorrow numbers come from
+    the FINAL served hourly temperatures. Before, compute_daily_extremes and the card ran inside build_weather_data, before
+    the t_urmab write-back, so since v0.7.114 the card's today/tomorrow highs and lows used the replaced (t_pre_urmab) hourly.
+    Recomputes derived today/tomorrow high/low, the overnight lows, tomorrow night's blended low, regenerates the card and
+    logs it."""
+    from .forecast_text import generate_forecast_text
+    derived = weather_data.setdefault("derived", {})
+    now = datetime.now(ET)
+    hrs = weather_data.get("hourly") or {}
+    times, temps = hrs.get("times") or [], hrs.get("corrected_temperature") or []
+    today, tom = now.strftime("%Y-%m-%d"), (now + timedelta(days=1)).strftime("%Y-%m-%d")
+    cur_h = now.strftime("%Y-%m-%dT%H:00")
+    obs_today = [e["temp"] for e in ((weather_data.get("obs_temp_log") or {}).get("entries") or [])
+                 if e.get("temp") is not None and (e.get("time") or "").startswith(today)]
+    fc_today = [v for t, v in zip(times, temps) if v is not None and t.startswith(today) and t[:16] >= cur_h]
+    fc_tom = [v for t, v in zip(times, temps) if v is not None and t.startswith(tom)]
+    if obs_today + fc_today:
+        derived["today_high"] = round(max(obs_today + fc_today), 1)
+        derived["today_low"] = round(min(obs_today + fc_today), 1)
+    if fc_tom:
+        derived["tomorrow_high"] = round(max(fc_tom), 1)
+        derived["tomorrow_low"] = round(min(fc_tom), 1)
+    derived.update(overnight_lows(weather_data, now))
+    # v0.7.204: tomorrow night's low = mean(our overnight low, five-model debiased low); +18.2% [+5.9, +29.9] vs our own
+    # overnight low on URMA since 11-20 (16/22 d, halves +7.3/+26.9).
+    cand = derived.get("multiday") or {}
+    serve = derived.get("multiday_serve")
+    if serve is not None and derived.get("tomorrow_night_low") is not None and "lo" in cand.get(tom, {}):
+        serve[tom] = {"lo": round((derived["tomorrow_night_low"] + cand[tom]["lo"]) / 2, 1)}
+    if hourly_7day and "hourly" in hourly_7day and weather_data.get("daily"):
+        _hyp_bias = (weather_data.get("hyperlocal") or {}).get("weighted_bias", 0) or 0
+        ft = generate_forecast_text({"hrrr": hrs, "gfs": hourly_7day["hourly"]}, weather_data["daily"], nws_gridpoints,
+                                    temp_bias=_hyp_bias, derived=derived)
+        if ft:
+            weather_data["forecast_text"] = ft
+    log_card(weather_data, nws_gridpoints)
 
 
 def _nws_periods(nws_gridpoints, key, agg):

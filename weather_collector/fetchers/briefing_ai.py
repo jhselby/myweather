@@ -273,8 +273,11 @@ def _build_weather_summary(weather_data):
             precip_line = "No significant rain expected next 48h — do NOT mention rain"
     else:
         rain_start = None
+        # v0.7.205: two consecutive hours >= 30% (12-13: a one-hour 33% blip at the 23/24 h calibration seam put the start
+        # at Monday 1 PM; the rain arrives ~6 PM).
         for i, p in enumerate(pop_arr[:48]):
-            if p and p >= 30 and i < len(time_arr):
+            nxt = pop_arr[i + 1] if i + 1 < len(pop_arr) else p
+            if p and p >= 30 and (nxt or 0) >= 30 and i < len(time_arr):
                 rain_start = time_arr[i]
                 break
         # Already in in/hr — the thresholds below apply directly.
@@ -312,11 +315,11 @@ def _build_weather_summary(weather_data):
                 if delta_hours < 6:
                     rain_label = f"within the next few hours (~{hours_away}h from now)"
                 elif rain_dt.date() == now_et.date():
-                    rain_label = f"this {time_of_day} (~{hours_away}h from now)"
+                    rain_label = f"this {time_of_day}, {day_name} {rain_dt.strftime('%-I %p')} (~{hours_away}h from now)"
                 elif (rain_dt.date() - now_et.date()).days == 1:
-                    rain_label = f"tomorrow {time_of_day} (~{hours_away}h from now)"
+                    rain_label = f"tomorrow ({day_name}) {time_of_day}, around {rain_dt.strftime('%-I %p')} (~{hours_away}h from now)"
                 else:
-                    rain_label = f"{day_name} {time_of_day} (~{hours_away}h from now)"
+                    rain_label = f"{day_name} {time_of_day}, around {rain_dt.strftime('%-I %p')} (~{hours_away}h from now)"
                 precip_line += f", starts around {rain_label} — NOT sooner"
             except Exception:
                 precip_line += f", starts around {rain_start}"
@@ -369,8 +372,9 @@ def _build_weather_summary(weather_data):
         f"Current: {temp}°F, {sky}",
         _time_of_day_line(),
         f"Yesterday: {', '.join(yesterday_parts)}" if yesterday_parts else None,
-        f"Today high: {_temp_range(high)}, low: {_temp_range(low)}",
-        f"Tomorrow high: {_temp_range(tomorrow_high)}, low: {_temp_range(tomorrow_low)}",
+        f"Today high: {_temp_range(high)}" + (f", tonight's low (6 PM-6 AM): {_temp_range(der.get('tonight_low'))}" if der.get("tonight_low") is not None else f", low: {_temp_range(low)}"),
+        f"Tomorrow high: {_temp_range(tomorrow_high)}" + (f", tomorrow night's low: {_temp_range(der.get('tomorrow_night_low'))}" if der.get("tomorrow_night_low") is not None else f", low: {_temp_range(tomorrow_low)}"),
+        _wind_outlook_line(hourly),
         f"Wind: {wind_speed} mph {wind_dir}" + (f", gusts {wind_gusts}" if wind_gusts > wind_speed + 5 else "") + f" | Local impact: {wind_impact_label} (score {wind_impact}/10, for your internal judgment only)",
     ]
     if sky_line:
@@ -513,15 +517,35 @@ def _update_briefing_cache(briefing=None, was_429=False):
         logging.error(f"  ⚠ Briefing cache update failed: {redact_secrets(e)}")
 
 
+def _wind_outlook_line(hourly, now=None):
+    """v0.7.205: the briefing only saw the CURRENT wind and wrote "calm breeze" for a day with 23-40 mph gusts ahead of a
+    High Wind Warning. Peak forecast wind and gust in the next 48 h, with weekday + time, from the served hourly arrays."""
+    from datetime import datetime
+    times = hourly.get("times") or []
+    ws = hourly.get("wind_speed") or []
+    wg = hourly.get("wind_gusts") or []
+    rows = [(t, s_, g) for t, s_, g in zip(times[:48], ws[:48], wg[:48]) if s_ is not None and g is not None]
+    if not rows:
+        return None
+    t, s_, g = max(rows, key=lambda r: r[2])
+    try:
+        when = datetime.fromisoformat(t[:16]).strftime("%A %-I %p")
+    except ValueError:
+        when = t
+    if g < 20:
+        return f"Wind next 48h: light, gusts stay under 20 mph"
+    return f"Wind next 48h: strongest around {when}, {round(s_)} mph with gusts {round(g)} mph (our Cove forecast)"
+
+
 def _time_of_day_line(now=None):
     """Tells the model what part of the day it is so it does not quote tomorrow's high as tonight's."""
     from datetime import datetime
     import pytz
     now = now or datetime.now(pytz.timezone("America/New_York"))
     if now.hour >= 17 or now.hour < 5:
-        return (f"Time: {now.strftime('%-I:%M %p')} ET, night. Today's high has already passed; "
+        return (f"Time: {now.strftime('%A %-I:%M %p')} ET, night. Today's high has already passed; "
                 f"the headline must not say temps are rising or give a high. Tomorrow's high goes in the sub, labeled tomorrow.")
-    return f"Time: {now.strftime('%-I:%M %p')} ET"
+    return f"Time: {now.strftime('%A %-I:%M %p')} ET (today is {now.strftime('%A')})"
 
 
 def _validate_headline(briefing, summary, weather_data, now=None):
@@ -548,6 +572,18 @@ def _validate_headline(briefing, summary, weather_data, now=None):
 
     def in_sub(word):
         return re.search(rf"\b{re.escape(word)}\b", sub) is not None
+
+    # 0. v0.7.205: a temperature quoted for "tonight" must fit tonight's overnight low (12-13 14:00: "Tonight will slip into the
+    # low 30s" when the overnight forecast was 43 and weather.gov 44; the old input gave this morning's low as "today low").
+    # Decades only ("low 30s", "upper 40s") or bare numbers next to "tonight"; reject if off by more than 6 F.
+    tl = (weather_data.get("derived") or {}).get("tonight_low")
+    if tl is not None:
+        for clause in (headline, sub):
+            for m in re.finditer(r"tonight[^.;]{0,60}?\b(?:(low|mid|upper)[ -])?(\d{2})(?:s|°)", clause):
+                part, n = m.group(1), int(m.group(2))
+                quoted = n + {"low": 2, "mid": 5, "upper": 8}.get(part, 5 if clause[m.end(2):m.end(2) + 1] == "s" else 0)
+                if abs(quoted - tl) > 6:
+                    return False, f"quotes ~{quoted}F for tonight but tonight's low is {tl}F"
 
     # 1. Precip contradiction — prompt is told "no rain" but the HEADLINE mentions it.
     # Headline-only because subs commonly carry negated mentions ("no rain expected,"
