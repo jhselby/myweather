@@ -1,4 +1,15 @@
 <details open>
+<summary><strong>v0.7.200 • December 13, 2026 (rain chance 24-47h: NBM joins the average)</strong></summary>
+
+- Rain chance at 24-47 hours is now the average of three forecasts (HRRR, weather.gov, raw NBM) instead of two (HRRR, weather.gov). A walk-forward test against radar rain at the Cove on the 7 wet days since November 22 (the only ones with full weather.gov coverage) puts the three-way average 9.9% better than the two-way one [+0.7, +15.4], both halves positive; the two-way average was only level with weather.gov (+0.2%). Thin evidence (a dry stretch), so kill switch serve_pp_long_nbm restores the two-way average.
+- If NBM sits more than 60 points away from the other two for an hour (it sometimes drops to 0% inside a 100% stretch), it is left out of that hour.
+- 0-23 hours keep the December 8 recalibration: it beats weather.gov by 13-32% and nothing tested beats it.
+- Found: Open-Meteo's "HRRR" rain chance past ~26 hours is not HRRR (it equals NBM at 26-35h and is flat 97% at 36-47h in today's run).
+- Architecture: urma_blend_shadow.apply_pp_long (+ serving_pp_long_nbm), SERVE_CHANGES pp 24-47h row, analysis/pp_blend_wf.py.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.199 • December 13, 2026 (rain amounts: NBM and weather.gov; Losing list heads the digest)</strong></summary>
 
 - Hourly rain amounts were raw HRRR. They are now raw NBM for the first 5 hours and the average of NBM and weather.gov from 6 to 47 hours. Against radar rainfall at the Cove (MRMS, 21-22 days the test never saw): NBM beats HRRR by 37% at 0-5 hours; the average beats it by 23% at 6-11 hours and 31% at 24-47 hours (12-23 hours +22%, not significant). On wet hours the error drops from 0.08-0.09 inches to about 0.05. Kill switch serve_pa; the old value is logged as pa_pre_pamix.

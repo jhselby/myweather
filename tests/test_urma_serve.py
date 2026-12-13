@@ -635,3 +635,20 @@ def test_bundled_serve_doc_pa_on():
     import json
     doc = json.load(open(u.SERVE_PATH))
     assert doc.get("serve_pa") is True and u._valid_serve(doc) is None
+
+
+def test_pp_long_three_way_mean_with_nbm(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_pp_long": True, "serve_pp_long_nbm": True})
+    e = {"pp": 30, "pp_nws": 60, "pp_raw_nbm": 90}
+    assert u.apply_pp_long(e, 30) is True and e["pp"] == 60 and e["pp_pre_urmab"] == 30
+    e = {"pp": 30, "pp_nws": 60}
+    u.apply_pp_long(e, 30); assert e["pp"] == 45
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_pp_long": True})
+    e = {"pp": 30, "pp_nws": 60, "pp_raw_nbm": 90}
+    u.apply_pp_long(e, 30); assert e["pp"] == 45
+
+
+def test_pp_long_skips_nbm_outlier(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_pp_long": True, "serve_pp_long_nbm": True})
+    e = {"pp": 98, "pp_nws": 100, "pp_raw_nbm": 0}
+    u.apply_pp_long(e, 36); assert e["pp"] == 99

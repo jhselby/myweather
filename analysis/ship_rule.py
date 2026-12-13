@@ -62,6 +62,7 @@ SERVE_CHANGES = (
     ("h", ("6-11", "12-23", "24-47"), "2026-12-12T09:07", "v0.7.197 h = mean(served, weather.gov) at 6-47h (Mesonet truth); deployed 13:56Z"),
     ("wg", ("0-5", "6-11", "12-23", "24-47"), "2026-12-13T08:17", "v0.7.198 wg = raw NBM at 0-47h floored at ws (terminal blend bypassed; URMA gust truth)"),
     ("pa", ("0-5", "6-11", "12-23", "24-47"), "2026-12-13T08:27", "v0.7.199 pa (rain amount) = raw NBM 0-5h, mean(raw NBM, weather.gov) 6-47h (MRMS truth)"),
+    ("pp", ("24-47",), "2026-12-13T08:37", "v0.7.200 pp 24-47h = mean(HRRR, weather.gov, raw NBM) (radar Brier, walk-forward)"),
 )
 _BAND_HI = {"0-5": 6, "6-11": 12, "12-23": 24, "24-47": 48}
 

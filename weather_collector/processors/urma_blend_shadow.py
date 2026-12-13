@@ -116,7 +116,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     cal = doc.get("pp_cal")
@@ -432,13 +432,33 @@ def serving_pp_long():
     return bool(doc and doc.get("serve_pp_long") is True)
 
 
+# v0.7.200: raw NBM added as a third input at 24-47h: mean(HRRR, weather.gov, raw NBM). analysis/pp_blend_wf.py (radar Brier,
+# 7 wet days 11-22..12-12, walk-forward): vs the two-way mean +9.9% [+0.7, +15.4] 5/7 d, halves +2.2/+12.4; vs weather.gov +10.1%
+# (two-way mean +0.2%). Thin (7 wet days, the dry stretch); kill switch {"serve_pp_long_nbm": false} restores the two-way mean.
+def serving_pp_long_nbm():
+    """True when raw NBM joins the 24-47h rain-chance mean. Fails closed (False)."""
+    try:
+        from .. import runtime_tables
+        doc = runtime_tables.get(SERVE_TABLE, SERVE_PATH, _valid_serve)
+    except Exception:  # noqa: BLE001
+        return False
+    return bool(doc and doc.get("serve_pp_long_nbm") is True)
+
+
 def apply_pp_long(entry, lead_h):
-    """Serve (pp + pp_nws) / 2 in place of pp at 24-47h. Keeps the replaced value as pp_pre_urmab. True when it fired."""
+    """Serve mean(pp, pp_nws, pp_raw_nbm) (v0.7.200; mean(pp, pp_nws) when NBM is missing) in place of pp at 24-47h.
+    Keeps the replaced value as pp_pre_urmab. True when it fired."""
     old, nws = entry.get("pp"), entry.get("pp_nws")
     if old is None or nws is None or _band(lead_h, WG_BANDS) not in SERVE_PP_LONG_BANDS or not serving_pp_long():
         return False
+    vals = [float(old), float(nws)]
+    nb = entry.get("pp_raw_nbm")
+    # NBM sometimes drops to 0 for one hour inside a 100% stretch (12-13 run, lead 36): leave it out when it sits > 60 points
+    # from the HRRR / weather.gov mean (1-2 of ~40 wet hours per lead at 37-44h).
+    if nb is not None and abs(float(nb) - sum(vals) / 2.0) <= 60 and serving_pp_long_nbm():
+        vals.append(float(nb))
     entry["pp_pre_urmab"] = old
-    entry["pp"] = entry["pp_ppmix"] = int(round((float(old) + float(nws)) / 2.0))
+    entry["pp"] = entry["pp_ppmix"] = int(round(sum(vals) / len(vals)))
     entry["pp_applied"] = "ppmix"
     entry["pp_selector_source"] = "urmab"
     return True
