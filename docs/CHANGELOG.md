@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.202 • December 13, 2026 (wind direction: first two hours)</strong></summary>
+
+- The forecast wind direction for the first two hours now uses the same weather.gov / NBM average as hours 2-47 (since December 11). Those two hours had kept the old layer tied to the station direction: on URMA direction over 37 days they were 28-33 degrees off against 10.5 for the average (61-68% better, 35 of 37 days). Since the December 11 station calibration the gap is smaller (11-16 vs 6-12 degrees, 2 days) but the same way. Kill switch serve_wd_short. The Right Now direction still comes from the calibrated stations.
+- Architecture: urma_blend_shadow.apply_wd (SERVE_WD_SHORT_MIN_LEAD, serving_wd key), SERVE_CHANGES wd 0-5 row. Also: analysis/bias_before_blend_wf parked (.skip): it scored on the old shrunk truth against an old rule and wrote misleading near-misses to the test log every day.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.201 • December 13, 2026 (humidity 2-5h; a second ship tier)</strong></summary>
 
 - Humidity at 2-5 hours is now the average of ours and weather.gov's, as it has been at 6-47 hours since yesterday. On the Mesonet over 22 days the fit never saw: 8.2% lower error, better on 16 of 22 days, both halves of the window better. Own kill switch serve_h_short.

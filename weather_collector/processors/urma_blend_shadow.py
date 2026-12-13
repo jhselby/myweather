@@ -116,7 +116,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short", "serve_wd_short"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     cal = doc.get("pp_cal")
@@ -472,10 +472,15 @@ def apply_pp_long(entry, lead_h):
 # 0-5h, spans 0 elsewhere). Pair log layer "wdmix" (forecast_wdmix / error_wdmix, applied tag "wdmix"); the replaced value is
 # wd_pre_urmab. Hours with only one of the two sources serve that one. Kill switch: {"serve_wd": false} in urma_blend_serve.json.
 SERVE_WD_MIN_LEAD = 2
+# v0.7.202: also at 0-1h under serve_wd_short. Those hours kept the L3_NBM value anchored to the station direction: on URMA
+# direction (37 holdout d) served 32.9/27.6 deg vs the mean 10.5/10.6 at lead 0/1 (+67.9% [+57.8,+75.4], +60.9% [+49.5,+69.9],
+# 35/37 d); since the v0.7.195 station calibration still 11-16 vs 6-12 deg (2 d). The Right Now direction is current.wind_direction
+# (stations), not this array, so it does not move.
+SERVE_WD_SHORT_MIN_LEAD = 0
 
 
-def serving_wd():
-    """True when the weather.gov / raw NBM direction mean replaces served wd at 2-47h. Fails closed (False)."""
+def serving_wd(key="serve_wd"):
+    """True when the weather.gov / raw NBM direction mean replaces served wd (serve_wd 2-47h, serve_wd_short 0-1h). Fails closed."""
     if not ENABLED:
         return False
     try:
@@ -484,14 +489,15 @@ def serving_wd():
     except Exception as e:  # noqa: BLE001
         logging.warning(f"  ⚠  urma_blend_shadow: serve switch unreadable ({e}); not serving wd")
         return False
-    return bool(doc and doc.get("serve_wd") is True)
+    return bool(doc and doc.get(key) is True)
 
 
 def apply_wd(entry, lead_h):
     """Serve the circular mean of wd_nws and wd_raw_nbm in place of wd at 2-47h. Keeps the replaced value as wd_pre_urmab. True when it fired."""
     old = entry.get("wd")
     srcs = [float(v) for v in (entry.get("wd_nws"), entry.get("wd_raw_nbm")) if v is not None]
-    if old is None or not srcs or lead_h < SERVE_WD_MIN_LEAD or lead_h > 47 or not serving_wd():
+    if (old is None or not srcs or lead_h < SERVE_WD_SHORT_MIN_LEAD or lead_h > 47
+            or not serving_wd("serve_wd" if lead_h >= SERVE_WD_MIN_LEAD else "serve_wd_short")):
         return False
     x = sum(math.sin(math.radians(a)) for a in srcs)
     y = sum(math.cos(math.radians(a)) for a in srcs)

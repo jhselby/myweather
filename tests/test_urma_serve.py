@@ -660,3 +660,11 @@ def test_h_short_needs_its_own_switch(monkeypatch):
         assert u.apply_h(_h_entry(), lead) is ok, lead
     monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_h_short": True})
     assert u.apply_h(_h_entry(), 3) is True and u.apply_h(_h_entry(), 10) is False
+
+
+def test_wd_short_needs_its_own_switch(monkeypatch):
+    e = lambda: {"wd": 200, "wd_nws": 300, "wd_raw_nbm": 320}
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_wd": True})
+    assert u.apply_wd(e(), 0) is False and u.apply_wd(e(), 2) is True
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_wd": True, "serve_wd_short": True})
+    x = e(); assert u.apply_wd(x, 0) is True and x["wd"] == 310 and x["wd_pre_urmab"] == 200
