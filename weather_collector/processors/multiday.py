@@ -67,7 +67,7 @@ def fetch_models():
     """{model: {(date, kind): F}} from one Open-Meteo multi-model call (hourly 2 m temperature, 9 days). None on failure."""
     from ..fetchers.open_meteo import _om_get
     from ..config import OM_UNITS
-    params = {"latitude": LAT, "longitude": LON, "hourly": "temperature_2m", "models": ",".join(MODELS),
+    params = {"latitude": LAT, "longitude": LON, "hourly": "temperature_2m,wind_gusts_10m", "models": ",".join(MODELS),
               "forecast_days": 11, "past_days": 0, **OM_UNITS, "timezone": "GMT"}
     data, _meta = _om_get(params, "multi-model 9-day t")
     h = (data or {}).get("hourly") or {}
@@ -77,7 +77,14 @@ def fetch_models():
         vals = h.get(f"temperature_2m_{m}")
         if vals:
             out[m] = periods(times, vals)
+    # v0.7.207: NBM hourly gusts (UTC hour -> mph) for the card's days 2-6 wind labels (see finalize).
+    g = h.get("wind_gusts_10m_ncep_nbm_conus") or []
+    global _NBM_GUSTS
+    _NBM_GUSTS = {t[:13]: float(v) for t, v in zip(times, g) if v is not None}
     return out or None
+
+
+_NBM_GUSTS = {}
 
 
 def _table():
@@ -107,6 +114,16 @@ def candidate(fc, table, today):
                 e[kind] = round(sum(vals) / len(vals), 1)
                 e[f"n_{kind}"] = len(vals)
     return out
+
+
+def _serve_flag(key):
+    try:
+        from .. import runtime_tables
+        from .urma_blend_shadow import SERVE_PATH, SERVE_TABLE, _valid_serve
+        doc = runtime_tables.get(SERVE_TABLE, SERVE_PATH, _valid_serve)
+    except Exception:  # noqa: BLE001
+        return False
+    return bool(doc and doc.get(key) is True)
 
 
 def serving():
@@ -206,6 +223,20 @@ def finalize(weather_data, hourly_7day, nws_gridpoints):
     serve = derived.get("multiday_serve")
     if serve is not None and derived.get("tomorrow_night_low") is not None and "lo" in cand.get(tom, {}):
         serve[tom] = {"lo": round((derived["tomorrow_night_low"] + cand[tom]["lo"]) / 2, 1)}
+    # v0.7.207: the card's days 2-6 wind labels read the GFS-seamless hourly gusts, which run 2-4 mph high on the daytime peak
+    # (URMA, Sep-Dec: NBM beats GFS +27.6% d2, +9.2 d3, +18.5 d4, +18.9 d5, +33.6 d6; NBM is the normal source for gusts).
+    # Replace those gusts with NBM's (hours past the 48 h corrected forecast only). Kill switch serve_card_nbm_gust.
+    if hourly_7day and "hourly" in hourly_7day and _NBM_GUSTS and _serve_flag("serve_card_nbm_gust"):
+        h7 = hourly_7day["hourly"]
+        gusts = list(h7.get("wind_gusts") or [])
+        for i, t in enumerate(h7.get("times") or []):
+            try:
+                ku = datetime.strptime(t[:16], "%Y-%m-%dT%H:%M").replace(tzinfo=ET).astimezone(timezone.utc).strftime("%Y-%m-%dT%H")
+            except ValueError:
+                continue
+            if i < len(gusts) and ku in _NBM_GUSTS:
+                gusts[i] = _NBM_GUSTS[ku]
+        h7["wind_gusts"] = gusts
     if hourly_7day and "hourly" in hourly_7day and weather_data.get("daily"):
         _hyp_bias = (weather_data.get("hyperlocal") or {}).get("weighted_bias", 0) or 0
         ft = generate_forecast_text({"hrrr": hrs, "gfs": hourly_7day["hourly"]}, weather_data["daily"], nws_gridpoints,

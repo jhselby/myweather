@@ -116,7 +116,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short", "serve_wd_short", "serve_multiday", "serve_pp_seam"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short", "serve_wd_short", "serve_multiday", "serve_pp_seam", "serve_card_nbm_gust"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     cal = doc.get("pp_cal")

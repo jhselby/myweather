@@ -1,4 +1,13 @@
 <details open>
+<summary><strong>v0.7.207 • December 13, 2026 (10-day card wind labels use NBM gusts)</strong></summary>
+
+- The 10-day card's "Breezy" / "Windy" labels for days 2-6 came from the GFS hourly gusts, which run 2-4 mph high on the daytime peak. Against URMA (September to now, daytime 6 AM-6 PM peak), NBM gusts beat GFS at every day ahead from 2 to 6 (+27.6%, +9.2%, +18.5%, +18.9%, +33.6%; passing at days 2 and 6), and NBM is the normal source for gusts. The card now uses NBM's gusts there. Sustained wind stays on GFS (NBM better at day 2, worse at day 3; mixed). Kill switch serve_card_nbm_gust.
+- Today's run: Thursday's label went from Windy (GFS gusts 23 mph) to Breezy (NBM 18 mph).
+- Architecture: multiday.fetch_models also pulls NBM wind_gusts_10m; multiday.finalize swaps them into the 7-day hourly before the card is rebuilt.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.206 • December 13, 2026 (rain chance: smooth hand-off at 20-27 hours)</strong></summary>
 
 - Rain chance switches method at 24 hours (recalibrated before, three-way average after). Over 20-27 hours it now moves linearly from one to the other. On radar (22 days since November 22) that is slightly better on both sides (+1.3% and +1.0%, not significant, never worse). Kill switch serve_pp_seam.
