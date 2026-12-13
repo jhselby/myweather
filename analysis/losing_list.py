@@ -29,7 +29,7 @@ BASE = {"t": "nws", "dp": "nws", "ws": "nws", "wd": "nws", "pp": "nws", "h": "nw
 BASE_NAME = {"nws": "weather.gov", "raw_nbm": "raw NBM"}
 TRUTH_NAME = {"t": "URMA", "dp": "URMA", "ws": "URMA open", "wg": "URMA open", "cc": "URMA", "wd": "URMA dir",
               "h": "Mesonet", "pp": "radar, Brier", "sr": "observed", "pa": "radar in"}
-MIN_DAYS, WINDOW_DAYS = 5, 30
+MIN_DAYS, WINDOW_DAYS = 5, 14   # 12-13: 30 d kept mid-Nov cc behaviour (served != NBM) on the list after it ended
 MIN_WET_HOURS = 20   # pp: radar-wet hours needed before a Brier comparison means anything
 
 
