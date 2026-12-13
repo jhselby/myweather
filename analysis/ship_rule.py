@@ -18,6 +18,12 @@ The rule
    days become exploration); moving it back is not.
 5. Every test goes in the ledger (`record`) whether it ships or not, so the number of
    looks is visible next to the number of ships.
+6. TIER 2 (12-13, Joe: "are our rules too stringent?"; one user, every serve has a kill switch, the Losing list
+   grades it daily). A change with a kill switch may ship at TIER2: gain >= TIER2_MIN_GAIN, the lower end of the
+   80% interval > 0, >= MIN_PASS_DAYS days, halves not both negative. It must be reverted if the Losing list
+   (analysis/losing_list.py) shows the band losing on >= 5 days after the change. Serving the NORMAL SOURCE itself
+   (weather.gov, raw NBM) needs only gain >= 0 on >= MIN_PASS_DAYS days. The 95% PASS stays the bar for changes
+   without a kill switch.
 
 Use:
     from analysis.ship_rule import day_block_gain, verdict, record
@@ -122,6 +128,7 @@ def day_block_gain(per_day, holdout_only=True, draws=DRAWS, seed=11):
         "gain": round(gain(days), 2),
         "lo": round(gs[int(0.025 * draws)], 2),
         "hi": round(gs[int(0.975 * draws) - 1], 2),
+        "lo80": round(gs[int(0.10 * draws)], 2),
         "wins": sum(1 for d in days if per_day[d][1] < per_day[d][0]),
         "halves": (round(gain(days[:h]), 2), round(gain(days[h:]), 2)) if h else (None, None),
         "holdout_only": holdout_only,
@@ -138,15 +145,28 @@ def verdict(g):
     flag = "PASS" if (ok and g["holdout_only"]) else ("lo>0 (exploratory)" if ok else "FAIL")
     if flag == "PASS" and g["days"] < MIN_PASS_DAYS:   # a 1-2 day bootstrap "passed" ws 12-23h on 11-29
         flag = f"THIN (<{MIN_PASS_DAYS} days)"
+    elif flag == "FAIL" and g["holdout_only"] and tier2(g):
+        flag = "TIER2 (ship with kill switch + auto-revert)"
     return (f"{flag}: gain {g['gain']:+.1f}% [{g['lo']:+.1f}, {g['hi']:+.1f}] "
             f"{g['wins']}/{g['days']} days, halves {g['halves']}, n={g['n']:,} ({scope})")
+
+
+TIER2_MIN_GAIN = 5.0
+
+
+def tier2(g):
+    """Rule 6: ship-eligible with a kill switch and auto-revert (80% interval, >= 5% gain, >= MIN_PASS_DAYS d)."""
+    h = g.get("halves") or (None, None)
+    return (g.get("days", 0) >= MIN_PASS_DAYS and (g.get("gain") or 0) >= TIER2_MIN_GAIN
+            and (g.get("lo80") is not None and g["lo80"] > 0)
+            and not (h[0] is not None and h[1] is not None and h[0] < 0 and h[1] < 0))
 
 
 def record(name, cell, g, shipped=False, note=""):
     LEDGER.parent.mkdir(parents=True, exist_ok=True)
     row = {"ts": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"), "test": name,
            "cell": cell, "gain": g.get("gain"), "lo": g.get("lo"), "hi": g.get("hi"),
-           "days": g.get("days"), "holdout_only": g.get("holdout_only"),
+           "days": g.get("days"), "holdout_only": g.get("holdout_only"), "lo80": g.get("lo80"),
            "shipped": shipped, "note": note}
     with open(LEDGER, "a") as f:
         f.write(json.dumps(row) + "\n")
