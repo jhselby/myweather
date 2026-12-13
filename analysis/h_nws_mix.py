@@ -2,8 +2,12 @@
 Candidates: weather.gov alone, mean(served, weather.gov) (served since v0.7.197 at 6-47h), and a walk-forward weight
 w*served + (1-w)*weather.gov fit on the prior 14 d (+ gap). Holdout = ship_rule.holdout_start. Exploratory; nothing is ledgered.
 
-    PYTHONPATH=. .venv/bin/python analysis/h_nws_mix.py
+    PYTHONPATH=. .venv/bin/python analysis/h_nws_mix.py [--vs-mean]
+
+--vs-mean (12-13): baseline = the served mean itself, scored on all holdout days with the pre-mix served value
+recovered on hmix rows (2*mix - weather.gov); asks whether weather.gov alone or the walk-forward weight beats the 50/50 mean.
 """
+import sys
 import collections
 import json
 import re
@@ -24,12 +28,15 @@ with open(LOG) as fh:
         sv = r.get("forecast_" + ap) if ap else None
         if sv is None:
             sv = r.get("forecast")
+        if ap == "hmix" and sv is not None and r.get("forecast_nws") is not None:
+            sv = 2 * sv - r["forecast_nws"]   # the pre-mix served value
         nws, ob, lead, vt = r.get("forecast_nws"), r.get("observed_stations"), r.get("lead_h"), r.get("valid_time") or ""
         if None in (sv, nws, ob, lead) or len(vt) < 10:
             continue
         b = next((n for n, lo, hi in BANDS if lo <= int(lead) < hi), None)
         if b:
             rows[b].append((vt[:10], float(sv), float(nws), float(ob)))
+VS_MEAN = "--vs-mean" in sys.argv
 W = [i / 10 for i in range(11)]
 for b, _, _ in BANDS:
     R = rows[b]
@@ -41,7 +48,7 @@ for b, _, _ in BANDS:
     ws = []
     for D in days:
         t = byday[D]
-        base = sum(abs(s - o) for _, s, n, o in t)
+        base = sum(abs((s + n) / 2 - o if VS_MEAN else s - o) for _, s, n, o in t)
         per["nws"][D] = (base, sum(abs(n - o) for _, s, n, o in t), len(t))
         per["mean"][D] = (base, sum(abs((s + n) / 2 - o) for _, s, n, o in t), len(t))
         d0 = datetime.strptime(D, "%Y-%m-%d")
@@ -51,7 +58,7 @@ for b, _, _ in BANDS:
         w = min(W, key=lambda w: sum(abs(w * s + (1 - w) * n - o) for _, s, n, o in fit))
         ws.append(w)
         per["wf w"][D] = (base, sum(abs(w * s + (1 - w) * n - o) for _, s, n, o in t), len(t))
-    hs = holdout_start("h", b if b != "2-5" else "0-5")
+    hs = holdout_start("h", b if b != "2-5" else "0-5", vs_served=not VS_MEAN)
     mae = sum(abs(s - o) for _, s, n, o in R) / len(R), sum(abs(n - o) for _, s, n, o in R) / len(R)
     print(f"\n== h {b}h ({days[0]}..{days[-1]}, n={len(R):,}) MAE served {mae[0]:.2f} nws {mae[1]:.2f}; wf served-weight {ws[-1] if ws else '-'} ==")
     for k, pd in per.items():

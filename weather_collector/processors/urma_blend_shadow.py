@@ -116,7 +116,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     cal = doc.get("pp_cal")
@@ -519,6 +519,41 @@ def apply_h(entry, lead_h):
     entry["h"] = entry["h_hmix"] = int(round(min(100.0, max(0.0, (float(old) + float(nws)) / 2.0))))
     entry["h_applied"] = "hmix"
     entry["h_selector_source"] = "urmab"
+    return True
+
+
+# v0.7.198: wind gusts served as raw NBM at 0-47h. v0.7.141 (11-23) dropped the gust L3_NBM layer to serve raw NBM, but the
+# terminal blend still mixed in the HRRR cascade (w 0.2, fit on street-level station gusts that read low), so only ~10% of
+# served gust hours equalled raw NBM. analysis/wg_tblend_bypass.py, URMA gust, open directions, holdout after the 11-23 change:
+# raw NBM vs served 0-5h +24.8% [+15.9,+33.3] 18/19 d (served 0-1h 5.37 vs NBM 3.07 mph); 6-11 +0.7%, 12-23 +3.0%, 24-47 +4.8%
+# (intervals span 0, halves positive bar one -0.7). Raw NBM is the normal source, so 6-47h is parity at worst. Floored at the
+# served wind speed (gust >= wind). Pair log layer "wgnbm" (forecast_wgnbm); the replaced value is wg_pre_wgnbm.
+# Kill switch: {"serve_wg": false} in urma_blend_serve.json (absent = off).
+def serving_wg():
+    """True when raw NBM gusts replace served wg at 0-47h. Fails closed (False)."""
+    if not ENABLED:
+        return False
+    try:
+        from .. import runtime_tables
+        doc = runtime_tables.get(SERVE_TABLE, SERVE_PATH, _valid_serve)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  urma_blend_shadow: serve switch unreadable ({e}); not serving wg")
+        return False
+    return bool(doc and doc.get("serve_wg") is True)
+
+
+def apply_wg(entry, lead_h):
+    """Serve max(wg_raw_nbm, ws) in place of wg at 0-47h. Keeps the replaced value as wg_pre_wgnbm. True when it fired."""
+    nb, old = entry.get("wg_raw_nbm"), entry.get("wg")
+    if nb is None or old is None or lead_h < 0 or lead_h > 47 or not serving_wg():
+        return False
+    ws = entry.get("ws")
+    v = max(float(nb), float(ws)) if ws is not None else float(nb)
+    entry["wg_pre_wgnbm"] = old
+    entry["wg_preempted_source_shadow"] = entry.get("wg_selector_source")
+    entry["wg"] = entry["wg_wgnbm"] = round(v, 1)
+    entry["wg_applied"] = "wgnbm"
+    entry["wg_selector_source"] = "nbm"
     return True
 
 

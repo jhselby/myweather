@@ -573,3 +573,36 @@ def test_bundled_serve_doc_h_on():
     import json
     doc = json.load(open(u.SERVE_PATH))
     assert doc.get("serve_h") is True and u._valid_serve(doc) is None
+
+
+def _wg_entry(wg=20.0, nb=24.0, ws=10.0):
+    return {"wg": wg, "wg_raw_nbm": nb, "ws": ws, "wg_applied": "tblend", "wg_selector_source": "tblend"}
+
+
+def test_wg_serves_raw_nbm_at_all_leads(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_wg": True})
+    for lead, ok in ((0, True), (1, True), (5, True), (24, True), (47, True), (48, False)):
+        assert u.apply_wg(_wg_entry(), lead) is ok, lead
+    e = _wg_entry(); u.apply_wg(e, 3)
+    assert e["wg"] == e["wg_wgnbm"] == 24.0 and e["wg_pre_wgnbm"] == 20.0
+    assert e["wg_applied"] == "wgnbm" and e["wg_selector_source"] == "nbm"
+
+
+def test_wg_floored_at_wind_speed(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_wg": True})
+    e = _wg_entry(nb=8.0, ws=11.3); u.apply_wg(e, 10)
+    assert e["wg"] == 11.3
+
+
+def test_wg_needs_nbm_and_switch(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_wg": True})
+    e = _wg_entry(nb=None)
+    assert u.apply_wg(e, 10) is False and e["wg"] == 20.0
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True})
+    assert u.apply_wg(_wg_entry(), 10) is False
+
+
+def test_bundled_serve_doc_wg_on():
+    import json
+    doc = json.load(open(u.SERVE_PATH))
+    assert doc.get("serve_wg") is True and u._valid_serve(doc) is None

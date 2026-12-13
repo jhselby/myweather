@@ -1,4 +1,14 @@
 <details open>
+<summary><strong>v0.7.198 • December 13, 2026 (gusts: raw NBM at every lead)</strong></summary>
+
+- Forecast gusts are now raw NBM at every lead, never below the forecast wind speed. v0.7.141 (November 23) was meant to do this, but the terminal blend and the Mesonet anchor kept moving served gusts off NBM: only about 1 hour in 10 matched, and served gusts lost to raw NBM, by 75% in the first two hours (5.4 vs 3.1 mph error on URMA). On the holdout days since November 25, raw NBM beats the old served gust by 24.8% [+15.9, +33.3] at 0-5 hours (18 of 19 days) and by 1-5% at 6-47 hours (not significant, but raw NBM is the normal source, so this is parity at worst). The 11-30 note that served gusts equalled raw NBM was wrong.
+- The old value is logged as wg_pre_wgnbm; kill switch serve_wg in urma_blend_serve.json.
+- Humidity check: weather.gov alone or a fitted weight does not beat the v0.7.197 50/50 mix in any band; it stays.
+- Architecture: urma_blend_shadow.apply_wg, pair-log layer "wgnbm", ship_rule SERVE_CHANGES wg row, analysis/wg_tblend_bypass.py, analysis/h_nws_mix.py --vs-mean.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.197 • December 12, 2026 (humidity: average with weather.gov at 6-47h)</strong></summary>
 
 - Forecast humidity at 6-47 hours is now the average of our value and weather.gov's. Against the Mesonet stations our humidity ran 3-5 points too moist from 6 hours out, weather.gov about 1 point dry. On 20-21 days the fit never saw, the average cuts the error by 17% (6-11h), 24% (12-23h) and 27% (24-47h), every interval above zero and both halves of the window agreeing, and it beats our own value with its bias removed. On URMA, the analysis NBM is tuned to, the average does not pass; the Cove stations are what we serve to. 2-5 hours stays as is (fails the test).
