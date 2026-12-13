@@ -47,3 +47,34 @@ def test_forecast_text_uses_multiday_serve():
     assert f["temperature"] == 47 or f["temperature"] == 47.3
     f2 = _generate_period_forecast(hourly, hourly, date(2026, 12, 15), True, "Tuesday", eastern, derived={}, current_day_offset=2)
     assert f2["temperature"] == 40
+
+
+def test_icon_matches_forecast_js_order():
+    assert M._icon("rain likely, mostly cloudy") == "rain"
+    assert M._icon("partly cloudy then mostly cloudy") == "cloudy"
+    assert M._icon("clear") == "sunny"
+
+
+def test_tomorrow_night_low_uses_multiday_serve():
+    import pytz
+    from weather_collector.processors.forecast_text import _generate_period_forecast
+    eastern = pytz.timezone("America/New_York")
+    times = [f"2026-12-14T{h:02d}:00" for h in range(24)] + [f"2026-12-15T{h:02d}:00" for h in range(24)]
+    hourly = {"times": times, "temperature": [40.0] * 48, "apparent_temperature": [38.0] * 48, "wind_speed": [5.0] * 48,
+              "wind_gusts": [8.0] * 48, "wind_direction": [180] * 48, "precipitation_probability": [0] * 48,
+              "weather_code": [0] * 48, "cloud_cover": [0] * 48}
+    derived = {"tomorrow_low": 30.0, "tomorrow_high": 50.0, "multiday_serve": {"2026-12-14": {"lo": 36.4}}}
+    f = _generate_period_forecast(hourly, hourly, date(2026, 12, 14), False, "Monday Night", eastern, derived=derived, current_day_offset=1)
+    assert f["temperature"] in (36, 36.4)
+    f2 = _generate_period_forecast(hourly, hourly, date(2026, 12, 14), True, "Monday", eastern, derived=derived, current_day_offset=1)
+    assert f2["temperature"] in (50, 50.0)
+
+
+def test_daily_days_7_9_use_multiday_serve():
+    from weather_collector.processors.forecast_text import _generate_daily_forecast
+    daily = {"time": ["2026-12-21"], "temperature_max": [40.0], "temperature_min": [25.0], "weather_code": [1],
+             "precipitation_probability_max": [5], "wind_speed_max": [10]}
+    f = _generate_daily_forecast(daily, date(2026, 12, 21), derived={"multiday_serve": {"2026-12-21": {"hi": 44.2, "lo": 29.1}}})
+    assert f["temperature"] in (44, 44.2) and f["low_temp"] in (29, 29.1)
+    f2 = _generate_daily_forecast(daily, date(2026, 12, 21), derived={"x": 1})
+    assert f2["temperature"] in (40, 40.0)

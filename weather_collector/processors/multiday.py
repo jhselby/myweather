@@ -23,6 +23,7 @@ MODELS = ("ecmwf_ifs025", "gfs_seamless", "ncep_nbm_conus", "gem_seamless", "ico
 LEADS = range(1, 8)
 SERVE_HI_DAYS = (2, 3, 4, 5)
 SERVE_LO_DAYS = (2, 3, 4)
+SERVE_NBM_DAYS = (7, 8, 9)   # v0.7.204: raw NBM high/low (the card used raw ECMWF daily here)
 MIN_MODELS = 3
 TABLE = "multiday_bias_curated.json"
 TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / TABLE
@@ -67,7 +68,7 @@ def fetch_models():
     from ..fetchers.open_meteo import _om_get
     from ..config import OM_UNITS
     params = {"latitude": LAT, "longitude": LON, "hourly": "temperature_2m", "models": ",".join(MODELS),
-              "forecast_days": 9, "past_days": 0, **OM_UNITS, "timezone": "GMT"}
+              "forecast_days": 11, "past_days": 0, **OM_UNITS, "timezone": "GMT"}
     data, _meta = _om_get(params, "multi-model 9-day t")
     h = (data or {}).get("hourly") or {}
     times = h.get("time") or []
@@ -133,6 +134,16 @@ def stamp(weather_data):
         derived["multiday_models"] = {m: {f"{d}|{k}": round(v, 1) for (d, k), v in per.items()} for m, per in fc.items()}
         if serving():
             serve = {}
+            # v0.7.204: tomorrow night's low = mean(our corrected hourly min over 18 ET tomorrow .. 05 ET the day after, the
+            # five-model debiased low). The card showed the min of tomorrow's calendar day (often tomorrow early morning, i.e.
+            # tonight's low). Backtest since 11-20 (t_urmab era, URMA, card night periods): +18.2% [+5.9, +29.9] vs our own
+            # night low, 16/22 d, halves +7.3/+26.9 (the model mean alone +23.9% [-1.4, +45.0]).
+            tom = (today + timedelta(days=1)).isoformat()
+            hrs = weather_data.get("hourly") or {}
+            own = periods([datetime.strptime(t[:16], "%Y-%m-%dT%H:%M").replace(tzinfo=ET).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M")
+                           for t in hrs.get("times") or []], hrs.get("corrected_temperature") or [])
+            if (tom, "lo") in own and "lo" in cand.get(tom, {}):
+                serve[tom] = {"lo": round((own[(tom, "lo")] + cand[tom]["lo"]) / 2, 1)}
             for d, e in cand.items():
                 s = {}
                 if e["ahead"] in SERVE_HI_DAYS and "hi" in e:
@@ -141,6 +152,12 @@ def stamp(weather_data):
                     s["lo"] = e["lo"]
                 if s:
                     serve[d] = s
+            nbm = fc.get("ncep_nbm_conus") or {}
+            for n in SERVE_NBM_DAYS:
+                d = (today + timedelta(days=n)).isoformat()
+                s_ = {k: round(nbm[(d, k)], 1) for k in ("hi", "lo") if (d, k) in nbm}
+                if s_:
+                    serve[d] = s_
             derived["multiday_serve"] = serve
         else:
             derived.pop("multiday_serve", None)
@@ -177,6 +194,15 @@ def _nws_periods(nws_gridpoints, key, agg):
     return {k: max(v) for k, v in buckets.items() if len(v) >= 10}
 
 
+def _icon(text):
+    """Same order as js/forecast.js: thunder > snow > rain > fog > overcast/mostly cloudy > partly cloudy > sunny."""
+    for word, icon in (("thunder", "thunder"), ("snow", "snow"), ("rain", "rain"), ("fog", "fog"),
+                       ("overcast", "cloudy"), ("mostly cloudy", "cloudy"), ("partly cloudy", "partly")):
+        if word in text:
+            return icon
+    return "sunny"
+
+
 def log_card(weather_data, nws_gridpoints):
     """Once per hour (the run in minutes 00-09), append the card to GCS multiday_log.json. Best effort."""
     try:
@@ -202,12 +228,26 @@ def log_card(weather_data, nws_gridpoints):
             else:
                 e["lo"] = p.get("temperature")
                 e["pop_night"] = p.get("precip_probability")
+        for p in ft:   # the icon the 10-day card shows (js/forecast.js emoji rules, same text), per date
+            d = p.get("date")
+            if d:
+                txt = " ".join(str(x.get("text") or "") for x in ft if x.get("date") == d).lower()
+                card[d]["icon"] = _icon(txt)
+        # Right Now "rain chance today" is daily.precipitation_probability_max[0] (Open-Meteo ECMWF daily, whole calendar day);
+        # log it next to the max of our served hourly pp over the rest of today so the two can be graded on radar.
+        hrs = weather_data.get("hourly") or {}
+        today = now.strftime("%Y-%m-%d")
+        srv_pp = [v for t, v in zip(hrs.get("times") or [], hrs.get("precipitation_probability") or [])
+                  if v is not None and t[:10] == today and t[11:13] >= now.strftime("%H")]
+        rightnow = {"pop_daily_max": ((weather_data.get("daily") or {}).get("precipitation_probability_max") or [None])[0],
+                    "pop_served_rest_of_day": max(srv_pp) if srv_pp else None,
+                    "code_daily": ((weather_data.get("daily") or {}).get("weather_code") or [None])[0]}
         nws_t = _nws_periods(nws_gridpoints, "temperature", "temp")
         nws_p = _nws_periods(nws_gridpoints, "probabilityOfPrecipitation", "pop")
         nws = {}
         for (d, k), v in list(nws_t.items()) + list(nws_p.items()):
             nws.setdefault(d, {})[k] = round(v, 1)
-        entry = {"run": now.strftime("%Y-%m-%dT%H:%M"), "card": card, "nws": nws,
+        entry = {"run": now.strftime("%Y-%m-%dT%H:%M"), "card": card, "nws": nws, "rightnow": rightnow,
                  "candidate": derived.get("multiday") or {}, "models": derived.get("multiday_models") or {},
                  "serving": bool(derived.get("multiday_serve"))}
         doc = load_json(LOG_PATH, default=None) or {"entries": []}

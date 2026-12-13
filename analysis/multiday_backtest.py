@@ -108,8 +108,9 @@ def score_temps(src):
     for n in LEADS:
         fc = {}
         for m in MODELS:
-            if f"temperature_2m_{n}" in src[m]:
-                fc[SHORT[m]] = periods(src[m]["time"], src[m][f"temperature_2m_{n}"])
+            vals = src[m].get(f"temperature_2m_{n}")
+            if vals and any(v is not None for v in vals):   # ICON has no day 7; requiring it dropped day 7 entirely
+                fc[SHORT[m]] = periods(src[m]["time"], vals)
         keys = sorted(k for k in truth if all(k in f for f in fc.values()))
         rows = collections.defaultdict(list)   # kind -> (day, {src: err})
         for k in keys:

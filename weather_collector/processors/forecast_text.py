@@ -325,7 +325,10 @@ def _generate_period_forecast(hrrr_data, gfs_data, target_date, is_daytime, peri
         temp_hour_idx = temps.index(min(temps))
     temp_hour = period_hours[temp_hour_idx]
     # Use derived corrected high/low for today/tomorrow (single source of truth)
-    if derived and current_day_offset <= 1:
+    _ms_tom = ((derived or {}).get("multiday_serve") or {}).get(target_date.isoformat(), {}) if current_day_offset == 1 and not is_daytime else {}
+    if _ms_tom.get("lo") is not None:
+        temp = _ms_tom["lo"]   # v0.7.204: tomorrow night's overnight low (processors/multiday.py)
+    elif derived and current_day_offset <= 1:
         if is_daytime:
             _key = "today_high" if current_day_offset == 0 else "tomorrow_high"
             if derived.get(_key) is not None:
@@ -531,6 +534,10 @@ def _generate_daily_forecast(daily_data, target_date, derived=None):
         elif target_str == tomorrow_str:
             high = derived.get("tomorrow_high", high)
             low  = derived.get("tomorrow_low", low)
+        # v0.7.204: days 7-9 high/low = raw NBM (processors/multiday.py), not raw ECMWF (inland cell; NBM highs +20-26% at d5-7).
+        _ms = (derived.get("multiday_serve") or {}).get(target_str) or {}
+        high = _ms.get("hi", high)
+        low = _ms.get("lo", low)
     # Open-Meteo can return null for a single day (10-15 overnight: 34 crashed runs).
     precip_prob = daily_data.get('precipitation_probability_max', [0] * len(daily_times))[day_index] or 0
     wind_max = daily_data.get('wind_speed_max', [0] * len(daily_times))[day_index] or 0

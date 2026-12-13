@@ -1,4 +1,15 @@
 <details open>
+<summary><strong>v0.7.204 • December 13, 2026 (tomorrow night's low; icons and today's rain chance logged)</strong></summary>
+
+- The 10-day card's low for tomorrow night was the lowest temperature of tomorrow's calendar day, which is often tomorrow early morning (tonight's low). It is now tomorrow night's overnight low (6 pm to 6 am), averaged with the five-model low. Against URMA since November 20: 18% better than our own overnight low [+5.9, +29.9], better on 16 of 22 days, both halves of the window better.
+- Days 7-9 of the card now show NBM's high and low instead of raw ECMWF (Open-Meteo's ECMWF point is the inland grid cell at 42.5, -71.0). Against URMA, NBM highs beat ECMWF by 20-26% at days 5-7 (passing at 5 and 6), lows by 3-9% (not significant, never worse); NBM is what weather.gov's 7-day is built on. The five-model average does not help past day 5.
+- The hourly card log now also records each day's icon (same rules as the app) and the Right Now panel's "rain chance today", which is Open-Meteo's ECMWF daily maximum, next to the maximum of our own hourly rain chance for the rest of the day, so both can be graded on radar.
+- Checked: our daily maximum rain chance and the raw one were the same before the December 8 recalibration; weather.gov's daily maximum scored 11% better over 101 days (24 wet), not significant.
+- Architecture: processors/multiday.py (tomorrow-night serve, _icon, rightnow log block), forecast_text night override for day 1.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.203 • December 13, 2026 (10-day card: days 2-5 highs and lows from five models)</strong></summary>
 
 - Days 2-6 of the 10-day card showed weather.gov's numbers, and nothing past tomorrow had ever been scored. A backtest from September to now against URMA (analysis/multiday_backtest.py) found that the average of five models (ECMWF, GFS, NBM, GEM, ICON), each with its recent bias removed, beats raw NBM on highs out to day 5 (+16-23%) and lows out to day 4 (+24-42%), and at day 1, the only day where weather.gov's own numbers are on file, beats weather.gov by 33% on highs and 55% on lows. The card now shows that average for highs on days 2-5 and lows on days 2-4. Today and tomorrow keep our corrected hourly forecast; day 6 on stays as before (no gain there).
