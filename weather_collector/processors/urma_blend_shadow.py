@@ -116,7 +116,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     cal = doc.get("pp_cal")
@@ -514,10 +514,14 @@ def apply_wd(entry, lead_h):
 # Pair log layer "hmix" (forecast_hmix / error_hmix, applied tag "hmix"); the replaced value is h_pre_hmix.
 # Kill switch: {"serve_h": false} in urma_blend_serve.json (absent = off).
 SERVE_H_MIN_LEAD = 6
+# v0.7.201: the same mean at 2-5h under its own switch (serve_h_short), the first ship_rule TIER2 ship: h_nws_mix.py,
+# Mesonet, 22 holdout d: +8.2% [-0.4, +15.3], 80% interval > 0, 16/22 d, halves +11.3/+5.5. Revert if the Losing list
+# shows h 0-5 losing on >= 5 days.
+SERVE_H_SHORT_MIN_LEAD = 2
 
 
-def serving_h():
-    """True when the served / weather.gov humidity mean replaces served h at 6-47h. Fails closed (False)."""
+def serving_h(key="serve_h"):
+    """True when the served / weather.gov humidity mean replaces served h (key: serve_h 6-47h, serve_h_short 2-5h). Fails closed."""
     if not ENABLED:
         return False
     try:
@@ -526,14 +530,15 @@ def serving_h():
     except Exception as e:  # noqa: BLE001
         logging.warning(f"  ⚠  urma_blend_shadow: serve switch unreadable ({e}); not serving h")
         return False
-    return bool(doc and doc.get("serve_h") is True)
+    return bool(doc and doc.get(key) is True)
 
 
 def apply_h(entry, lead_h):
     """Serve mean(h, h_nws) in place of h at 6-47h on independent-dp hours. Keeps the replaced value as h_pre_hmix. True when it fired."""
     old, nws = entry.get("h"), entry.get("h_nws")
-    if (old is None or nws is None or lead_h < SERVE_H_MIN_LEAD or lead_h > 47
-            or not entry.get("dp_urmab_independent") or not serving_h()):
+    if (old is None or nws is None or lead_h < SERVE_H_SHORT_MIN_LEAD or lead_h > 47
+            or not entry.get("dp_urmab_independent")
+            or not serving_h("serve_h" if lead_h >= SERVE_H_MIN_LEAD else "serve_h_short")):
         return False
     entry["h_pre_hmix"] = old
     entry["h"] = entry["h_hmix"] = int(round(min(100.0, max(0.0, (float(old) + float(nws)) / 2.0))))

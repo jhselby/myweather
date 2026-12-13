@@ -652,3 +652,11 @@ def test_pp_long_skips_nbm_outlier(monkeypatch):
     monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_pp_long": True, "serve_pp_long_nbm": True})
     e = {"pp": 98, "pp_nws": 100, "pp_raw_nbm": 0}
     u.apply_pp_long(e, 36); assert e["pp"] == 99
+
+
+def test_h_short_needs_its_own_switch(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_h": True, "serve_h_short": True})
+    for lead, ok in ((1, False), (2, True), (5, True), (6, True)):
+        assert u.apply_h(_h_entry(), lead) is ok, lead
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_h_short": True})
+    assert u.apply_h(_h_entry(), 3) is True and u.apply_h(_h_entry(), 10) is False

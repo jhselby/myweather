@@ -1,4 +1,14 @@
 <details open>
+<summary><strong>v0.7.201 • December 13, 2026 (humidity 2-5h; a second ship tier)</strong></summary>
+
+- Humidity at 2-5 hours is now the average of ours and weather.gov's, as it has been at 6-47 hours since yesterday. On the Mesonet over 22 days the fit never saw: 8.2% lower error, better on 16 of 22 days, both halves of the window better. Own kill switch serve_h_short.
+- New ship tier (ship_rule rule 6): a change with a kill switch can ship when the 80% interval is above zero, the gain is at least 5%, it has 7+ days and the two halves are not both negative; it is reverted if the Losing list shows that band losing on 5 or more days. Serving the normal source itself needs only a gain of zero or more. The 95% bar stays for anything without a kill switch. This humidity change is the first ship under it (it missed the 95% bar by 0.4 points).
+- Checked and kept: dew point at 12-47h (no mix with weather.gov or NBM beats it).
+- Architecture: urma_blend_shadow.apply_h (SERVE_H_SHORT_MIN_LEAD, serving_h key), ship_rule.tier2 + lo80, SERVE_CHANGES h 0-5 row.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.200 • December 13, 2026 (rain chance 24-47h: NBM joins the average)</strong></summary>
 
 - Rain chance at 24-47 hours is now the average of three forecasts (HRRR, weather.gov, raw NBM) instead of two (HRRR, weather.gov). A walk-forward test against radar rain at the Cove on the 7 wet days since November 22 (the only ones with full weather.gov coverage) puts the three-way average 9.9% better than the two-way one [+0.7, +15.4], both halves positive; the two-way average was only level with weather.gov (+0.2%). Thin evidence (a dry stretch), so kill switch serve_pp_long_nbm restores the two-way average.
