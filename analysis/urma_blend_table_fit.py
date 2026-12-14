@@ -351,7 +351,7 @@ def fit():
     finally:
         tb.E_VARS.pop("dp", None)
     fields = {}
-    bands, used = _fit_bands("t", _rows("t", truth, dset), eh, use_bias=True)
+    bands, used = _fit_bands("t", _rows("t", truth, dset), eh, use_bias=True, bands_def=WG_BANDS)   # v0.7.208: 0-5h added (served at 2-5h only)
     fields["t"] = {"bands": bands}
     try:
         t_off = _stn_offsets(truth, dset)

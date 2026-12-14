@@ -679,3 +679,28 @@ def test_pp_seam_ramps_between_methods(monkeypatch):
     u.apply_pp_seam(e, 24); assert e["pp"] == 35                      # w = 0.5: (40 + 30) / 2
     assert u.apply_pp_seam({"pp": 30, "pp_nws": 10}, 28) is False
     assert u.apply_pp_seam({"pp": 30, "pp_nws": 10}, 19) is False
+
+
+# ---- v0.7.208: t_urmab served at 2-5h only (0-1h keeps the nowcast-anchored value) ----
+def test_t_short_serves_2_to_5h_only(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_t_short": True})
+    for lead, fires in ((0, False), (1, False), (2, True), (5, True), (6, True)):
+        e = _entry()
+        assert u.apply(e, lead) is fires, lead
+        assert (e["t"] == 48.2) is fires
+
+
+def test_t_short_kill_switch(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_t_short": False})
+    e = _entry()
+    assert u.apply(e, 3) is False and e["t"] == 50.0
+    assert u.apply(_entry(), 8) is True
+
+
+def test_l2amp_does_not_stack_on_urmab(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_t_short": True, "serve_t_l2amp": True})
+    e = _entry(); e.update({"t_l1": 50.0, "t_l2": 51.0})
+    assert u.apply(e, 3) is True
+    assert u.apply_t_l2amp(e, 3) is False and e["t"] == 48.2 and e["t_applied"] == "urmab"
+    e2 = {"t": 50.0, "t_l1": 50.0, "t_l2": 51.0}
+    assert u.apply_t_l2amp(e2, 3) is True

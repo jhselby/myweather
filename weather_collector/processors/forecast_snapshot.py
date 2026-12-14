@@ -1385,7 +1385,7 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
             urma_blend_shadow.stamp(entry, i)
             # v0.7.114 — serve it (6-47h). dp follows the new t: Magnus(t, h), same rule as v0.7.72,
             # so collector.main()'s RH rebuild from (t, dp) still equals the served h.
-            if urma_blend_shadow.apply(entry):
+            if urma_blend_shadow.apply(entry, i):
                 if entry.get("h_tblend_scope_shadow") == "field" and entry.get("dp_tblend_scope_shadow") == "field":
                     _dpv2 = magnus_dew_point_f(entry.get("t"), entry.get("h"))
                     if _dpv2 is not None:

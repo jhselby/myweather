@@ -86,7 +86,7 @@ def stamp(entry, lead_h):
         return
     if not doc or not _fresh(doc):
         return
-    for f, floor, bands in (("t", None, BANDS), ("ws", 0.0, WG_BANDS), ("wg", 0.0, WG_BANDS), ("dp", None, WG_BANDS)):
+    for f, floor, bands in (("t", None, WG_BANDS), ("ws", 0.0, WG_BANDS), ("wg", 0.0, WG_BANDS), ("dp", None, WG_BANDS)):
         band = _band(lead_h, bands)
         cell = ((doc["fields"].get(f) or {}).get("bands") or {}).get(band) if band else None
         if not cell:
@@ -116,7 +116,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short", "serve_wd_short", "serve_multiday", "serve_pp_seam", "serve_card_nbm_gust"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short", "serve_wd_short", "serve_multiday", "serve_pp_seam", "serve_card_nbm_gust", "serve_t_short"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     cal = doc.get("pp_cal")
@@ -139,10 +139,14 @@ def serving():
     return bool(doc and doc.get("serve"))
 
 
-def apply(entry):
-    """Serve t_urmab in place of t. Keeps the replaced value as t_pre_urmab. True when it fired."""
+def apply(entry, lead_h=None):
+    """Serve t_urmab in place of t. Keeps the replaced value as t_pre_urmab. True when it fired.
+    v0.7.208: at 0-5h only 2-5h is served (switch serve_t_short); 0-1h stays on the nowcast-anchored value
+    (analysis/urma_blend_wf.py by lead: 0h -29.8%, 1h +7.0% n.s., 2-5h +23.2% [+10.1, +35.4] 7/7 d vs served, URMA)."""
     tu, told = entry.get("t_urmab"), entry.get("t")
     if tu is None or told is None or not serving():
+        return False
+    if lead_h is not None and lead_h < 6 and not (lead_h >= 2 and serving_dp("serve_t_short")):
         return False
     entry["t_pre_urmab"] = told
     entry["t_preempted_source_shadow"] = entry.get("t_selector_source")
@@ -723,6 +727,8 @@ def apply_t_l2amp(entry, lead_h):
     """t = served t + (K - 1) * (t_l2 - t_l1) at 2-5h. Keeps the replaced value as t_pre_l2amp. True when it fired."""
     old, l1, l2 = entry.get("t"), entry.get("t_l1"), entry.get("t_l2")
     if None in (old, l1, l2) or not (2 <= lead_h < 6) or not serving_t_l2amp():
+        return False
+    if entry.get("t_applied") == "urmab":   # v0.7.208: serve_t_short serves t_urmab at 2-5h; l2amp must not stack on it (untested)
         return False
     entry["t_pre_l2amp"] = old
     entry["t"] = entry["t_l2amp"] = round(float(old) + (T_L2AMP_K - 1.0) * (float(l2) - float(l1)), 1)

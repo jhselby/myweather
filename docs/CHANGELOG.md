@@ -1,4 +1,13 @@
 <details open>
+<summary><strong>v0.7.208 • December 14, 2026 (temperature 2-5 hours ahead uses the bias-corrected three-model blend)</strong></summary>
+
+- Served temperature at 2-5 hours was the station-anchored HRRR/NBM value. Walk-forward on URMA (independent truth, 7 holdout days, fit on the prior 14): the per-source bias-corrected HRRR / NBM / ECMWF blend (what 6-47h already serves) beats it by +23.2% [+10.1, +35.4], 7/7 days, both halves positive (MAE 1.32 to 1.01 F). At 0h it loses (-29.8%, no observation anchor) and 1h is +7.0% not significant, so those hours keep the old value.
+- Kill switch serve_t_short in urma_blend_serve.json. Old value kept as t_pre_urmab. The daily table fit now includes a 0-5h band.
+- Test: tests/test_urma_serve.py (lead gate, kill switch).
+
+</details>
+
+<details open>
 <summary><strong>v0.7.207 • December 13, 2026 (10-day card wind labels use NBM gusts)</strong></summary>
 
 - The 10-day card's "Breezy" / "Windy" labels for days 2-6 came from the GFS hourly gusts, which run 2-4 mph high on the daytime peak. Against URMA (September to now, daytime 6 AM-6 PM peak), NBM gusts beat GFS at every day ahead from 2 to 6 (+27.6%, +9.2%, +18.5%, +18.9%, +33.6%; passing at days 2 and 6), and NBM is the normal source for gusts. The card now uses NBM's gusts there. Sustained wind stays on GFS (NBM better at day 2, worse at day 3; mixed). Kill switch serve_card_nbm_gust.
