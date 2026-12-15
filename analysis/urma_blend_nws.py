@@ -47,6 +47,8 @@ def main():
         for nm, pd in per.items():
             g = day_block_gain(pd, holdout_only=False)
             gh = day_block_gain({d: v for d, v in pd.items() if d >= holdout_start("t", b)})
+            g = {k: (float('nan') if x is None else x) for k, x in (g or dict(gain=None, lo=None, hi=None, wins=0, days=0)).items()}
+            gh = {k: (float('nan') if x is None else x) for k, x in (gh or dict(gain=None, lo=None, hi=None, wins=0, days=0)).items()}
             print(f"  {nm:<12} all {g['gain']:+5.1f}% [{g['lo']:+5.1f},{g['hi']:+5.1f}] {g['wins']}/{g['days']}d | holdout {gh['gain']:+5.1f}% [{gh['lo']:+5.1f},{gh['hi']:+5.1f}] {gh['wins']}/{gh['days']}d")
 
 
