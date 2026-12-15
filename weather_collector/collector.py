@@ -425,8 +425,9 @@ def build_weather_data(current_data, hourly_data, daily_data, pws_data, tide_dat
         logging.warning(f"  ⚠  sr sea_breeze override stamp failed: {redact_secrets(e)}")
 
     # v0.7.212: removed from the tick (ENABLED=False since July/Aug, output read by nothing served): marine_layer_correction,
-    # cl_persistence_gate, dp_residual_persistence, h_residual_persistence, ws_bias_persistence. Modules kept for the
-    # analysis scripts; re-wire here to revive one.
+    # cl_persistence_gate, dp_residual_persistence, h_residual_persistence, ws_bias_persistence; v0.7.213: confidence_layer
+    # (no 0-5h cells, so the Right Now ± bands never showed; js c1Band returns "" without data.confidence). Modules kept for
+    # the analysis scripts; re-wire here to revive one.
     # Cross-run spread (xr_q axis) — computed live from forecast_log.json.
     # Stamps weather_data["cross_run_spread"]; consumer-less today, wired in
     # ahead of confidence_layer's future by_xr_q multiplier. See
@@ -437,17 +438,6 @@ def build_weather_data(current_data, hourly_data, daily_data, pws_data, tide_dat
         _release_freed_heap()
     except Exception as e:
         logging.warning(f"  ⚠  cross_run_spread stamp failed: {redact_secrets(e)}")
-
-    # Confidence-layer C1 (regime-transition aware uncertainty, gated OFF).
-    # Stamps per-(field, band) widened/narrowed MAE bands on transition hours.
-    # Does NOT modify any forecast value — this is the first non-MAE-reducing
-    # layer in the stack. See [[project-c1-pivot-to-confidence]].
-    try:
-        from .processors.confidence_layer import stamp_confidence
-        stamp_confidence(weather_data)
-    except Exception as e:
-        logging.warning(f"  ⚠  C1 confidence stamp failed: {redact_secrets(e)}")
-
 
     # Process 7-day hourly data for forecast text generation
     if hourly_7day_data and "hourly" in hourly_7day_data:
@@ -720,7 +710,6 @@ def main():
         from .processors.solar_correction import describe_applicability as _da_solar
         from .processors.cove_correction import describe_applicability as _da_cove
         from .processors.cloud_saturation_correction import describe_applicability as _da_lc
-        from .processors.confidence_layer import describe_applicability as _da_c1
         from .processors.ch_persistence_gate import describe_applicability as _da_chpg
         from .processors.wg_residual_persistence import describe_applicability as _da_wgrp
         from .processors.dp_bias_persistence import describe_applicability as _da_dpbp
@@ -735,7 +724,7 @@ def main():
         from .processors.l1_static_blend import describe_applicability as _da_l1b
         from .processors.terminal_static_blend import describe_applicability as _da_tb
         layers = []
-        for fn in (_da_l1b, _da_tb, _da_decay, _da_solar, _da_lsb, _da_cove, _da_lc, _da_chpg, _da_wgrp, _da_dpbp, _da_wdpg, _da_c1,
+        for fn in (_da_l1b, _da_tb, _da_decay, _da_solar, _da_lsb, _da_cove, _da_lc, _da_chpg, _da_wgrp, _da_dpbp, _da_wdpg,
                    _da_l3nbm, _da_l4nbm, _da_l5nbm, _da_l6nbm, _da_sknbm):
             try:
                 layers.extend(fn())

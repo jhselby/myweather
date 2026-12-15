@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.213 • December 15, 2026 (confidence layer no longer runs each tick)</strong></summary>
+
+- No visible change. confidence_layer (ENABLED=False) stamped weather_data.confidence every tick; the Right Now card asks it for 0-5h ± bands, but its table has only 12-23h and 24-47h cells, so nothing ever showed. The card's code already shows nothing when the block is absent. Module kept for the analysis scripts.
+- Stays: the fallback recipes (raw NBM wind speed 6-23h, amplified-L2 t at 2-5h, the dp rebuild, the wind field blends). They look overwritten in a normal tick but serve when the URMA table is stale or a source is missing (docs/SERVED_PATH.md).
+
+</details>
+
+<details open>
 <summary><strong>v0.7.212 • December 15, 2026 (five disabled correction gates no longer run each tick)</strong></summary>
 
 - No forecast value changes. Removed from the collector tick: marine_layer_correction, cl_persistence_gate, dp_residual_persistence, h_residual_persistence and ws_bias_persistence. All five were ENABLED=False (since July-August) and nothing served or shown read their output; their entries leave the debug page's applicability map. The modules stay in the repo for the analysis scripts.
