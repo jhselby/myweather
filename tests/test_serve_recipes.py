@@ -106,7 +106,7 @@ def test_stale_urma_table_shows_as_fallback(monkeypatch):
         serve.apply(e, lead)
         hours.append(e)
     fb = serve.fallbacks(hours, BUNDLED)
-    assert fb["t"] == 46 and fb["dp"] == 48 and fb["ws"] == 48
+    assert fb["t"] == 45 and fb["dp"] == 47 and fb["ws"] == 47   # lead 47 not counted
     assert hours[3]["t_applied"] == "l2amp"                      # 2-5h falls back to the amplified L2
     assert hours[8]["ws_applied"] == "raw_nbm"                   # 6-23h falls back to raw NBM
     assert "h" in fb                                             # h mean needs the independent dp
@@ -165,3 +165,12 @@ def test_digest_switch_drift_line():
 
 def test_push_script_refuses_invalid_doc():
     assert u._valid_serve({"serve": True, "serve_wg": "yes"}) == "serve_wg must be a bool"
+
+
+def test_lead_47_not_counted():
+    snap = json.loads((Path(__file__).parent / "fixtures" / "served_tags_2026-12-15T10-17.json").read_text())["hours"]
+    snap = [dict(h) for h in snap]
+    snap[47]["pa_applied"] = "l1"
+    assert serve.fallbacks(snap, BUNDLED) == {}
+    snap[46]["pa_applied"] = "l1"
+    assert serve.fallbacks(snap, BUNDLED) == {"pa": 1}

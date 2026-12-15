@@ -1,4 +1,11 @@
 <details open>
+<summary><strong>v0.7.211 • December 15, 2026 (fallback count skips lead 47)</strong></summary>
+
+- serve_fallbacks no longer counts lead 47. At the top of the hour the NBM extract often lacks the newest hour, so rain amount fell back to raw HRRR at lead 47 on one tick (12-15 12:07); a real failure shows at every lead.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.210 • December 15, 2026 (forecast log parsed once per tick; kill switches without a deploy; digest fallback lines)</strong></summary>
 
 - No forecast value changes.

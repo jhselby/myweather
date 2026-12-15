@@ -109,6 +109,9 @@ def expected_tags(field, lead_h, doc):
     return None
 
 
+# Lead 47 is not counted: at the top of the hour the NBM extract often lacks the newest hour yet, so pa/wg/wd fall back
+# there on one tick (12-15 12:07, pa lead 47). A real failure (stale table, missing source) shows at every lead.
+LAST_LEAD_SKIPPED = 47
 LOG_PATH = "serve_fallbacks_log.json"
 LOG_KEEP_DAYS = 14
 
@@ -140,6 +143,8 @@ def fallbacks(hours, doc=None):
         return {}
     out = {}
     for lead_h, entry in enumerate(hours):
+        if lead_h >= LAST_LEAD_SKIPPED:
+            continue
         for field in EXPECTED:
             tags = expected_tags(field, lead_h, doc)
             if tags is not None and entry.get(f"{field}_applied") not in tags:
