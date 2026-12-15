@@ -1352,6 +1352,26 @@ def mesonet_cove_test_status(path=None):
         return [f"  Mesonet Cove-side test (plan 1.8): result file unreadable ({e})"]
 
 
+def losing_ledger_closed(rows, today, max_age_days=3):
+    """{(field, band): 'MM-DD'} for losing-list cells with a ship_tests.jsonl verdict row
+    (test == losing_list_<field>_<band>_inspection) newer than max_age_days. Expires on purpose:
+    a 'closed' note is re-proved with numbers after 3 days (CLAUDE.md 0a)."""
+    from datetime import datetime
+    out = {}
+    for r in rows:
+        t = r.get("test") or ""
+        m = re.fullmatch(r"losing_list_(\w+?)_([\d-]+)_inspection", t)
+        if not m:
+            continue
+        try:
+            d = datetime.strptime(r["ts"][:10], "%Y-%m-%d")
+        except (KeyError, ValueError):
+            continue
+        if 0 <= (today - d).days <= max_age_days:
+            out[(m.group(1), m.group(2))] = max(out.get((m.group(1), m.group(2)), ""), r["ts"][5:10])
+    return out
+
+
 def selector_status():
     """Selector block for the head of the digest (CLAUDE.md §0a). The selector
     is the work; the sentries below it are health checks. Grade = Selector
@@ -1378,9 +1398,21 @@ def selector_status():
         bad = [r for r in ll["rows"] if r["state"] in ("LOSING", "losing?") and not r["mixed"]]
         thin = [r for r in ll["rows"] if r["state"] in ("LOSING", "losing?") and r["mixed"]]
         out.append(f"  🔴 LOSING LIST ({ll['generated']}; served vs normal source, forecasts issued since each band's last change)")
+        try:
+            from datetime import datetime as _dt
+            _led = [json.loads(x) for x in (HERE / "ship_tests.jsonl").read_text().splitlines() if x.strip()]
+            closed = losing_ledger_closed(_led, _dt.now())
+        except (OSError, ValueError):
+            closed = {}
         if bad:
             out.extend(f"    {ln}" for ln in _ll_lines(bad))
-            out.append(f"    → TODAY'S WORK: {bad[0]['field']} {bad[0]['band']}. End the session with a ship or a ship_tests.jsonl verdict on it.")
+            opn = [r for r in bad if (r["field"], r["band"]) not in closed]
+            if opn:
+                out.append(f"    → TODAY'S WORK: {opn[0]['field']} {opn[0]['band']}. End the session with a ship or a ship_tests.jsonl verdict on it.")
+            if len(opn) < len(bad):
+                out.append("    ledger verdict < 3 d old (re-prove after that): " + ", ".join(f"{r['field']} {r['band']} ({closed[(r['field'], r['band'])]})" for r in bad if (r["field"], r["band"]) in closed))
+            if not opn:
+                out.append("    nothing open on the losing list: work the largest 'level' gap or a new input")
         else:
             out.append("    nothing losing with >= 5 days: work the largest 'level' gap or a new input")
         if thin:
@@ -1420,10 +1452,12 @@ def selector_status():
         out.append("  truth: " + " · ".join(f"{'/'.join(fs)} on {t}" for t, fs in groups.items()) + " · other fields on logged observed")
     else:
         out.append("  ⚠ truth: logged observed (model-blended); per_field_scoring.json predates the 11-27 fixed-truth change")
-    out.append(f"  {'field':5} {'score':>7} {'24h':>7} {'room':>6} {'24h vs fx':>9}  {'served':>7} {'fixed':>7} {'blend':>7}  rule")
+    out.append(f"  {'field':5} {'score':>7} {'24h':>7} {'room':>6} {'left':>6} {'24h vs fx':>9}  {'served':>7} {'fixed':>7} {'blend':>7}  rule   (room = best blend vs best FIXED; left = best blend vs SERVED)")
     for head, f, x in rows:
         # The score divides by headroom: at 24h a 5% headroom turns a 15% gap
         # into −287. Under 10% headroom the 24h score is not a read, so show n/m.
+        _sv, _bl = x.get("chosen_prod_mae"), x.get("best_rule_mae")
+        left_txt = f"{100 * (_sv - _bl) / _sv:5.1f}%" if isinstance(_sv, (int, float)) and isinstance(_bl, (int, float)) and _sv else "—"
         w24_f = w24.get(f) or {}
         w24_head = w24_f.get("selector_headroom_pct")
         w24_score = "n/m".rjust(7) if (w24_head is not None and w24_head < 10.0) else num(w24_f.get("selector_score_pct"), "7.1f")
@@ -1431,7 +1465,7 @@ def selector_status():
         # live read (served vs always-HRRR/NBM on the same 24h rows), and n/m
         # on a small headroom hid an 18% loss on h (10-31).
         out.append(f"  {f:5} {num(x.get('selector_score_pct'), '7.1f')} "
-                   f"{w24_score} {head:5.1f}% {num(w24_f.get('selector_vs_fixed_pct'), '+8.1f')}%  "
+                   f"{w24_score} {head:5.1f}% {left_txt:>6} {num(w24_f.get('selector_vs_fixed_pct'), '+8.1f')}%  "
                    f"{num(x.get('chosen_prod_mae'), '7.2f')} {num(x.get('best_fixed_mae'), '7.2f')} "
                    f"{num(x.get('best_rule_mae'), '7.2f')}  {x.get('best_rule_kind') or '—'}"
                    + ("  ← scored on METAR-shrunk cc, not a read; see URMA line" if f == "cc" and "cc" not in tr else "")
