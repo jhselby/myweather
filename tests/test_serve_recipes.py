@@ -1,0 +1,133 @@
+"""Golden test of the served path (weather_collector/processors/serve.py, docs/SERVED_PATH.md).
+
+Every hour 0-47 gets every input the recipes read; the real switch doc (bundled) and a fresh URMA table are used, and the
+whole RECIPES sequence runs. The final value and applied tag per field x lead must match the map.
+"""
+import json
+import math
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+
+from weather_collector import runtime_tables
+from weather_collector.processors import serve
+from weather_collector.processors import urma_blend_shadow as u
+
+BUNDLED = json.loads(u.SERVE_PATH.read_text())
+W = [0.5, 0.3, 0.2]          # HRRR, NBM, ECMWF
+BIAS = [1.0, -1.0, 0.0]
+URMA = {"fitted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M"),
+        "fields": {f: {"bands": {b: {"w": W, "bias": BIAS} for b in ("0-5", "6-11", "12-23", "24-47")}}
+                   for f in ("t", "ws", "wg", "dp")}}
+
+
+@pytest.fixture
+def docs(monkeypatch):
+    def get(name, *a, **k):
+        return URMA if name == u.TABLE_NAME else BUNDLED
+    monkeypatch.setattr(runtime_tables, "get", get)
+
+
+def _entry(lead):
+    e = {"v": f"2026-12-15T{lead % 24:02d}:00"}
+    for f, (hr, nb, ec) in {"t": (50.0, 48.0, 46.0), "ws": (10.0, 12.0, 8.0), "wg": (18.0, 22.0, 15.0),
+                            "dp": (40.0, 41.0, 39.0)}.items():
+        e.update({f: hr + 0.5, f"{f}_l1": hr, f"{f}_raw_nbm": nb, f"{f}_ecmwf": ec, f"{f}_selector_source": "tblend"})
+    e.update({"t_l2": 50.8, "h": 80, "h_nws": 70, "h_tblend_scope_shadow": "field",
+              "ch": 30, "ch_l1": 90, "ch_applied": "l6", "ch_l6": 30, "ch_selector_source": "hrrr",
+              "wd": 200, "wd_nws": 350, "wd_raw_nbm": 10,
+              "pp": 20, "pp_nws": 60, "pp_raw_nbm": 40, "pa": 0.10, "pa_raw_nbm": 0.20, "pa_nws": 0.30})
+    return e
+
+
+def _urmab(f, floor=None):
+    v = sum(w * (x - b) for w, x, b in zip(W, {"t": (50, 48, 46), "ws": (10, 12, 8), "wg": (18, 22, 15),
+                                               "dp": (40, 41, 39)}[f], BIAS))
+    return round(v if floor is None else max(floor, v), 1)
+
+
+def _platt(p, band):
+    a, b = BUNDLED["pp_cal"][band]
+    z = a * math.log(p / (1 - p)) + b
+    return 100.0 / (1.0 + math.exp(-z))
+
+
+def test_bundled_switches_all_on():
+    assert all(v is True for k, v in BUNDLED.items() if k.startswith("serve")), "map assumes every switch on"
+
+
+@pytest.mark.parametrize("lead", range(48))
+def test_every_hour_matches_the_map(docs, lead):
+    e = _entry(lead)
+    fired = serve.apply(e, lead)
+    assert not [n for n in fired if n.startswith("!")]
+
+    # t: 0-1h keeps the cascade/field blend; 2-47h t_urmab
+    if lead < 2:
+        assert e["t"] == 50.5 and e.get("t_applied") is None
+    else:
+        assert (e["t"], e["t_applied"]) == (_urmab("t"), "urmab")
+    assert (e["dp"], e["dp_applied"]) == (_urmab("dp"), "urmab")
+    # h: mean(served, weather.gov) from 2h on dp-independent hours
+    assert (e["h"], e.get("h_applied")) == ((80, None) if lead < 2 else (75, "hmix"))
+    assert (e["ws"], e["ws_applied"]) == (_urmab("ws", 0.0), "urmab")
+    assert (e["wg"], e["wg_applied"]) == (max(22.0, e["ws"]), "wgnbm")
+    assert (e["wd"], e["wd_applied"]) == (0, "wdmix")          # circular mean of 350 and 10
+    assert (e["ch"], e["ch_applied"]) == (90, "hrrr_sat")
+    assert (e["pa"], e["pa_applied"]) == ((0.2, "pamix") if lead < 6 else (0.25, "pamix"))
+
+    mean3 = (20 + 60 + 40) / 3
+    if lead < 20:
+        band = "0-5" if lead < 6 else "6-11" if lead < 12 else "12-23"
+        assert (e["pp"], e["pp_applied"]) == (int(round(_platt(0.20, band))), "ppcal")
+    elif lead < 28:
+        w = (lead - 20) / 8
+        assert (e["pp"], e["pp_applied"]) == (int(round((1 - w) * _platt(0.20, "12-23") + w * mean3)), "ppseam")
+    else:
+        assert (e["pp"], e["pp_applied"]) == (int(round(mean3)), "ppmix")
+
+
+def test_no_fallbacks_when_every_input_present(docs):
+    hours = []
+    for lead in range(48):
+        e = _entry(lead)
+        serve.apply(e, lead)
+        hours.append(e)
+    assert serve.fallbacks(hours, BUNDLED) == {}
+
+
+def test_stale_urma_table_shows_as_fallback(monkeypatch):
+    stale = dict(URMA, fitted_at="2020-01-01T00:00")
+    monkeypatch.setattr(runtime_tables, "get", lambda name, *a, **k: stale if name == u.TABLE_NAME else BUNDLED)
+    hours = []
+    for lead in range(48):
+        e = _entry(lead)
+        serve.apply(e, lead)
+        hours.append(e)
+    fb = serve.fallbacks(hours, BUNDLED)
+    assert fb["t"] == 46 and fb["dp"] == 48 and fb["ws"] == 48
+    assert hours[3]["t_applied"] == "l2amp"                      # 2-5h falls back to the amplified L2
+    assert hours[8]["ws_applied"] == "raw_nbm"                   # 6-23h falls back to raw NBM
+    assert "h" in fb                                             # h mean needs the independent dp
+
+
+def test_one_failing_step_does_not_skip_the_rest(docs, monkeypatch):
+    def boom(entry, lead_h):
+        raise RuntimeError("x")
+    monkeypatch.setattr(serve, "RECIPES", tuple((n, boom if n == "ch_hrrr" else f) for n, f in serve.RECIPES))
+    e = _entry(10)
+    fired = serve.apply(e, 10)
+    assert "!ch_hrrr" in fired and e["wd_applied"] == "wdmix" and e["pp_applied"] == "ppcal"
+
+
+def test_live_tick_2026_12_15_was_on_recipe():
+    snap = json.loads((Path(__file__).parent / "fixtures" / "served_tags_2026-12-15T10-17.json").read_text())
+    assert serve.fallbacks(snap["hours"], BUNDLED) == {}
+
+
+def test_gust_floored_at_final_wind_speed(docs):
+    e = _entry(30)
+    e["wg_raw_nbm"] = 5.0                                        # below every wind speed the recipes could serve
+    serve.apply(e, 30)
+    assert e["ws_applied"] == "urmab" and e["wg"] == e["ws"] == _urmab("ws", 0.0)

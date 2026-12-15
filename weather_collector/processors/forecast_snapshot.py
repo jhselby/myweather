@@ -16,6 +16,7 @@ import pytz
 from ..gcs_io import load_json, upload_json
 from ..utils import magnus_dew_point_f
 from . import cl_persistence_gate, ch_persistence_gate, wd_persistence_gate, urma_blend_shadow
+from . import serve as _serve
 from .ch_persistence_gate import (
     _cell_fires as _chp_cell_fires,
     _diurnal_skip as _chp_diurnal_skip,
@@ -1380,36 +1381,8 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
                 entry["dp"] = _dpv
                 entry["dp_applied"] = "tblend"
                 entry["dp_selector_source"] = "tblend"
-        # Rebuild branch — URMA-truth bias-then-blend t, shadow only (stamps t_urmab).
-        try:
-            urma_blend_shadow.stamp(entry, i)
-            # v0.7.114 — serve it (6-47h). dp follows the new t: Magnus(t, h), same rule as v0.7.72,
-            # so collector.main()'s RH rebuild from (t, dp) still equals the served h.
-            if urma_blend_shadow.apply(entry, i):
-                if entry.get("h_tblend_scope_shadow") == "field" and entry.get("dp_tblend_scope_shadow") == "field":
-                    _dpv2 = magnus_dew_point_f(entry.get("t"), entry.get("h"))
-                    if _dpv2 is not None:
-                        entry["dp_pre_urmab"] = entry.get("dp")
-                        entry["dp_tblend_shadow"] = _dpv2
-                        entry["dp"] = _dpv2
-            # v0.7.140 — dew point blend served for dew point only (6-23h, kill switch off by default).
-            urma_blend_shadow.apply_dp(entry, i)
-            urma_blend_shadow.apply_h(entry, i)   # v0.7.197: h = mean(served, weather.gov) at 6-47h (Mesonet truth)
-            urma_blend_shadow.apply_ch(entry, i)
-            urma_blend_shadow.apply_ws(entry, i)   # v0.7.169: raw NBM wind speed at 6-23h (URMA truth)
-            urma_blend_shadow.apply_ws_short(entry, i)   # v0.7.177: ws_urmab at 0-5h (URMA truth)
-            urma_blend_shadow.apply_ws_mid(entry, i)   # v0.7.179: ws_urmab at 6-11h (URMA truth)
-            urma_blend_shadow.apply_ws_12(entry, i)   # v0.7.180: ws_urmab at 12-23h (URMA truth)
-            urma_blend_shadow.apply_ws_long(entry, i)   # v0.7.181: ws_urmab at 24-47h (URMA truth)
-            urma_blend_shadow.apply_pp_long(entry, i)   # v0.7.183: pp = mean(served, weather.gov) at 24-47h
-            urma_blend_shadow.apply_wg(entry, i)   # v0.7.198: wg = raw NBM at 0-47h, floored at ws (URMA gust truth)
-            urma_blend_shadow.apply_pa(entry, i)   # v0.7.199: rain amount = raw NBM 0-5h, mean(NBM, weather.gov) 6-47h (MRMS truth)
-            urma_blend_shadow.apply_wd(entry, i)   # v0.7.192: wd = circular mean(weather.gov, raw NBM) at 2-47h (URMA direction truth)
-            urma_blend_shadow.apply_pp_cal(entry, i)   # v0.7.187: pp recalibrated at 0-23h (radar truth)
-            urma_blend_shadow.apply_pp_seam(entry, i)   # v0.7.206: smooth the 23/24h pp seam (20-27h ramp)
-            urma_blend_shadow.apply_t_l2amp(entry, i)   # v0.7.186: t 2-5h = served + (K-1) * L2 delta (URMA truth)
-        except Exception as _e:  # noqa: BLE001
-            logging.warning(f"  ⚠  urma_blend_shadow stamp failed ({_e})")
+        # v0.7.209 — the served recipes (URMA blends, weather.gov / NBM means, pp calibration, ...), in order: serve.RECIPES.
+        _serve.apply(entry, i)
         hours.append(entry)
 
     # F4 (2026-08-21) — emit gate-firing records per NBM operator so
@@ -1429,6 +1402,17 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
 
     if not hours:
         return
+
+    # v0.7.209 — hours per field not on the expected served recipe (an older recipe served instead). Lands in
+    # weather_data.derived.serve_fallbacks; empty dict = every switched-on hour served as SERVED_PATH.md says.
+    try:
+        _fb = _serve.fallbacks(hours)
+        if derived is not None:
+            derived["serve_fallbacks"] = _fb
+        if _fb:
+            logging.warning(f"  ⚠  serve fallbacks this tick: {_fb}")
+    except Exception as _e:  # noqa: BLE001
+        logging.warning(f"  ⚠  serve fallback count failed ({_e})")
 
     # v0.6.442 — publish per-field L1_selected arrays into hourly so the
     # debug page's "Base forecast (L1)" column reads the honest L1 output

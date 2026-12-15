@@ -1,4 +1,14 @@
 <details open>
+<summary><strong>v0.7.209 • December 15, 2026 (served recipes in one ordered list, with a fallback count)</strong></summary>
+
+- No forecast value changes. The 16 served overrides (URMA blends, weather.gov / NBM means, rain-chance calibration, ...) moved from a hand-written call sequence inside the forecast snapshot writer into weather_collector/processors/serve.py: one ordered list, each step in its own try (one failing step no longer skips the rest).
+- New per-tick weather_data.derived.serve_fallbacks: hours per field whose switch is on but whose served recipe fell back to an older one (stale URMA table, missing ECMWF / NBM / weather.gov). Empty = every hour served as docs/SERVED_PATH.md says.
+- docs/SERVED_PATH.md: field x lead map of what is served, its fallback and its switch.
+- Test: tests/test_serve_recipes.py (every lead 0-47 against the map, recipe order, stale-table fallback, live 12-15 tick on recipe).
+
+</details>
+
+<details open>
 <summary><strong>v0.7.208 • December 14, 2026 (temperature 2-5 hours ahead uses the bias-corrected three-model blend)</strong></summary>
 
 - Served temperature at 2-5 hours was the station-anchored HRRR/NBM value. Walk-forward on URMA (independent truth, 7 holdout days, fit on the prior 14): the per-source bias-corrected HRRR / NBM / ECMWF blend (what 6-47h already serves) beats it by +23.2% [+10.1, +35.4], 7/7 days, both halves positive (MAE 1.32 to 1.01 F). At 0h it loses (-29.8%, no observation anchor) and 1h is +7.0% not significant, so those hours keep the old value.
