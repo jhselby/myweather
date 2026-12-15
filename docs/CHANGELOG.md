@@ -2,7 +2,7 @@
 <summary><strong>v0.7.212 • December 15, 2026 (five disabled correction gates no longer run each tick)</strong></summary>
 
 - No forecast value changes. Removed from the collector tick: marine_layer_correction, cl_persistence_gate, dp_residual_persistence, h_residual_persistence and ws_bias_persistence. All five were ENABLED=False (since July-August) and nothing served or shown read their output; their entries leave the debug page's applicability map. The modules stay in the repo for the analysis scripts.
-- Kept: confidence_layer. Although ENABLED=False, the Right Now card shows its ± bands (t, wind, gusts, humidity), so removing it would change the app.
+- Kept for now: confidence_layer. The Right Now card asks it for 0-5h ± bands, but its table has no 0-5h cells (only 12-23h / 24-47h), so nothing shows; it can go in the next pass.
 
 </details>
 
