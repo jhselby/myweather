@@ -424,16 +424,9 @@ def build_weather_data(current_data, hourly_data, daily_data, pws_data, tide_dat
     except Exception as e:
         logging.warning(f"  ⚠  sr sea_breeze override stamp failed: {redact_secrets(e)}")
 
-    # Marine-layer cc correction (Stage 3 sandbox, gated OFF). Stamps the
-    # NE-flow-morning cc over-call from Stage 2 (2026-06-21 read) so we
-    # can observe per-tick what would be subtracted; flip ENABLED after
-    # weekly Sun-morning re-reads through 07-12 confirm.
-    try:
-        from .processors.marine_layer_correction import stamp_marine_layer_correction
-        stamp_marine_layer_correction(weather_data)
-    except Exception as e:
-        logging.warning(f"  ⚠  Marine layer stamp failed: {redact_secrets(e)}")
-
+    # v0.7.212: removed from the tick (ENABLED=False since July/Aug, output read by nothing served): marine_layer_correction,
+    # cl_persistence_gate, dp_residual_persistence, h_residual_persistence, ws_bias_persistence. Modules kept for the
+    # analysis scripts; re-wire here to revive one.
     # Cross-run spread (xr_q axis) — computed live from forecast_log.json.
     # Stamps weather_data["cross_run_spread"]; consumer-less today, wired in
     # ahead of confidence_layer's future by_xr_q multiplier. See
@@ -674,19 +667,6 @@ def main():
     except Exception as e:
         logging.warning(f"  ⚠  ch persistence gate stamp failed: {redact_secrets(e)}")
 
-    # cl persistence gate — regime × lead_band bypass for cloud_cover_low.
-    # Successor to cl_persistence_short_lead (retired v0.6.379); the narrow
-    # 0-5h-all-regimes shape hypothesis was disproven by h_cl_persistence_blend_stage2
-    # (persistence wins beyond 0-5h in calm/se_flow/unknown all-leads +
-    # nw_flow 24-47h; loses at sea_breeze 0-5h). Runs AFTER Lc for the
-    # bias-reintroduction reason (Lc was fit against L1 for cl). ENABLED gated;
-    # module stamps telemetry when False for the 7-day live-layer change gate.
-    try:
-        from .processors.cl_persistence_gate import stamp_cl_persistence_gate
-        stamp_cl_persistence_gate(weather_data)
-    except Exception as e:
-        logging.warning(f"  ⚠  cl persistence gate stamp failed: {redact_secrets(e)}")
-
     # wg residual persistence gate — regime × lead_band L2-residual add-on
     # for wind_gusts. Reads hourly.wind_gusts_post_l2 stashed by decay_apply
     # and adds the fitted per-clock-hour L2 residual mean on top, replacing
@@ -699,33 +679,6 @@ def main():
     except Exception as e:
         logging.warning(f"  ⚠  wg residual persistence stamp failed: {redact_secrets(e)}")
 
-    # dp residual persistence gate — regime × lead_band L2-residual add-on
-    # for dew point. Reads hourly.corrected_dew_point_post_l2 stashed by
-    # decay_apply and adds the fitted per-clock-hour L2 residual mean on top,
-    # replacing the L3-corrected dp value in SHIP cells (8 long-lead cells:
-    # frontal/nw_flow/pre_frontal/sw_flow at 6-47h per Stage 2 preview).
-    # ENABLED gated; module still stamps telemetry when False for the 7-day
-    # live-layer change gate.
-    try:
-        from .processors.dp_residual_persistence import stamp_dp_residual_persistence
-        stamp_dp_residual_persistence(weather_data)
-    except Exception as e:
-        logging.warning(f"  ⚠  dp residual persistence stamp failed: {redact_secrets(e)}")
-
-    # h residual persistence gate — regime × lead_band L2-residual add-on for
-    # relative humidity. Reads hourly.corrected_humidity_post_l2 stashed by
-    # decay_apply and adds the fitted per-clock-hour L2 residual mean on top.
-    # Pre-staged 2026-08-31 v0.6.530 ahead of the walker gate clearance
-    # (earliest ~09-06). ENABLED=False; module stamps telemetry for the 7-day
-    # live-layer change gate. Flip ENABLED=True after
-    # h_residual_persistence_walker.json reports cleared cells + 7 days of
-    # stable Stage 2 verdicts.
-    try:
-        from .processors.h_residual_persistence import stamp_h_residual_persistence
-        stamp_h_residual_persistence(weather_data)
-    except Exception as e:
-        logging.warning(f"  ⚠  h residual persistence stamp failed: {redact_secrets(e)}")
-
     # dp bias-persistence gate — antecedent-based dp correction for
     # {pre_frontal, nw_flow, sw_flow} at leads >= 6. Rolling 48h GCS
     # state (`dp_bias_antecedent_state.json`) tracks per-tick fc_l1-vs-obs
@@ -737,19 +690,6 @@ def main():
         stamp_dp_bias_persistence(weather_data, get_client(), BUCKET)
     except Exception as e:
         logging.warning(f"  ⚠  dp bias persistence stamp failed: {redact_secrets(e)}")
-
-    # ws bias-persistence gate — antecedent-based ws correction. Sibling
-    # of dpbp. Fires when prev-24h regime-mean ws bias > +1.0 mph
-    # (over-forecast direction only), subtracting -min(bias, ±3) from
-    # hourly.wind_speed at leads >= 6 (wind_blend covers 0-3).
-    # Stage 1 SHIP only for calm regime (ne_flow was Stage 1 SHIP by
-    # numbers but recent-half had 0 fires; dropped). Shadow-write
-    # unconditional. ENABLED=False; 7-day flip gate.
-    try:
-        from .processors.ws_bias_persistence import stamp_ws_bias_persistence
-        stamp_ws_bias_persistence(weather_data, get_client(), BUCKET)
-    except Exception as e:
-        logging.warning(f"  ⚠  ws bias persistence stamp failed: {redact_secrets(e)}")
 
     # wd persistence gate — predicted-transition bypass of L1/L2 for wd.
     # Runs AFTER wind_blend (which produces L2 wind_direction) so wdp
@@ -782,12 +722,8 @@ def main():
         from .processors.cloud_saturation_correction import describe_applicability as _da_lc
         from .processors.confidence_layer import describe_applicability as _da_c1
         from .processors.ch_persistence_gate import describe_applicability as _da_chpg
-        from .processors.cl_persistence_gate import describe_applicability as _da_clpg
         from .processors.wg_residual_persistence import describe_applicability as _da_wgrp
-        from .processors.dp_residual_persistence import describe_applicability as _da_dprp
-        from .processors.h_residual_persistence import describe_applicability as _da_hrp
         from .processors.dp_bias_persistence import describe_applicability as _da_dpbp
-        from .processors.ws_bias_persistence import describe_applicability as _da_wsbp
         from .processors.wd_persistence_gate import describe_applicability as _da_wdpg
         from .processors.sr_sea_breeze_lsr_override import describe_applicability as _da_lsb
         # F7 (2026-08-21) — NBM cascade applicability descriptors.
@@ -799,7 +735,7 @@ def main():
         from .processors.l1_static_blend import describe_applicability as _da_l1b
         from .processors.terminal_static_blend import describe_applicability as _da_tb
         layers = []
-        for fn in (_da_l1b, _da_tb, _da_decay, _da_solar, _da_lsb, _da_cove, _da_lc, _da_chpg, _da_clpg, _da_wgrp, _da_dprp, _da_hrp, _da_dpbp, _da_wsbp, _da_wdpg, _da_c1,
+        for fn in (_da_l1b, _da_tb, _da_decay, _da_solar, _da_lsb, _da_cove, _da_lc, _da_chpg, _da_wgrp, _da_dpbp, _da_wdpg, _da_c1,
                    _da_l3nbm, _da_l4nbm, _da_l5nbm, _da_l6nbm, _da_sknbm):
             try:
                 layers.extend(fn())

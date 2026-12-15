@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.212 • December 15, 2026 (five disabled correction gates no longer run each tick)</strong></summary>
+
+- No forecast value changes. Removed from the collector tick: marine_layer_correction, cl_persistence_gate, dp_residual_persistence, h_residual_persistence and ws_bias_persistence. All five were ENABLED=False (since July-August) and nothing served or shown read their output; their entries leave the debug page's applicability map. The modules stay in the repo for the analysis scripts.
+- Kept: confidence_layer. Although ENABLED=False, the Right Now card shows its ± bands (t, wind, gusts, humidity), so removing it would change the app.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.211 • December 15, 2026 (fallback count skips lead 47)</strong></summary>
 
 - serve_fallbacks no longer counts lead 47. At the top of the hour the NBM extract often lacks the newest hour, so rain amount fell back to raw HRRR at lead 47 on one tick (12-15 12:07); a real failure shows at every lead.
