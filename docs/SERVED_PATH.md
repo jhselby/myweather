@@ -61,10 +61,10 @@ bias gates on dp, wg, wd and ch.
 
 ## Findings from building the map
 
-1. **Served mid cloud is pinned near 20%.** The Lc table (`lc_correction_table.json`, refit 12-15) shifts cm by -80 points when
-   the forecast says 95-100% and by -73 at 80-95%. On the live tick HRRR said 100% mid cloud at most hours and the app's
-   `cloud_cover_mid` showed 20. A truth that cannot see mid cloud produces exactly this bias; the airport ceilometer is blind above
-   12,000 ft, which is why ch moved to GOES truth (v0.7.154). cm needs the same check before anything else is done on it.
+1. **Mid cloud: checked, no change.** The Lc table shifts cm by -80 points when HRRR says 95-100% (fit on METAR, which is blind
+   above 12,000 ft). On GOES-19 mid-top truth, on hours with no high deck hiding the mid layer, served cm beats raw HRRR at every
+   band (MAE ~12.4 vs 14-17, 25/26 days). In the 95-100% bin GOES sees ~42% mid where we serve ~26: right direction, ~16 points
+   too strong. 75% of those hours are under a high deck and cannot be verified. Ledger row cm_lc_goes_check (12-15).
 2. **The fallback for each recipe is untested.** When the URMA table goes stale (> 4 d) or ECMWF is missing, t, dp and ws
    quietly drop to the older recipes in the fallback column. Only the snapshot and pair log record which recipe served an hour;
    nothing alerts.
