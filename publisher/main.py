@@ -49,8 +49,6 @@ PUBLISHERS = [
     "mae_over_time",
     "gate_firing_rollup",
     "h_persistence_skill",
-    "h_pp_platt_calibration",
-    "h_pp_bin_calibration",
     "pp_brier_reliability",
     # Phase 4 scoreboard v2 (2026-08-19) — Prod-vs-best-public rollup
     # + per-field detail. Retires the pre-Phase-4 "vs raw" framing.
@@ -59,11 +57,8 @@ PUBLISHERS = [
     # + Correction lift (Prod vs L1) + Total pipeline lift (Prod vs best raw).
     # Under "Current state" on the debug page.
     "per_field_scoring",
-    # L2_NBM soundness audit (2026-08-26 v0.6.492) — measures whether the
-    # HRRR-delta reconstruction l2_nbm = raw_nbm + (l2_hrrr − raw_hrrr)
-    # actually lifts vs raw_nbm by (field, lead-band). Debug page reads
-    # the JSON for the L2_NBM soundness tile.
-    "nbm_l2_delta_audit",
+    # v0.7.214: removed h_pp_platt_calibration + h_pp_bin_calibration (scripts renamed .skip in July; failed every hour
+    # with "No module named") and nbm_l2_delta_audit (nothing reads its JSON).
     # L1 blender shadow-verify (v0.7.0, 2026-09-23) — per curated cell,
     # is the blender's shadow forecast beating what the selector served?
     # Debug page reads the JSON for the L1 blender status tile.

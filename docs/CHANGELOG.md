@@ -1,4 +1,11 @@
 <details open>
+<summary><strong>v0.7.214 • December 15, 2026 (publisher: three dead jobs removed)</strong></summary>
+
+- The hourly publisher ran h_pp_platt_calibration and h_pp_bin_calibration, whose scripts were renamed .skip in July: both failed every hour with "No module named". Removed, with nbm_l2_delta_audit (nothing reads its JSON). No page or forecast change.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.213 • December 15, 2026 (confidence layer no longer runs each tick)</strong></summary>
 
 - No visible change. confidence_layer (ENABLED=False) stamped weather_data.confidence every tick; the Right Now card asks it for 0-5h ± bands, but its table has only 12-23h and 24-47h cells, so nothing ever showed. The card's code already shows nothing when the block is absent. Module kept for the analysis scripts.
