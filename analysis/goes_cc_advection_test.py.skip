@@ -1,0 +1,47 @@
+import json,os,numpy as np
+from datetime import datetime,timedelta
+T=os.environ['TMPDIR']
+F={}
+geo=None
+for l in open('analysis/output/goes_cc_field.jsonl'):
+    r=json.loads(l)
+    if 'geo' in r: geo=r['geo']
+    F[r['hour']]=np.array([[np.nan if v is None else v for v in row] for row in r['cf']])
+lat=np.array(geo['lat']);lon=np.array(geo['lon'])
+LAT,LON=42.5014,-70.875
+kx=111.32*np.cos(np.radians(LAT)); ky=110.57
+X=(lon-LON)*kx; Y=(lat-LAT)*ky   # km east, km north of Cove
+def U(n):
+    d=json.load(open(f'{T}/urma_truth_{n}.json'))
+    return {k:np.mean([p[3] for p in v]) for k,v in d.items()}
+W=U('wind'); D=U('wdir')
+def near(h,x,y,r=15):
+    a=F[h]; m=(X-x)**2+(Y-y)**2
+    # mean of blocks within r km of point (nan-safe)
+    sel=m<=r*r
+    if not sel.any():
+        i=np.unravel_index(np.argmin(m),m.shape); return a[i]
+    v=a[sel]; v=v[~np.isnan(v)]
+    return v.mean() if len(v) else np.nan
+def hrs(h,dh): return (datetime.strptime(h,'%Y-%m-%dT%H')+timedelta(hours=dh)).strftime('%Y-%m-%dT%H')
+H=sorted(F)
+res={}
+cfgs=[(sc,rot) for sc in (0.5,1,2) for rot in (0,30,60,90)]
+for h in H:
+    if h not in W or h not in D: continue
+    c0=near(h,0,0,25)
+    for L in (1,2,3,4):
+        t=hrs(h,L)
+        if t not in F: continue
+        y=near(t,0,0,25)
+        if np.isnan(c0) or np.isnan(y): continue
+        res.setdefault((L,'pers'),[]).append(abs(c0-y))
+        for sc,rot in cfgs:
+            sp=W[h]*sc*3.6; th=np.radians(D[h]+rot)
+            a=near(h,np.sin(th)*sp*L,np.cos(th)*sp*L,25)
+            if np.isnan(a): a=c0
+            res.setdefault((L,(sc,rot)),[]).append(abs(0.5*a+0.5*c0-y))
+for L in (1,2,3,4):
+    base=np.mean(res[(L,'pers')])
+    best=min(cfgs,key=lambda c:np.mean(res[(L,c)]))
+    print(L,f"pers {base:.3f} best mix {best} {np.mean(res[(L,best)]):.3f} ({100*(base-np.mean(res[(L,best)]))/base:+.1f}%)")
