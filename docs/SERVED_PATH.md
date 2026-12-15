@@ -1,0 +1,72 @@
+# Served path: field × lead → recipe
+
+Built 12-15 (v0.7.208) from the code and checked against the live 10:17 ET tick (`forecast_log.json`, last snapshot:
+`{f}_applied` / `{f}_selector_source` per lead). All 25 switches in `weather_collector/data/urma_blend_serve.json` are on.
+This is the spec for `serve.py`: one table that says, per field and lead band, what users see and what it falls back to.
+
+**Inputs named below:** raw HRRR = `{f}_l1`; raw NBM = `{f}_raw_nbm` (nbm-ingester); weather.gov = `{f}_nws` (NWS gridpoints);
+ECMWF = Open-Meteo IFS hourly; "cascade" = HRRR L2 station bias → L3/L4 decay tables → L5/L6 (`decay_apply`, `solar_correction`,
+`cloud_saturation_correction`); "field tblend" = `terminal_static_blend.field_weight`: w·HRRR cascade + w_n·NBM (l3_nbm/l2_nbm/raw)
++ w_e·ECMWF, weights from `terminal_blend_field_curated.json` (refit daily; stale > 3 d → off).
+"urmab" = `urma_blend_shadow.stamp`: weighted sum of (raw HRRR, raw NBM, ECMWF) each minus its trailing URMA bias, weights per band
+from `urma_blend_shadow_curated.json` (refit daily; stale > 4 d → not stamped).
+
+## Hourly forecast (0-47 h)
+
+| Field | Lead | Served (live) | Falls back to, when an input is missing | Switch | Code |
+|---|---|---|---|---|---|
+| t | 0-1 | field tblend (live w: HRRR cascade 0.95, ECMWF 0.05) | per-cell blend → selector → HRRR cascade | — | forecast_snapshot.py:1231 |
+| t | 2-5 | t_urmab | t_l2amp (served + 1.0 × L2 station delta) → field tblend | serve_t_short | urma_blend_shadow.py:142 |
+| t | 6-47 | t_urmab | field tblend | serve | urma_blend_shadow.py:142 |
+| dp | 0-47 | dp_urmab (weights only, no bias term) | Magnus(t, h) of the field blends → selector | serve_dp_short / serve_dp / serve_dp_long | urma_blend_shadow.py:186 |
+| h | 0-1 | field tblend (HRRR cascade + NBM, weights by valid-hour block) | selector | — | forecast_snapshot.py:1231 |
+| h | 2-47 | mean(field tblend h, weather.gov h), only on hours whose dp is dp_urmab | h rebuilt from (t, dp) after the snapshot (`recompute_derived_moisture_arrays`) | serve_h_short (2-5) / serve_h | urma_blend_shadow.py:546 |
+| ws | 0-47 | ws_urmab (HRRR/NBM/ECMWF weights, no bias) | 6-23 h: raw NBM (`apply_ws`); 0-5 and 24-47 h: field tblend | serve_ws_short / _mid / _12 / _long (+ serve_ws) | urma_blend_shadow.py:272-414 |
+| wg | 0-47 | max(raw NBM gust, served ws) | field tblend | serve_wg | urma_blend_shadow.py:580 |
+| wd | 0-47 | circular mean(weather.gov, raw NBM); the one present if only one | selector (wdp / L3_NBM) | serve_wd_short (0-1) / serve_wd | urma_blend_shadow.py:499 |
+| pp | 0-19 | Platt(raw HRRR pp), (a, b) per band in the serve doc | raw HRRR pp | serve_pp_cal | urma_blend_shadow.py:649 |
+| pp | 20-27 | linear ramp from Platt (12-23 h curve) to the 3-way mean | whichever of the two fired | serve_pp_seam | urma_blend_shadow.py:676 |
+| pp | 28-47 | mean(raw HRRR, weather.gov, raw NBM); NBM dropped when > 60 pts off | mean(HRRR, weather.gov) → raw HRRR | serve_pp_long (+ serve_pp_long_nbm) | urma_blend_shadow.py:452 |
+| pa | 0-5 | raw NBM | raw HRRR | serve_pa | urma_blend_shadow.py:614 |
+| pa | 6-47 | mean(raw NBM, weather.gov); raw NBM if weather.gov missing | raw HRRR | serve_pa | urma_blend_shadow.py:614 |
+| cc | 0-47 | selector → NBM side, deepest layer = l2_nbm (raw NBM + station L2) | selector table per regime × band → HRRR cascade | — | forecast_snapshot.py:1339 |
+| cl | 0-47 | raw HRRR; lead 0 replaced by the METAR blend | — | — | cloud_obs_blend.py, not in writeback |
+| cm | 0-47 | HRRR cascade + Lc shift (see finding 1); lead 0 METAR blend | — | — | cloud_saturation_correction.py, not in writeback |
+| ch | 0-47 | raw HRRR | selector / cascade | serve_ch | urma_blend_shadow.py:232 |
+| sr | 0-47 | field tblend (HRRR sr_l5 + NBM, weights by valid-hour block) | selector → cascade | — | forecast_snapshot.py:1231 |
+| pressure | 0-47 | HRRR cascade (L3 ≤ ~17 h, raw after) | — | — | not in writeback |
+
+Order matters inside `forecast_snapshot.py:1383-1410`: pp_seam reads what pp_cal and pp_long left; wg reads the final ws; h reads
+`dp_urmab_independent`, set by apply_dp. The served arrays are then overwritten from the snapshot entries for the sources listed in
+`_WRITEBACK_SOURCES` (forecast_snapshot.py:1494).
+
+## Outside the hourly arrays
+
+- **Right Now (`current.*`):** the final hourly[0], synced twice (`current_from_hourly.py`); wind is the station reading
+  (`select_observed_wind`), calibrated per station under serve_wind_cal (`wind_cal.py`).
+- **10-day card:** today and tomorrow from the final hourly; highs days 2-5 and lows days 2-4 = mean of five debiased models;
+  days 7-9 raw NBM (`multiday.py`, serve_multiday); gusts from NBM under serve_card_nbm_gust.
+- **Briefing:** written last, from the final payload (`briefing_ai.py`).
+
+## What the HRRR cascade still decides
+
+Only t 0-1 h (through the field blend, at 0.95 weight), h 0-1 h and half of h 2-47 h, sr, cm and pressure. On the live tick
+its L3/L4 tables moved t by 0.00 °F and h by 0.09 RH on average; nearly all of the cascade's effect on those fields is L2
+(station bias). For dp, ws, wg, wd, pp, pa, ch and cc, nothing from L3 and up reaches the user.
+
+Code that runs every tick but is overwritten whenever its replacement has inputs: `apply_ws` (6-23 h raw NBM, replaced by
+ws_urmab), `apply_t_l2amp` (2-5 h, replaced by t_urmab), the dp Magnus blocks at forecast_snapshot.py:1373 and :1389 (replaced
+by dp_urmab), the field tblend for ws and wg, the selector and NBM cascade for every field except cc, and the persistence /
+bias gates on dp, wg, wd and ch.
+
+## Findings from building the map
+
+1. **Served mid cloud is pinned near 20%.** The Lc table (`lc_correction_table.json`, refit 12-15) shifts cm by -80 points when
+   the forecast says 95-100% and by -73 at 80-95%. On the live tick HRRR said 100% mid cloud at most hours and the app's
+   `cloud_cover_mid` showed 20. A truth that cannot see mid cloud produces exactly this bias; the airport ceilometer is blind above
+   12,000 ft, which is why ch moved to GOES truth (v0.7.154). cm needs the same check before anything else is done on it.
+2. **The fallback for each recipe is untested.** When the URMA table goes stale (> 4 d) or ECMWF is missing, t, dp and ws
+   quietly drop to the older recipes in the fallback column. Only the snapshot and pair log record which recipe served an hour;
+   nothing alerts.
+3. **Two of the 25 switches no longer change anything while their replacements have inputs:** serve_ws (6-23 h) and
+   serve_t_l2amp.
