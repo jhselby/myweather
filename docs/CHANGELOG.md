@@ -1,4 +1,16 @@
 <details open>
+<summary><strong>v0.7.210 • December 15, 2026 (forecast log parsed once per tick; kill switches without a deploy; digest fallback lines)</strong></summary>
+
+- No forecast value changes.
+- forecast_log.json (~350 MB, 14 days of snapshots) was downloaded and parsed up to four times per collector tick (cross-run spread, confidence layer, snapshot writer, pair-log joiner). New weather_collector/forecast_log_store.py parses it once and hands the snapshot writer's new copy to the joiner. A read error now raises instead of reading as an empty log, which would have uploaded a one-snapshot log over the 14-day history.
+- GCS uploads gzip at level 6 instead of 9: half the compress time for ~3% more bytes (forecast_log 11.0 s to 5.7 s locally).
+- Serve switches now live in gs://myweather-data/runtime_tables/urma_blend_serve.json (the collector re-reads it every 10 min). The repo file stays the source of truth: edit it, `make push-serve-switches`, commit. A kill switch no longer needs a collector deploy.
+- Digest: a line when served recipes fell back today or yesterday (collector tally serve_fallbacks_log.json), and a ★ line when the live switches differ from the repo.
+- Tests: tests/test_forecast_log_store.py, more in tests/test_serve_recipes.py.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.209 • December 15, 2026 (served recipes in one ordered list, with a fallback count)</strong></summary>
 
 - No forecast value changes. The 16 served overrides (URMA blends, weather.gov / NBM means, rain-chance calibration, ...) moved from a hand-written call sequence inside the forecast snapshot writer into weather_collector/processors/serve.py: one ordered list, each step in its own try (one failing step no longer skips the rest).

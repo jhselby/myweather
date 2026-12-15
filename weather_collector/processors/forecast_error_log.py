@@ -470,7 +470,8 @@ def update_forecast_error_log():
     big the main file has grown.
     """
     state = load_json(STATE_PATH, default={"last_processed": "", "last_processed_hour": ""})
-    forecast_log = load_json(FORECAST_LOG_PATH, default={"snapshots": []})
+    from .. import forecast_log_store
+    forecast_log = forecast_log_store.get()   # shared parse (v0.7.210); includes this tick's snapshot
     obs_log = load_json(OBS_LOG_PATH, default={"entries": []})
 
     last_processed = state.get("last_processed", "")

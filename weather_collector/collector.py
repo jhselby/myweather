@@ -542,6 +542,10 @@ def main():
     _rss_start = _rss_mib()
     print(f"MEMPROBE start_rss_mib={_rss_start:.1f}", flush=True)  # 2026-08-15 v0.6.414: was logging.info, silently dropped in Cloud Run (no basicConfig; root logger at WARNING).
 
+    # forecast_log.json is parsed once per tick (v0.7.210); drop any copy a warm process kept.
+    from . import forecast_log_store
+    forecast_log_store.reset()
+
     # Load previous weather data for stale fallback cache
     prev_weather_data = load_prev_weather_data()
 
@@ -921,6 +925,8 @@ def main():
         logging.info(f"  ⏱  Forecast error log: {time.time() - t0:.1f}s")
     except Exception as e:
         logging.warning(f"  ⚠  Forecast error log update failed: {redact_secrets(e)}")
+    forecast_log_store.reset()   # last reader done; free the ~1.5 GB parse before the rest of the tick
+    _release_freed_heap()
 
     # Apply stale fallbacks for any source that failed this run
     stale_sources = apply_stale_fallbacks(weather_data, prev_weather_data, fetched.failed_fetches)

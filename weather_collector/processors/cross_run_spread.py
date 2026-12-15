@@ -147,7 +147,8 @@ def stamp(weather_data):
     live = _live_l1_by_vt(hourly)
 
     try:
-        log = load_json(FORECAST_LOG, default={"snapshots": []}) or {}
+        from .. import forecast_log_store
+        log = forecast_log_store.get()   # shared parse (v0.7.210); read-only
     except Exception as e:
         logging.warning(f"  ⚠ cross_run_spread: forecast_log load failed: {redact_secrets(e)}")
         return

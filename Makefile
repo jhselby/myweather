@@ -14,6 +14,11 @@ deploy-collector:
 	  --update-env-vars=GOOGLE_CLOUD_PROJECT=weather-data-493811,GEMINI_MODEL=gemini-2.5-flash-lite \
 	  --set-secrets=WU_API_KEY=wu-api-key:latest,PIRATE_WEATHER_API_KEY=PIRATE_WEATHER_API_KEY:latest,GEMINI_API_KEY=gemini-api-key:latest,EBIRD_API_KEY=ebird-api-key:latest,GROQ_API_KEY=groq-api-key:latest,TEMPEST_EMAIL=tempest-email:latest,TEMPEST_PASSWORD=tempest-password:latest,TEMPEST_API_KEY=tempest-api-key:latest,TEMPEST_FIREBASE_KEY=tempest-firebase-key:latest
 
+# Serve switches (kill switches + pp_cal) live in gs://myweather-data/runtime_tables/urma_blend_serve.json; the collector
+# re-reads it every 10 min, so a flip needs no deploy. Edit weather_collector/data/urma_blend_serve.json, run this, commit.
+push-serve-switches:
+	PYTHONPATH=. .venv/bin/python scripts/push_serve_switches.py
+
 run-collector:
 	gcloud scheduler jobs run myweather-collector-schedule --location=us-east1
 

@@ -881,6 +881,53 @@ def tempest_health_summary():
     return None
 
 
+def serve_fallback_summary(doc=None, today=None):
+    """Alert line (or None) when served recipes fell back (v0.7.209 serve_fallbacks_log.json), today + yesterday ET.
+    Also flags a tally that stopped updating, since then fallbacks would go unseen."""
+    from datetime import date, timedelta
+    if doc is None:
+        import gzip
+        try:
+            from analysis._cache import cached_path
+            raw = open(cached_path("https://data.wymancove.com/serve_fallbacks_log.json", max_age_hours=0.5), "rb").read()
+            doc = json.loads(gzip.decompress(raw) if raw[:2] == b"\x1f\x8b" else raw)
+        except Exception as e:
+            return f"  ⚠ Serve fallbacks: could not read serve_fallbacks_log.json ({type(e).__name__})"
+    today = today or date.today()
+    days = doc.get("days") or {}
+    want = [(today - timedelta(days=k)).isoformat() for k in (1, 0)]
+    if not any(d in days for d in want):
+        return f"  ⚠ Serve fallbacks: tally not updated since {max(days) if days else 'ever'} (collector not logging)"
+    parts = []
+    for d in want:
+        r = days.get(d)
+        if r and r.get("fallback_ticks"):
+            fields = ", ".join(f"{f} {n} h" for f, n in sorted(r["by_field"].items(), key=lambda x: -x[1]))
+            parts.append(f"{d[5:]}: {r['fallback_ticks']}/{r['ticks']} ticks ({fields})")
+    if parts:
+        return "  ⚠ Served recipes fell back (stale table or missing input; see docs/SERVED_PATH.md): " + "; ".join(parts)
+    return None
+
+
+def serve_switch_drift_summary(live=None, repo=None):
+    """Alert line (or None) when the live serve switches (runtime_tables/urma_blend_serve.json, read by the collector)
+    differ from the repo copy (the source of truth; `make push-serve-switches` publishes it)."""
+    from pathlib import Path
+    if repo is None:
+        repo = json.loads((Path(__file__).resolve().parents[2] / "weather_collector/data/urma_blend_serve.json").read_text())
+    if live is None:
+        try:
+            from analysis._cache import cached_path
+            live = json.loads(open(cached_path("https://data.wymancove.com/runtime_tables/urma_blend_serve.json",
+                                               max_age_hours=0.5)).read())
+        except Exception as e:
+            return f"  ⚠ Serve switches: could not read the live copy ({type(e).__name__}); collector may be on the bundled file"
+    diff = sorted(k for k in set(live) | set(repo) if live.get(k) != repo.get(k))
+    if diff:
+        return f"  ★ Serve switches: live copy differs from repo on {', '.join(diff)} (run make push-serve-switches, or commit the live state)"
+    return None
+
+
 def marine_layer_anomaly_summary():
     """Return (line, suppression_entry_or_None). `line` is the alert text or None
     if no alert. If a suppression matches, the alert routes to the Suppressed
@@ -2075,6 +2122,11 @@ def main():
     if tp_line:
         out.append(tp_line)
         out.append("")
+
+    for sf_line in (serve_fallback_summary(), serve_switch_drift_summary()):
+        if sf_line:
+            out.append(sf_line)
+            out.append("")
 
     ml_line, ml_suppression = marine_layer_anomaly_summary()
     ml_suppressed_line = None

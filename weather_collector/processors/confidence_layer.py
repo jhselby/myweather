@@ -549,7 +549,8 @@ def _load_prior_snapshot(hours_ago):
     per collector tick (~10 min); we round to the nearest available entry.
     """
     try:
-        doc = load_json("forecast_log.json", default={"snapshots": []}) or {}
+        from .. import forecast_log_store
+        doc = forecast_log_store.get()   # shared parse (v0.7.210); read-only
     except Exception as e:
         logging.debug(f"  ⚠ confidence_layer C1h: forecast_log load failed: {e}")
         return None

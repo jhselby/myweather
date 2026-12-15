@@ -131,3 +131,37 @@ def test_gust_floored_at_final_wind_speed(docs):
     e["wg_raw_nbm"] = 5.0                                        # below every wind speed the recipes could serve
     serve.apply(e, 30)
     assert e["ws_applied"] == "urmab" and e["wg"] == e["ws"] == _urmab("ws", 0.0)
+
+
+def test_fallback_tally_per_day_and_pruned():
+    doc = {}
+    serve.update_log(doc, "2026-12-15", {})
+    serve.update_log(doc, "2026-12-15", {"t": 46, "ws": 48})
+    serve.update_log(doc, "2026-12-15", {"t": 2})
+    assert doc["days"]["2026-12-15"] == {"ticks": 3, "fallback_ticks": 2, "by_field": {"t": 48, "ws": 48}}
+    for k in range(1, 20):
+        serve.update_log(doc, f"2027-01-{k:02d}", {})
+    assert len(doc["days"]) == serve.LOG_KEEP_DAYS and "2026-12-15" not in doc["days"]
+
+
+def test_digest_fallback_line():
+    from datetime import date
+    from analysis.runlog.build_executive_summary import serve_fallback_summary as s
+    today = date(2026, 12, 16)
+    clean = {"days": {"2026-12-15": {"ticks": 144, "fallback_ticks": 0, "by_field": {}}}}
+    assert s(clean, today) is None
+    bad = {"days": {"2026-12-16": {"ticks": 50, "fallback_ticks": 3, "by_field": {"t": 138, "ws": 144}}}}
+    line = s(bad, today)
+    assert "12-16: 3/50 ticks (ws 144 h, t 138 h)" in line
+    assert "not updated since 2026-12-10" in s({"days": {"2026-12-10": {"ticks": 1, "fallback_ticks": 0}}}, today)
+
+
+def test_digest_switch_drift_line():
+    from analysis.runlog.build_executive_summary import serve_switch_drift_summary as s
+    assert s(dict(BUNDLED), BUNDLED) is None
+    live = dict(BUNDLED, serve_wg=False)
+    assert "serve_wg" in s(live, BUNDLED)
+
+
+def test_push_script_refuses_invalid_doc():
+    assert u._valid_serve({"serve": True, "serve_wg": "yes"}) == "serve_wg must be a bool"

@@ -109,6 +109,30 @@ def expected_tags(field, lead_h, doc):
     return None
 
 
+LOG_PATH = "serve_fallbacks_log.json"
+LOG_KEEP_DAYS = 14
+
+
+def update_log(doc, day, fb):
+    """Fold one tick's fallbacks into the per-day tally {day: {ticks, fallback_ticks, by_field: {field: hours}}}."""
+    days = doc.setdefault("days", {})
+    d = days.setdefault(day, {"ticks": 0, "fallback_ticks": 0, "by_field": {}})
+    d["ticks"] += 1
+    if fb:
+        d["fallback_ticks"] += 1
+        for f, n in fb.items():
+            d["by_field"][f] = d["by_field"].get(f, 0) + n
+    for k in sorted(days)[:-LOG_KEEP_DAYS]:
+        del days[k]
+    return doc
+
+
+def log_fallbacks(fb, day):
+    """Read-modify-write the small GCS tally (digest: analysis/runlog/build_executive_summary.serve_fallback_summary)."""
+    from ..gcs_io import load_json, upload_json
+    upload_json(update_log(load_json(LOG_PATH, default={}) or {}, day, fb), LOG_PATH, LOG_PATH)
+
+
 def fallbacks(hours, doc=None):
     """{field: hours not on the expected recipe} over one snapshot's hours (index = lead). Empty dict = all on recipe."""
     doc = _switches() if doc is None else doc

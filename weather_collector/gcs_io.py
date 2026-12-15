@@ -36,7 +36,7 @@ def upload_json(data, gcs_path, label):
         # the bytes with Content-Encoding: gzip, browsers + iOS Safari + the
         # google-cloud-storage Python client all transparently decompress.
         payload_json = json.dumps(data, separators=(",", ":"))
-        payload_gz = gzip.compress(payload_json.encode("utf-8"))
+        payload_gz = gzip.compress(payload_json.encode("utf-8"), compresslevel=6)   # v0.7.210: level 9 took 2x the time for 3% smaller
         blob.content_encoding = "gzip"
         blob.cache_control = "no-cache, max-age=0"
         blob.upload_from_string(payload_gz, content_type="application/json")

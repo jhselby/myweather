@@ -1411,6 +1411,7 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
             derived["serve_fallbacks"] = _fb
         if _fb:
             logging.warning(f"  ⚠  serve fallbacks this tick: {_fb}")
+        _serve.log_fallbacks(_fb, run_stamp[:10])
     except Exception as _e:  # noqa: BLE001
         logging.warning(f"  ⚠  serve fallback count failed ({_e})")
 
@@ -1507,7 +1508,8 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
     else:
         hourly.pop("dp_independent", None)
 
-    log = load_json(GCS_PATH, default={"snapshots": []})
+    from .. import forecast_log_store
+    log = forecast_log_store.get()   # v0.7.210: shared parse; raises on read error so a failed read never overwrites history
     snapshots = [s for s in log.get("snapshots", []) if s.get("run", "") >= cutoff]
     snap_entry = {"run": run_stamp, "hours": hours}
     # Snapshot-level state fields (apply to all hours in this snapshot) — used
@@ -1523,4 +1525,4 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
         if n_src is not None:
             snap_entry["cloud_n_sources"] = int(n_src)
     snapshots.append(snap_entry)
-    upload_json({"snapshots": snapshots}, GCS_PATH, "forecast_log.json")
+    forecast_log_store.put({"snapshots": snapshots})
