@@ -1,5 +1,5 @@
 {
- "version": "v0.7.187",
+ "version": "v0.7.215",
  "components": [
   {
    "name": "HRRR cascade",
@@ -63,9 +63,158 @@
   "l1_learned_selector_curated.json",
   "terminal_blend_field_curated.json",
   "urma_blend_shadow_curated.json",
-  "mesonet_cove_adjust_curated.json"
+  "mesonet_cove_adjust_curated.json",
+  "mesonet_wind_cal_curated.json",
+  "multiday_bias_curated.json"
  ],
  "changes": [
+  {
+   "version": "v0.7.215",
+   "date": "December 16, 2026",
+   "iso": "2026-12-16",
+   "title": "t 2-5h back to the old value",
+   "change": "t at 2-5h is again the L2-station-anchored value, not the URMA bias-then-blend (v0.7.208 reverted)."
+  },
+  {
+   "version": "v0.7.207",
+   "date": "December 13, 2026",
+   "iso": "2026-12-13",
+   "title": "10-day card wind labels use NBM gusts",
+   "change": "multiday.fetch_models also pulls NBM wind_gusts_10m; multiday.finalize swaps them into the 7-day hourly before the card is rebuilt."
+  },
+  {
+   "version": "v0.7.206",
+   "date": "December 13, 2026",
+   "iso": "2026-12-13",
+   "title": "rain chance: smooth hand-off at 20-27 hours",
+   "change": "urma_blend_shadow.apply_pp_seam (pair-log layer \"ppseam\"), SERVE_CHANGES pp row."
+  },
+  {
+   "version": "v0.7.205",
+   "date": "December 13, 2026",
+   "iso": "2026-12-13",
+   "title": "card and briefing use the final forecast; real overnight lows",
+   "change": "processors/multiday.finalize + overnight_lows (collector.main, after the snapshot write-back, before the briefing), briefing_ai _wind_outlook_line and validator rule 0."
+  },
+  {
+   "version": "v0.7.204",
+   "date": "December 13, 2026",
+   "iso": "2026-12-13",
+   "title": "tomorrow night's low; icons and today's rain chance logged",
+   "change": "processors/multiday.py (tomorrow-night serve, _icon, rightnow log block), forecast_text night override for day 1."
+  },
+  {
+   "version": "v0.7.203",
+   "date": "December 13, 2026",
+   "iso": "2026-12-13",
+   "title": "10-day card: days 2-5 highs and lows from five models",
+   "change": "processors/multiday.py (stamp, log_card), forecast_text multiday_serve override, analysis/multiday_bias_fit.py (refitter table), analysis/multiday_backtest.py, tests/test_multiday.py."
+  },
+  {
+   "version": "v0.7.202",
+   "date": "December 13, 2026",
+   "iso": "2026-12-13",
+   "title": "wind direction: first two hours",
+   "change": "urma_blend_shadow.apply_wd (SERVE_WD_SHORT_MIN_LEAD, serving_wd key), SERVE_CHANGES wd 0-5 row. Also: analysis/bias_before_blend_wf parked (.skip): it scored on the old shrunk truth against an old rule and wrote misleading near-misses to the test log every day."
+  },
+  {
+   "version": "v0.7.201",
+   "date": "December 13, 2026",
+   "iso": "2026-12-13",
+   "title": "humidity 2-5h; a second ship tier",
+   "change": "urma_blend_shadow.apply_h (SERVE_H_SHORT_MIN_LEAD, serving_h key), ship_rule.tier2 + lo80, SERVE_CHANGES h 0-5 row."
+  },
+  {
+   "version": "v0.7.200",
+   "date": "December 13, 2026",
+   "iso": "2026-12-13",
+   "title": "rain chance 24-47h: NBM joins the average",
+   "change": "urma_blend_shadow.apply_pp_long (+ serving_pp_long_nbm), SERVE_CHANGES pp 24-47h row, analysis/pp_blend_wf.py."
+  },
+  {
+   "version": "v0.7.199",
+   "date": "December 13, 2026",
+   "iso": "2026-12-13",
+   "title": "rain amounts: NBM and weather.gov; Losing list heads the digest",
+   "change": "urma_blend_shadow.apply_pa, pair-log layer \"pamix\", hourly precipitation write-back, ship_rule SERVE_CHANGES pa row, analysis/losing_list.py, analysis/pa_source_test.py, analysis/wd_source_test.py, build_executive_summary Losing block (open-work block trimmed to the last 5 entries)."
+  },
+  {
+   "version": "v0.7.198",
+   "date": "December 13, 2026",
+   "iso": "2026-12-13",
+   "title": "gusts: raw NBM at every lead",
+   "change": "urma_blend_shadow.apply_wg, pair-log layer \"wgnbm\", ship_rule SERVE_CHANGES wg row, analysis/wg_tblend_bypass.py, analysis/h_nws_mix.py --vs-mean."
+  },
+  {
+   "version": "v0.7.197",
+   "date": "December 12, 2026",
+   "iso": "2026-12-12",
+   "title": "humidity: average with weather.gov at 6-47h",
+   "change": "urma_blend_shadow.apply_h, pair-log layer \"hmix\", ship_rule SERVE_CHANGES h row, analysis/h_nws_mix.py."
+  },
+  {
+   "version": "v0.7.196",
+   "date": "December 11, 2026",
+   "iso": "2026-12-11",
+   "title": "Mesonet page shows the calibrated wind",
+   "change": "mesonet.html reads current.wind_*_cal and wind_*_legacy from weather_data.json."
+  },
+  {
+   "version": "v0.7.195",
+   "date": "December 11, 2026",
+   "iso": "2026-12-11",
+   "title": "Mesonet wind: per-station scale and turn, live",
+   "change": "wind_cal.py, analysis/mesonet_wind_cal_fit.py, wind_blend._apply_wind_cal, refitter table, station_readings_log \"wind\" block. Tests in test_wind_cal.py."
+  },
+  {
+   "version": "v0.7.194",
+   "date": "December 11, 2026",
+   "iso": "2026-12-11",
+   "title": "Mesonet page: wind and direction check",
+   "change": "mesonet_validation.py gains wind_gain and wind_direction (leave-one-day-out); mesonet.html reads them from mesonet_validation.json. Tests in test_mesonet_wind_gain.py."
+  },
+  {
+   "version": "v0.7.193",
+   "date": "December 11, 2026",
+   "iso": "2026-12-11",
+   "title": "scoreboard: wind direction on URMA; \"since last serve change\" line",
+   "change": "the URMA wind-direction store urma_truth_wdir.json is seeded (25 days) and the refitter appends it daily; truth_compare reads it (publisher deployed 13:33Z, verified 13:38Z). ship_rule gains issued_after_change and last_change_day. Tests: test_wd_truth.py."
+  },
+  {
+   "version": "v0.7.192",
+   "date": "December 11, 2026",
+   "iso": "2026-12-11",
+   "title": "wind direction now the weather.gov / NBM average; Mesonet wind check",
+   "change": "urma_blend_shadow.apply_wd, ship_rule.SERVE_CHANGES row, tests in test_urma_serve.py and test_mesonet_wind_gain.py. The URMA wind-direction store (WDIR) is backfilled in analysis/output/urma_truth/urma_cell.jsonl."
+  },
+  {
+   "version": "v0.7.191",
+   "date": "December 10, 2026",
+   "iso": "2026-12-10",
+   "title": "/mesonet page uses the same Cove-side check",
+   "change": "mesonet.html fetches mesonet_cove_qualify.json (copied to the site root by build.py since v0.7.190) and renders coveTag() and cove() from it. The root mesonet_validation.json and mesonet.json are refreshed by build.py."
+  },
+  {
+   "version": "v0.7.190",
+   "date": "December 10, 2026",
+   "iso": "2026-12-10",
+   "title": "landing page: Cove-side check for temperature, humidity, dew point",
+   "change": "analysis/mesonet_cove_qualify.py gains GATE_YARD = False, NIGHT_BIAS_STATION_MAX_H = 3.0 and an h field (recompute_h); build.py copies analysis/mesonet_cove_qualify.json to the site root; index.html reads it in place of mesonet_validation.json. Tests: tests/test_mesonet_cove_qualify.py (11)."
+  },
+  {
+   "version": "v0.7.189",
+   "date": "December 8, 2026",
+   "iso": "2026-12-08",
+   "title": "Canadian model temperature recorded for testing",
+   "change": "SHADOW. open_meteo.fetch_gem_t() (one api.open-meteo.com call per run, models=gem_seamless, None on failure) feeds forecast_snapshot, which stamps t_gem; the pair log carries it as forecast_gem / error_gem for t. Not part of the applied_layer walk. Remove the fetch call in collector.py to stop it."
+  },
+  {
+   "version": "v0.7.188",
+   "date": "December 8, 2026",
+   "iso": "2026-12-08",
+   "title": "ensemble rain chance recorded for testing",
+   "change": "SHADOW. open_meteo.fetch_ensemble_pp() (one call to ensemble-api.open-meteo.com per run, no retry, None on any failure) feeds forecast_snapshot, which stamps pp_ens / pp_ens_e / pp_ens_g on each hourly entry; the pair log carries them as forecast_ens / forecast_ens_e / forecast_ens_g / error_*. Not part of the applied_layer walk. No switch needed: remove the fetch call in collector.py to stop it."
+  },
   {
    "version": "v0.7.187",
    "date": "December 8, 2026",
@@ -314,76 +463,76 @@
  ],
  "releases": [
   {
-   "version": "v0.7.187",
-   "date": "December 8, 2026",
-   "iso": "2026-12-08",
-   "title": "rain chance 0-23 hours ahead: recalibrated on radar"
+   "version": "v0.7.215",
+   "date": "December 16, 2026",
+   "iso": "2026-12-16",
+   "title": "t 2-5h back to the old value"
   },
   {
-   "version": "v0.7.186",
-   "date": "December 6, 2026",
-   "iso": "2026-12-06",
-   "title": "temperature 2-5 hours ahead: stronger station correction"
+   "version": "v0.7.214",
+   "date": "December 15, 2026",
+   "iso": "2026-12-15",
+   "title": "publisher: three dead jobs removed"
   },
   {
-   "version": "v0.7.185",
-   "date": "December 5, 2026",
-   "iso": "2026-12-05",
-   "title": "model page brought up to date"
+   "version": "v0.7.213",
+   "date": "December 15, 2026",
+   "iso": "2026-12-15",
+   "title": "confidence layer no longer runs each tick"
   },
   {
-   "version": "v0.7.184",
-   "date": "December 4, 2026",
-   "iso": "2026-12-04",
-   "title": "high cloud for 24-47 hours from raw HRRR"
+   "version": "v0.7.212",
+   "date": "December 15, 2026",
+   "iso": "2026-12-15",
+   "title": "five disabled correction gates no longer run each tick"
   },
   {
-   "version": "v0.7.183",
-   "date": "December 4, 2026",
-   "iso": "2026-12-04",
-   "title": "rain chance for 24-47 hours averaged with weather.gov"
+   "version": "v0.7.211",
+   "date": "December 15, 2026",
+   "iso": "2026-12-15",
+   "title": "fallback count skips lead 47"
   },
   {
-   "version": "v0.7.182",
-   "date": "December 4, 2026",
-   "iso": "2026-12-04",
-   "title": "dew point for 0-5 hours from the URMA blend"
+   "version": "v0.7.210",
+   "date": "December 15, 2026",
+   "iso": "2026-12-15",
+   "title": "forecast log parsed once per tick; kill switches without a deploy; digest fallback lines"
   },
   {
-   "version": "v0.7.181",
-   "date": "December 3, 2026",
-   "iso": "2026-12-03",
-   "title": "wind speed for 24-47 hours from the URMA blend"
+   "version": "v0.7.209",
+   "date": "December 15, 2026",
+   "iso": "2026-12-15",
+   "title": "served recipes in one ordered list, with a fallback count"
   },
   {
-   "version": "v0.7.180",
-   "date": "December 3, 2026",
-   "iso": "2026-12-03",
-   "title": "wind speed for 12-23 hours from the URMA blend"
+   "version": "v0.7.208",
+   "date": "December 14, 2026",
+   "iso": "2026-12-14",
+   "title": "temperature 2-5 hours ahead uses the bias-corrected three-model blend"
   },
   {
-   "version": "v0.7.179",
-   "date": "December 3, 2026",
-   "iso": "2026-12-03",
-   "title": "wind speed for 6-11 hours from the URMA blend"
+   "version": "v0.7.207",
+   "date": "December 13, 2026",
+   "iso": "2026-12-13",
+   "title": "10-day card wind labels use NBM gusts"
   },
   {
-   "version": "v0.7.178",
-   "date": "December 2, 2026",
-   "iso": "2026-12-02",
-   "title": "dew point for 24-47 hours from the URMA blend"
+   "version": "v0.7.206",
+   "date": "December 13, 2026",
+   "iso": "2026-12-13",
+   "title": "rain chance: smooth hand-off at 20-27 hours"
   },
   {
-   "version": "v0.7.177",
-   "date": "November 30, 2026",
-   "iso": "2026-11-30",
-   "title": "wind speed for the next 0-5 hours from the URMA blend"
+   "version": "v0.7.205",
+   "date": "December 13, 2026",
+   "iso": "2026-12-13",
+   "title": "card and briefing use the final forecast; real overnight lows"
   },
   {
-   "version": "v0.7.176",
-   "date": "November 29, 2026",
-   "iso": "2026-11-29",
-   "title": "switch ready for dew point 24-47h; walk-forward tools all hold back 2 days"
+   "version": "v0.7.204",
+   "date": "December 13, 2026",
+   "iso": "2026-12-13",
+   "title": "tomorrow night's low; icons and today's rain chance logged"
   }
  ],
  "layers": {
@@ -419,152 +568,152 @@
    "cells": {
     "cc": {
      "0-5": {
-      "shift": 9.773,
+      "shift": 10.058,
       "verdict": "SKIP",
-      "improve_pct": -9.12,
-      "n": 10509
+      "improve_pct": -14.36,
+      "n": 11206
      },
      "5-20": {
-      "shift": 12.26,
+      "shift": 8.765,
       "verdict": "SKIP",
-      "improve_pct": -18.51,
-      "n": 3617
+      "improve_pct": -21.35,
+      "n": 3312
      },
      "20-50": {
-      "shift": 0.413,
+      "shift": -2.671,
       "verdict": "SKIP",
-      "improve_pct": -0.31,
-      "n": 2116
+      "improve_pct": 2.37,
+      "n": 1785
      },
      "50-80": {
-      "shift": -26.201,
+      "shift": -31.333,
       "verdict": "SHIP",
-      "improve_pct": 27.23,
-      "n": 1868
+      "improve_pct": 37.82,
+      "n": 1519
      },
      "80-95": {
-      "shift": -46.271,
+      "shift": -51.995,
       "verdict": "SHIP",
-      "improve_pct": 42.76,
-      "n": 1536
+      "improve_pct": 51.56,
+      "n": 1311
      },
      "95-100": {
-      "shift": -33.792,
+      "shift": -38.669,
       "verdict": "SHIP",
-      "improve_pct": 8.19,
-      "n": 15009
+      "improve_pct": 16.1,
+      "n": 15522
      }
     },
     "cl": {
      "0-5": {
-      "shift": 4.23,
+      "shift": 4.192,
       "verdict": "SKIP",
-      "improve_pct": -36.62,
-      "n": 18709
+      "improve_pct": -45.08,
+      "n": 20778
      },
      "5-20": {
-      "shift": 11.253,
+      "shift": 13.689,
       "verdict": "SKIP",
-      "improve_pct": -20.96,
-      "n": 4050
+      "improve_pct": -19.42,
+      "n": 3625
      },
      "20-50": {
-      "shift": 2.672,
+      "shift": 7.706,
       "verdict": "SKIP",
-      "improve_pct": -1.69,
-      "n": 2230
+      "improve_pct": -2.28,
+      "n": 1811
      },
      "50-80": {
-      "shift": -22.419,
+      "shift": -17.969,
       "verdict": "SHIP",
-      "improve_pct": 10.31,
-      "n": 1557
+      "improve_pct": 4.58,
+      "n": 1184
      },
      "80-95": {
-      "shift": -41.889,
+      "shift": -38.895,
       "verdict": "SHIP",
-      "improve_pct": 26.6,
-      "n": 903
+      "improve_pct": 17.83,
+      "n": 731
      },
      "95-100": {
-      "shift": -27.166,
+      "shift": -25.737,
       "verdict": "SKIP",
-      "improve_pct": -13.62,
-      "n": 6918
+      "improve_pct": -21.19,
+      "n": 6238
      }
     },
     "cm": {
      "0-5": {
-      "shift": 5.057,
+      "shift": 3.119,
       "verdict": "SKIP",
-      "improve_pct": -60.7,
-      "n": 19697
+      "improve_pct": -69.48,
+      "n": 19885
      },
      "5-20": {
-      "shift": 2.192,
+      "shift": -0.454,
       "verdict": "SKIP",
-      "improve_pct": -6.89,
-      "n": 2056
+      "improve_pct": 1.67,
+      "n": 1790
      },
      "20-50": {
-      "shift": -16.803,
+      "shift": -21.417,
       "verdict": "SHIP",
-      "improve_pct": 26.62,
-      "n": 1282
+      "improve_pct": 42.91,
+      "n": 1258
      },
      "50-80": {
-      "shift": -43.281,
+      "shift": -46.603,
       "verdict": "SHIP",
-      "improve_pct": 47.62,
-      "n": 1395
+      "improve_pct": 56.27,
+      "n": 1311
      },
      "80-95": {
-      "shift": -67.218,
+      "shift": -70.328,
       "verdict": "SHIP",
-      "improve_pct": 65.37,
-      "n": 979
+      "improve_pct": 69.65,
+      "n": 908
      },
      "95-100": {
-      "shift": -74.193,
+      "shift": -77.947,
       "verdict": "SHIP",
-      "improve_pct": 62.68,
-      "n": 8958
+      "improve_pct": 67.95,
+      "n": 9215
      }
     },
     "ch": {
      "0-5": {
-      "shift": 4.043,
+      "shift": 4.572,
       "verdict": "SKIP",
-      "improve_pct": -46.73,
-      "n": 20008
+      "improve_pct": -37.11,
+      "n": 18389
      },
      "5-20": {
-      "shift": 1.77,
+      "shift": 1.419,
       "verdict": "SKIP",
-      "improve_pct": -5.37,
-      "n": 2732
+      "improve_pct": -4.07,
+      "n": 2588
      },
      "20-50": {
-      "shift": -25.888,
+      "shift": -26.437,
       "verdict": "SHIP",
-      "improve_pct": 46.42,
-      "n": 2319
+      "improve_pct": 47.5,
+      "n": 2520
      },
      "50-80": {
-      "shift": -46.431,
+      "shift": -46.83,
       "verdict": "SHIP",
-      "improve_pct": 61.1,
-      "n": 8819
+      "improve_pct": 63.27,
+      "n": 10414
      },
      "80-95": {
-      "shift": -52.781,
+      "shift": -51.393,
       "verdict": "SHIP",
-      "improve_pct": 63.6,
-      "n": 489
+      "improve_pct": 65.49,
+      "n": 456
      }
     }
    },
-   "fit_generated_at": "2026-12-08T12:15:24.209929+00:00"
+   "fit_generated_at": "2026-12-16T12:07:37.904203+00:00"
   }
  }
 }
