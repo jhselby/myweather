@@ -1,8 +1,11 @@
 """v0.7.195 calibrated Mesonet wind: per-station gain and turn, live behind serve_wind_cal, legacy kept, airport floor wins."""
+from datetime import datetime, timezone
+
 from weather_collector import runtime_tables
 from weather_collector.processors import wind_blend, wind_cal
 
-DOC = {"fitted_at": "2026-12-11T09:00", "n_rows_kept": 9000, "stations": {
+DOC = {"fitted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M"),   # always fresh: the table goes stale after 4 days
+        "n_rows_kept": 9000, "stations": {
     str(i): {"speed_gain": 0.5, "gust_gain": 0.5, "dir_offset": off, "dir_ok": True}
     for i, off in enumerate((0, 90, -60, 150, 30, -30))}}
 
