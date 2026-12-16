@@ -45,6 +45,7 @@ FIT_GAP_DAYS = 2
 # "served" must only score days after the serve last changed, or it grades a candidate against a config that
 # is gone (11-28 ws, 11-29 t/dp). Add a row with every release that changes what a field serves.
 SERVE_CHANGES = (
+    ("t", ("0-5",), "2026-12-16T07:47", "v0.7.215 t 2-5h back to L2-anchored (serve_t_short off)"),
     ("t", ("0-5",), "2026-12-14T07:36", "v0.7.208 t_urmab at 2-5h"),
     ("t", ("6-11", "12-23", "24-47"), "2026-11-19T08:10", "v0.7.114 t_urmab served"),
     ("dp", ("6-11", "12-23", "24-47"), "2026-11-19T08:10", "v0.7.114 dp = Magnus(t_urmab, h)"),
