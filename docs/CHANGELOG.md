@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.215 • December 16, 2026 (t 2-5h back to the old value)</strong></summary>
+
+- t at 2-5h is served as before v0.7.208 again (kill switch serve_t_short off). On 12-14 and 12-15 HRRR flipped from 2 F cold to warm against URMA while t_urmab kept adding its trailing +1.4 F cold-bias correction: 2-5h MAE 4.3 and 3.1 F vs 2.0 and 1.7 for the old value (the 7-day holdout had been +23%, 7/7 days). 6-47h t_urmab missed the same two days (bias +2 F) and stays served; being studied
+- Architecture: t at 2-5h is again the L2-station-anchored value, not the URMA bias-then-blend (v0.7.208 reverted).
+
+</details>
+
+<details open>
 <summary><strong>v0.7.214 • December 15, 2026 (publisher: three dead jobs removed)</strong></summary>
 
 - The hourly publisher ran h_pp_platt_calibration and h_pp_bin_calibration, whose scripts were renamed .skip in July: both failed every hour with "No module named". Removed, with nbm_l2_delta_audit (nothing reads its JSON). No page or forecast change.

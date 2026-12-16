@@ -54,7 +54,8 @@ def _platt(p, band):
 
 
 def test_bundled_switches_all_on():
-    assert all(v is True for k, v in BUNDLED.items() if k.startswith("serve")), "map assumes every switch on"
+    off = {k for k, v in BUNDLED.items() if k.startswith("serve") and v is not True}
+    assert off <= {"serve_t_short"}, "map assumes every switch on except serve_t_short (off since v0.7.215)"
 
 
 @pytest.mark.parametrize("lead", range(48))
@@ -63,9 +64,11 @@ def test_every_hour_matches_the_map(docs, lead):
     fired = serve.apply(e, lead)
     assert not [n for n in fired if n.startswith("!")]
 
-    # t: 0-1h keeps the cascade/field blend; 2-47h t_urmab
+    # t: 0-1h keeps the cascade/field blend; 2-5h L2-anchored (serve_t_short off, v0.7.215); 6-47h t_urmab
     if lead < 2:
         assert e["t"] == 50.5 and e.get("t_applied") is None
+    elif lead < 6 and not BUNDLED.get("serve_t_short"):
+        assert e["t_applied"] == "l2amp"
     else:
         assert (e["t"], e["t_applied"]) == (_urmab("t"), "urmab")
     assert (e["dp"], e["dp_applied"]) == (_urmab("dp"), "urmab")
@@ -106,7 +109,7 @@ def test_stale_urma_table_shows_as_fallback(monkeypatch):
         serve.apply(e, lead)
         hours.append(e)
     fb = serve.fallbacks(hours, BUNDLED)
-    assert fb["t"] == 45 and fb["dp"] == 47 and fb["ws"] == 47   # lead 47 not counted
+    assert fb["t"] == 41 and fb["dp"] == 47 and fb["ws"] == 47   # lead 47 not counted; t 2-5h expects l2amp while serve_t_short is off (45 when on)
     assert hours[3]["t_applied"] == "l2amp"                      # 2-5h falls back to the amplified L2
     assert hours[8]["ws_applied"] == "raw_nbm"                   # 6-23h falls back to raw NBM
     assert "h" in fb                                             # h mean needs the independent dp
