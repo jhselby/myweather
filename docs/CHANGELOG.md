@@ -1,4 +1,11 @@
 <details open>
+<summary><strong>v0.7.216 • December 17, 2026 (snapshots keep the rain/snow call)</strong></summary>
+
+- Each hourly backtest snapshot now stores a `served` block: the 48-hour precip type and weather code the app showed, plus the current type and code. Until now the rain-vs-snow call was not archived, so the 12-16 changeover could not be graded. No forecast or page change; the first graded read needs a few rain or snow days.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.215 • December 16, 2026 (t 2-5h back to the old value)</strong></summary>
 
 - t at 2-5h is served as before v0.7.208 again (kill switch serve_t_short off). On 12-14 and 12-15 HRRR flipped from 2 F cold to warm against URMA while t_urmab kept adding its trailing +1.4 F cold-bias correction: 2-5h MAE 4.3 and 3.1 F vs 2.0 and 1.7 for the old value (the 7-day holdout had been +23%, 7/7 days). 6-47h t_urmab missed the same two days (bias +2 F) and stays served; being studied

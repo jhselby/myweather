@@ -130,6 +130,18 @@ def _state_meta(weather_data):
     }
 
 
+def _served_type(weather_data, hourly):
+    """What the app showed for rain/snow at this tick (added 12-17; older entries lack it), so the
+    precip-type call can be graded against observed type. Additive: SCHEMA_VERSION stays 1."""
+    cur = weather_data.get("current") or {}
+    return {
+        "precip_type":  (hourly.get("surface_precip_type") or [])[:LEAD_HOURS],
+        "weather_code": (hourly.get("weather_code") or [])[:LEAD_HOURS],
+        "current_precip_type": (weather_data.get("derived") or {}).get("surface_precip_type"),
+        "current_weather_code": cur.get("weather_code"),
+    }
+
+
 def write_snapshot(weather_data):
     """Capture one tick of L1 inputs + station obs to today's snapshot file."""
     hourly = weather_data.get("hourly") or {}
@@ -151,6 +163,7 @@ def write_snapshot(weather_data):
             "kbvy":    _slim_kbvy(weather_data.get("kbvy")),
         },
         "state_meta": _state_meta(weather_data),
+        "served": _served_type(weather_data, hourly),
     }
 
     gcs_path = f"{SNAPSHOT_DIR}/{day}.json"
