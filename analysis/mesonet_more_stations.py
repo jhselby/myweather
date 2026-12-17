@@ -121,6 +121,9 @@ def main():
                     est[g][h] = e
     common = sorted(set.intersection(*(set(v) for v in est.values())))
     print(f"identical hours for all groups: {len(common)} ({sum(is_day(h) for h in common)} day, {sum(not is_day(h) for h in common)} night)\n")
+    if not common:
+        print("no hours common to all groups in this window (URMA cache or WU hourly no longer covers it); pass --from/--to inside the available range")
+        return
     print(f"{'group':24} {'bias':>6} {'day':>6} {'night':>6} {'sd':>5} {'rmse':>5}")
     res = {}
     for g in groups:
