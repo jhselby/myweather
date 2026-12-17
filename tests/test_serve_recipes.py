@@ -22,6 +22,10 @@ URMA = {"fitted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M"),
                    for f in ("t", "ws", "wg", "dp")}}
 
 
+# the 12-15 fixture tick predates v0.7.217 (cc mean), so it is checked with that switch off
+PRE_CC = dict(BUNDLED, serve_cc_long=False)
+
+
 @pytest.fixture
 def docs(monkeypatch):
     def get(name, *a, **k):
@@ -37,7 +41,8 @@ def _entry(lead):
     e.update({"t_l2": 50.8, "h": 80, "h_nws": 70, "h_tblend_scope_shadow": "field",
               "ch": 30, "ch_l1": 90, "ch_applied": "l6", "ch_l6": 30, "ch_selector_source": "hrrr",
               "wd": 200, "wd_nws": 350, "wd_raw_nbm": 10,
-              "pp": 20, "pp_nws": 60, "pp_raw_nbm": 40, "pa": 0.10, "pa_raw_nbm": 0.20, "pa_nws": 0.30})
+              "pp": 20, "pp_nws": 60, "pp_raw_nbm": 40, "pa": 0.10, "pa_raw_nbm": 0.20, "pa_nws": 0.30,
+              "cc": 40, "cc_raw_nbm": 40, "cc_nws": 70})
     return e
 
 
@@ -79,6 +84,9 @@ def test_every_hour_matches_the_map(docs, lead):
     assert (e["wd"], e["wd_applied"]) == (0, "wdmix")          # circular mean of 350 and 10
     assert (e["ch"], e["ch_applied"]) == (90, "hrrr_sat")
     assert (e["pa"], e["pa_applied"]) == ((0.2, "pamix") if lead < 6 else (0.25, "pamix"))
+
+    # cc: mean(raw NBM, weather.gov) at 24-47h only
+    assert (e["cc"], e.get("cc_applied")) == ((40, None) if lead < 24 else (55, "ccmix"))
 
     mean3 = (20 + 60 + 40) / 3
     if lead < 20:
@@ -126,7 +134,7 @@ def test_one_failing_step_does_not_skip_the_rest(docs, monkeypatch):
 
 def test_live_tick_2026_12_15_was_on_recipe():
     snap = json.loads((Path(__file__).parent / "fixtures" / "served_tags_2026-12-15T10-17.json").read_text())
-    assert serve.fallbacks(snap["hours"], BUNDLED) == {}
+    assert serve.fallbacks(snap["hours"], PRE_CC) == {}
 
 
 def test_gust_floored_at_final_wind_speed(docs):
@@ -174,6 +182,6 @@ def test_lead_47_not_counted():
     snap = json.loads((Path(__file__).parent / "fixtures" / "served_tags_2026-12-15T10-17.json").read_text())["hours"]
     snap = [dict(h) for h in snap]
     snap[47]["pa_applied"] = "l1"
-    assert serve.fallbacks(snap, BUNDLED) == {}
+    assert serve.fallbacks(snap, PRE_CC) == {}
     snap[46]["pa_applied"] = "l1"
-    assert serve.fallbacks(snap, BUNDLED) == {"pa": 1}
+    assert serve.fallbacks(snap, PRE_CC) == {"pa": 1}

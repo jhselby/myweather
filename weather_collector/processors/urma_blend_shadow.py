@@ -116,7 +116,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short", "serve_wd_short", "serve_multiday", "serve_pp_seam", "serve_card_nbm_gust", "serve_t_short"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short", "serve_wd_short", "serve_multiday", "serve_pp_seam", "serve_card_nbm_gust", "serve_t_short", "serve_cc_long"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     cal = doc.get("pp_cal")
@@ -598,6 +598,40 @@ def apply_wg(entry, lead_h):
 # Wet-hour MAE (>= 0.01 in) served 0.076-0.094 in vs mean 0.047-0.055. When weather.gov is missing at 6-47h raw NBM alone is served;
 # when NBM is missing nothing changes. Pair log layer "pamix" (forecast_pamix); the replaced value is pa_pre_pamix.
 # Kill switch: {"serve_pa": false} in urma_blend_serve.json (absent = off).
+# v0.7.217: cloud cover served as the mean of raw NBM and weather.gov sky cover at 24-47h; it was raw NBM. Nothing is fitted.
+# ship_rule (holdout 11-03..12-16, valid-day bootstrap, mix vs served on identical rows): 24-47h on URMA +4.5% [+0.5,+8.2] 16/24 d,
+# halves +8.8/+0.2; on the METAR-based observation +6.5% [+2.5,+10.7] 18/24 d, halves +11.1/+2.2. 0-1h, 6-11h and 12-23h fail (a
+# half is negative on at least one truth) and 2-5h is +3.6% [0.0,+7.0] on URMA but +1.4% on METAR, so only 24-47h ships.
+# When weather.gov is missing nothing changes. Pair log layer "ccmix" (forecast_ccmix); the replaced value is cc_pre_ccmix.
+# Kill switch: {"serve_cc_long": false} in urma_blend_serve.json (absent = off).
+SERVE_CC_MIN_LEAD = 24
+
+
+def serving_cc_long():
+    """True when the NBM / weather.gov cloud-cover mean replaces served cc at 24-47h. Fails closed (False)."""
+    if not ENABLED:
+        return False
+    try:
+        from .. import runtime_tables
+        doc = runtime_tables.get(SERVE_TABLE, SERVE_PATH, _valid_serve)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  urma_blend_shadow: serve switch unreadable ({e}); not serving cc")
+        return False
+    return bool(doc and doc.get("serve_cc_long") is True)
+
+
+def apply_cc_long(entry, lead_h):
+    """Serve mean(raw NBM cc, weather.gov cc) in place of cc at 24-47h. Keeps the replaced value as cc_pre_ccmix."""
+    old, nb, nws = entry.get("cc"), entry.get("cc_raw_nbm"), entry.get("cc_nws")
+    if old is None or nb is None or nws is None or lead_h < SERVE_CC_MIN_LEAD or lead_h > 47 or not serving_cc_long():
+        return False
+    entry["cc_pre_ccmix"] = old
+    entry["cc"] = entry["cc_ccmix"] = int(round(min(100.0, max(0.0, (float(nb) + float(nws)) / 2.0))))
+    entry["cc_applied"] = "ccmix"
+    entry["cc_selector_source"] = "urmab"
+    return True
+
+
 def serving_pa():
     """True when the NBM / weather.gov rain amount replaces served pa at 0-47h. Fails closed (False)."""
     if not ENABLED:

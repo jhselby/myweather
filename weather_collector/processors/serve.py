@@ -47,6 +47,7 @@ RECIPES = (
     ("pp_long", u.apply_pp_long),
     ("wg_nbm", u.apply_wg),
     ("pa_mix", u.apply_pa),
+    ("cc_long", u.apply_cc_long),
     ("wd_mix", u.apply_wd),
     ("pp_cal", u.apply_pp_cal),
     ("pp_seam", u.apply_pp_seam),
@@ -88,6 +89,7 @@ EXPECTED = {
            (24, 27, ("serve_pp_long",), {"ppmix", "ppseam"}),
            (28, 47, ("serve_pp_long",), {"ppmix"})],
     "pa": [(0, 47, ("serve_pa",), {"pamix"})],
+    "cc": [(24, 47, ("serve_cc_long",), {"ccmix"})],
     "ch": [(0, 47, ("serve_ch",), {"hrrr_sat"})],
 }
 

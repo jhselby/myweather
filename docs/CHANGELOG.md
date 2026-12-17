@@ -1,4 +1,11 @@
 <details open>
+<summary><strong>v0.7.217 • December 17, 2026 (cloud cover 24-47h: mean of NBM and weather.gov)</strong></summary>
+
+- Cloud cover at 24-47h is now the mean of raw NBM and the weather.gov sky cover; it was raw NBM alone. Nothing is fitted. On the 24 days since 11-03: +4.5% [+0.5, +8.2] against URMA and +6.5% [+2.5, +10.7] against the METAR-based observation, both halves positive on both. 0-23h fails the rule (a half is negative on at least one truth) and stays raw NBM. Kill switch `serve_cc_long`; pair-log layer `ccmix`; when weather.gov is missing nothing changes.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.216 • December 17, 2026 (snapshots keep the rain/snow call)</strong></summary>
 
 - Each hourly backtest snapshot now stores a `served` block: the 48-hour precip type and weather code the app showed, plus the current type and code. Until now the rain-vs-snow call was not archived, so the 12-16 changeover could not be graded. No forecast or page change; the first graded read needs a few rain or snow days.

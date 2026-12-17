@@ -631,6 +631,30 @@ def test_pa_needs_nbm_and_switch(monkeypatch):
     assert u.apply_pa(_pa_entry(), 10) is False
 
 
+def _cc_entry(cc=40, nb=40, nws=70):
+    return {"cc": cc, "cc_raw_nbm": nb, "cc_nws": nws, "cc_applied": "nbm", "cc_selector_source": "nbm"}
+
+
+def test_cc_long_mean_only_24_47(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_cc_long": True})
+    e = _cc_entry(); assert u.apply_cc_long(e, 24) is True
+    assert e["cc"] == e["cc_ccmix"] == 55 and e["cc_pre_ccmix"] == 40 and e["cc_applied"] == "ccmix" and e["cc_selector_source"] == "urmab"
+    assert u.apply_cc_long(_cc_entry(), 23) is False and u.apply_cc_long(_cc_entry(), 48) is False
+    e = _cc_entry(nws=None); assert u.apply_cc_long(e, 30) is False and e["cc"] == 40
+    e = _cc_entry(nb=100, nws=100); u.apply_cc_long(e, 30); assert e["cc"] == 100
+
+
+def test_cc_long_needs_switch(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True})
+    e = _cc_entry(); assert u.apply_cc_long(e, 30) is False and e["cc"] == 40
+
+
+def test_bundled_serve_doc_cc_long_on():
+    import json
+    doc = json.load(open(u.SERVE_PATH))
+    assert doc.get("serve_cc_long") is True and u._valid_serve(doc) is None
+
+
 def test_bundled_serve_doc_pa_on():
     import json
     doc = json.load(open(u.SERVE_PATH))
