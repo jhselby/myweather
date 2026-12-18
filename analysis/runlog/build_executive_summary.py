@@ -909,6 +909,36 @@ def serve_fallback_summary(doc=None, today=None):
     return None
 
 
+def cc_short_layer_summary(log=None, today=None, days=3):
+    """Alert line (or None) when cc at 0-23h was served from anything but raw NBM (applied_layer l2_nbm) on a recent run day.
+    The serve-fallback tally does not cover cc 0-23h (no applied tag on served hours), so read the pair log. 12-07: 0-5h served
+    l1 for six runs (cc 2-5 Losing-list row, ledger losing_list_cc_2-5_reprove_12_18); every hour 12-08..12-18 was l2_nbm."""
+    from datetime import date, timedelta
+    from analysis.urma_blend_wf import LOG
+    log = log or LOG
+    today = today or date.today()
+    want = {(today - timedelta(days=k)).isoformat() for k in range(days)}
+    rx = re.compile(r'"field": ?"cc"')
+    bad = {}
+    try:
+        with open(log) as fh:
+            for line in fh:
+                if not rx.search(line):
+                    continue
+                r = json.loads(line)
+                d, lead = (r.get("run_time") or "")[:10], r.get("lead_h")
+                if d not in want or lead is None or not 0 <= lead < 24 or r.get("applied_layer") in (None, "l2_nbm"):
+                    continue
+                b = bad.setdefault(d, {})
+                b[r["applied_layer"]] = b.get(r["applied_layer"], 0) + 1
+    except OSError as e:
+        return f"  ⚠ cc 0-23h layer check: could not read the pair log ({type(e).__name__})"
+    if not bad:
+        return None
+    parts = [f"{d[5:]}: " + ", ".join(f"{k} {n} h" for k, n in sorted(v.items())) for d, v in sorted(bad.items())]
+    return "  ⚠ cc 0-23h served from a layer other than raw NBM (l2_nbm): " + "; ".join(parts)
+
+
 def serve_switch_drift_summary(live=None, repo=None):
     """Alert line (or None) when the live serve switches (runtime_tables/urma_blend_serve.json, read by the collector)
     differ from the repo copy (the source of truth; `make push-serve-switches` publishes it)."""
@@ -2123,7 +2153,7 @@ def main():
         out.append(tp_line)
         out.append("")
 
-    for sf_line in (serve_fallback_summary(), serve_switch_drift_summary()):
+    for sf_line in (serve_fallback_summary(), serve_switch_drift_summary(), cc_short_layer_summary()):
         if sf_line:
             out.append(sf_line)
             out.append("")

@@ -167,6 +167,19 @@ def test_digest_fallback_line():
     assert "not updated since 2026-12-10" in s({"days": {"2026-12-10": {"ticks": 1, "fallback_ticks": 0}}}, today)
 
 
+def test_digest_cc_short_layer_line(tmp_path):
+    from datetime import date
+    from analysis.runlog.build_executive_summary import cc_short_layer_summary as s
+    rows = [{"field": "cc", "run_time": "2026-12-07T05:08", "lead_h": 3, "applied_layer": "l1"},
+            {"field": "cc", "run_time": "2026-12-07T05:08", "lead_h": 4, "applied_layer": "l2_nbm"},
+            {"field": "cc", "run_time": "2026-12-07T05:08", "lead_h": 30, "applied_layer": "l1"},   # 24-47h is not this check
+            {"field": "t", "run_time": "2026-12-07T05:08", "lead_h": 3, "applied_layer": "l1"}]
+    log = tmp_path / "log.jsonl"
+    log.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    assert "12-07: l1 1 h" in s(log, date(2026, 12, 7))
+    assert s(log, date(2026, 12, 12)) is None                    # outside the 3-day window
+
+
 def test_digest_switch_drift_line():
     from analysis.runlog.build_executive_summary import serve_switch_drift_summary as s
     assert s(dict(BUNDLED), BUNDLED) is None
