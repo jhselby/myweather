@@ -728,3 +728,29 @@ def test_l2amp_does_not_stack_on_urmab(monkeypatch):
     assert u.apply_t_l2amp(e, 3) is False and e["t"] == 48.2 and e["t_applied"] == "urmab"
     e2 = {"t": 50.0, "t_l1": 50.0, "t_l2": 51.0}
     assert u.apply_t_l2amp(e2, 3) is True
+
+
+def _wd3_entry(nws=350, nb=10, ec=None):
+    e = {"wd": 200, "wd_nws": nws, "wd_raw_nbm": nb, "wd_applied": "l3_nbm"}
+    if ec is not None:
+        e["wd_ecmwf"] = ec
+    return e
+
+
+def test_wd_ecmwf_joins_the_circular_mean(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_wd": True, "serve_wd_short": True, "serve_wd_ecmwf": True})
+    e = _wd3_entry(ec=90); assert u.apply_wd(e, 10) is True
+    assert e["wd"] == 27 and e["wd_applied"] == "wdmix" and e["wd_pre_urmab"] == 200      # mean of 350, 10, 90 = 26.9 deg
+    e = _wd3_entry(); assert u.apply_wd(e, 10) is True and e["wd"] == 0                    # no ECMWF hour: the 2-source mean
+
+
+def test_wd_ecmwf_needs_its_switch(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda *a, **k: {"serve": True, "serve_wd": True, "serve_wd_ecmwf": False})
+    e = _wd3_entry(ec=90); u.apply_wd(e, 10); assert e["wd"] == 0
+
+
+def test_bundled_serve_doc_wd_ecmwf_on():
+    import json
+    from pathlib import Path
+    doc = json.loads((Path(__file__).resolve().parents[1] / "weather_collector/data/urma_blend_serve.json").read_text())
+    assert doc.get("serve_wd_ecmwf") is True and u._valid_serve(doc) is None

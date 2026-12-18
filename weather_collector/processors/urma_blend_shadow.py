@@ -116,7 +116,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short", "serve_wd_short", "serve_multiday", "serve_pp_seam", "serve_card_nbm_gust", "serve_t_short", "serve_cc_long"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short", "serve_wd_short", "serve_multiday", "serve_pp_seam", "serve_card_nbm_gust", "serve_t_short", "serve_cc_long", "serve_wd_ecmwf"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     cal = doc.get("pp_cal")
@@ -481,6 +481,11 @@ SERVE_WD_MIN_LEAD = 2
 # 35/37 d); since the v0.7.195 station calibration still 11-16 vs 6-12 deg (2 d). The Right Now direction is current.wind_direction
 # (stations), not this array, so it does not move.
 SERVE_WD_SHORT_MIN_LEAD = 0
+# v0.7.218: ECMWF IFS 10 m direction (wd_ecmwf) joins the mean at 0-47h under serve_wd_ecmwf: circular mean(weather.gov, raw NBM,
+# ECMWF). Nothing is fitted. ship_rule walk-forward vs the 2-source mean on URMA direction (URMA wind >= 8 mph, 42 holdout d,
+# analysis/wd_blend_wf.py --ecmwf and the equal-mix check): +7.0% [+1.6,+11.7] / +7.5% [+2.7,+12.1] / +8.4% [+3.4,+13.2] /
+# +7.7% [+2.7,+13.0] at 0-5/6-11/12-23/24-47h, both halves positive in every band; the same data fitted per band gave +10% (0-23h)
+# but the equal mix is what ships. Hours without ECMWF direction serve the 2-source mean. Kill switch {"serve_wd_ecmwf": false}.
 
 
 def serving_wd(key="serve_wd"):
@@ -500,6 +505,8 @@ def apply_wd(entry, lead_h):
     """Serve the circular mean of wd_nws and wd_raw_nbm in place of wd at 2-47h. Keeps the replaced value as wd_pre_urmab. True when it fired."""
     old = entry.get("wd")
     srcs = [float(v) for v in (entry.get("wd_nws"), entry.get("wd_raw_nbm")) if v is not None]
+    if entry.get("wd_ecmwf") is not None and serving_wd("serve_wd_ecmwf"):
+        srcs.append(float(entry["wd_ecmwf"]))
     if (old is None or not srcs or lead_h < SERVE_WD_SHORT_MIN_LEAD or lead_h > 47
             or not serving_wd("serve_wd" if lead_h >= SERVE_WD_MIN_LEAD else "serve_wd_short")):
         return False

@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.218 • December 18, 2026 (wind direction: ECMWF joins the mean)</strong></summary>
+
+- Wind direction is now the circular mean of weather.gov, raw NBM and ECMWF IFS 10 m direction at 0-47h; it was the mean of weather.gov and raw NBM. Nothing is fitted. On URMA direction (URMA wind 8 mph or more, 42 holdout days, walk-forward) the three-way mean beats the two-way mean by +7.0% [+1.6, +11.7] at 0-5h, +7.5% [+2.7, +12.1] at 6-11h, +8.4% [+3.4, +13.2] at 12-23h and +7.7% [+2.7, +13.0] at 24-47h, both halves positive in every band. A fitted HRRR/NBM/weather.gov blend did not beat the two-way mean at any band, so the gain is the new source, not the weights. Kill switch `serve_wd_ecmwf` in urma_blend_serve.json. The Right Now direction (stations) does not move.
+- Architecture: the collector now fetches ECMWF hourly wind direction and stamps `wd_ecmwf` / `forecast_ecmwf` on wd; the served wd mean takes it as a third input (serve_wd_ecmwf).
+
+</details>
+
+<details open>
 <summary><strong>v0.7.217 • December 17, 2026 (cloud cover 24-47h: mean of NBM and weather.gov)</strong></summary>
 
 - Cloud cover at 24-47h is now the mean of raw NBM and the weather.gov sky cover; it was raw NBM alone. Nothing is fitted. On the 24 days since 11-03: +4.5% [+0.5, +8.2] against URMA and +6.5% [+2.5, +10.7] against the METAR-based observation, both halves positive on both. 0-23h fails the rule (a half is negative on at least one truth) and stays raw NBM. Kill switch `serve_cc_long`; pair-log layer `ccmix`; when weather.gov is missing nothing changes.

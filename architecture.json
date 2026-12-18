@@ -1,5 +1,5 @@
 {
- "version": "v0.7.215",
+ "version": "v0.7.218",
  "components": [
   {
    "name": "HRRR cascade",
@@ -68,6 +68,13 @@
   "multiday_bias_curated.json"
  ],
  "changes": [
+  {
+   "version": "v0.7.218",
+   "date": "December 18, 2026",
+   "iso": "2026-12-18",
+   "title": "wind direction: ECMWF joins the mean",
+   "change": "the collector now fetches ECMWF hourly wind direction and stamps `wd_ecmwf` / `forecast_ecmwf` on wd; the served wd mean takes it as a third input (serve_wd_ecmwf)."
+  },
   {
    "version": "v0.7.215",
    "date": "December 16, 2026",
@@ -463,6 +470,24 @@
  ],
  "releases": [
   {
+   "version": "v0.7.218",
+   "date": "December 18, 2026",
+   "iso": "2026-12-18",
+   "title": "wind direction: ECMWF joins the mean"
+  },
+  {
+   "version": "v0.7.217",
+   "date": "December 17, 2026",
+   "iso": "2026-12-17",
+   "title": "cloud cover 24-47h: mean of NBM and weather.gov"
+  },
+  {
+   "version": "v0.7.216",
+   "date": "December 17, 2026",
+   "iso": "2026-12-17",
+   "title": "snapshots keep the rain/snow call"
+  },
+  {
    "version": "v0.7.215",
    "date": "December 16, 2026",
    "iso": "2026-12-16",
@@ -515,24 +540,6 @@
    "date": "December 13, 2026",
    "iso": "2026-12-13",
    "title": "10-day card wind labels use NBM gusts"
-  },
-  {
-   "version": "v0.7.206",
-   "date": "December 13, 2026",
-   "iso": "2026-12-13",
-   "title": "rain chance: smooth hand-off at 20-27 hours"
-  },
-  {
-   "version": "v0.7.205",
-   "date": "December 13, 2026",
-   "iso": "2026-12-13",
-   "title": "card and briefing use the final forecast; real overnight lows"
-  },
-  {
-   "version": "v0.7.204",
-   "date": "December 13, 2026",
-   "iso": "2026-12-13",
-   "title": "tomorrow night's low; icons and today's rain chance logged"
   }
  ],
  "layers": {
@@ -568,142 +575,142 @@
    "cells": {
     "cc": {
      "0-5": {
-      "shift": 10.058,
+      "shift": 10.731,
       "verdict": "SKIP",
-      "improve_pct": -14.36,
-      "n": 11206
+      "improve_pct": -14.89,
+      "n": 10415
      },
      "5-20": {
-      "shift": 8.765,
+      "shift": 10.152,
       "verdict": "SKIP",
-      "improve_pct": -21.35,
-      "n": 3312
+      "improve_pct": -19.88,
+      "n": 3091
      },
      "20-50": {
-      "shift": -2.671,
+      "shift": -1.442,
       "verdict": "SKIP",
-      "improve_pct": 2.37,
-      "n": 1785
+      "improve_pct": 1.1,
+      "n": 1721
      },
      "50-80": {
-      "shift": -31.333,
+      "shift": -29.608,
       "verdict": "SHIP",
-      "improve_pct": 37.82,
-      "n": 1519
+      "improve_pct": 35.13,
+      "n": 1545
      },
      "80-95": {
-      "shift": -51.995,
+      "shift": -48.101,
       "verdict": "SHIP",
-      "improve_pct": 51.56,
-      "n": 1311
+      "improve_pct": 44.7,
+      "n": 1380
      },
      "95-100": {
-      "shift": -38.669,
+      "shift": -37.743,
       "verdict": "SHIP",
-      "improve_pct": 16.1,
-      "n": 15522
+      "improve_pct": 14.18,
+      "n": 16599
      }
     },
     "cl": {
      "0-5": {
-      "shift": 4.192,
+      "shift": 4.364,
       "verdict": "SKIP",
-      "improve_pct": -45.08,
-      "n": 20778
+      "improve_pct": -43.87,
+      "n": 20176
      },
      "5-20": {
-      "shift": 13.689,
+      "shift": 13.686,
       "verdict": "SKIP",
-      "improve_pct": -19.42,
-      "n": 3625
+      "improve_pct": -18.87,
+      "n": 3712
      },
      "20-50": {
-      "shift": 7.706,
+      "shift": 9.255,
       "verdict": "SKIP",
-      "improve_pct": -2.28,
-      "n": 1811
+      "improve_pct": -1.87,
+      "n": 1816
      },
      "50-80": {
-      "shift": -17.969,
-      "verdict": "SHIP",
-      "improve_pct": 4.58,
-      "n": 1184
+      "shift": -16.589,
+      "verdict": "MARGINAL",
+      "improve_pct": 3.51,
+      "n": 1241
      },
      "80-95": {
-      "shift": -38.895,
+      "shift": -34.908,
       "verdict": "SHIP",
-      "improve_pct": 17.83,
-      "n": 731
+      "improve_pct": 10.35,
+      "n": 824
      },
      "95-100": {
-      "shift": -25.737,
+      "shift": -24.687,
       "verdict": "SKIP",
-      "improve_pct": -21.19,
-      "n": 6238
+      "improve_pct": -24.07,
+      "n": 6694
      }
     },
     "cm": {
      "0-5": {
-      "shift": 3.119,
+      "shift": 3.368,
       "verdict": "SKIP",
-      "improve_pct": -69.48,
-      "n": 19885
+      "improve_pct": -68.64,
+      "n": 19143
      },
      "5-20": {
-      "shift": -0.454,
+      "shift": 0.043,
       "verdict": "SKIP",
-      "improve_pct": 1.67,
-      "n": 1790
+      "improve_pct": -0.17,
+      "n": 1785
      },
      "20-50": {
-      "shift": -21.417,
+      "shift": -20.713,
       "verdict": "SHIP",
-      "improve_pct": 42.91,
-      "n": 1258
+      "improve_pct": 40.75,
+      "n": 1289
      },
      "50-80": {
-      "shift": -46.603,
+      "shift": -45.93,
       "verdict": "SHIP",
-      "improve_pct": 56.27,
-      "n": 1311
+      "improve_pct": 54.47,
+      "n": 1417
      },
      "80-95": {
-      "shift": -70.328,
+      "shift": -69.123,
       "verdict": "SHIP",
-      "improve_pct": 69.65,
-      "n": 908
+      "improve_pct": 67.15,
+      "n": 962
      },
      "95-100": {
-      "shift": -77.947,
+      "shift": -77.738,
       "verdict": "SHIP",
-      "improve_pct": 67.95,
-      "n": 9215
+      "improve_pct": 67.11,
+      "n": 9867
      }
     },
     "ch": {
      "0-5": {
-      "shift": 4.572,
+      "shift": 4.707,
       "verdict": "SKIP",
-      "improve_pct": -37.11,
-      "n": 18389
+      "improve_pct": -38.51,
+      "n": 18243
      },
      "5-20": {
-      "shift": 1.419,
+      "shift": 2.142,
       "verdict": "SKIP",
-      "improve_pct": -4.07,
-      "n": 2588
+      "improve_pct": -5.86,
+      "n": 2345
      },
      "20-50": {
-      "shift": -26.437,
+      "shift": -24.188,
       "verdict": "SHIP",
-      "improve_pct": 47.5,
-      "n": 2520
+      "improve_pct": 38.61,
+      "n": 2835
      },
      "50-80": {
-      "shift": -46.83,
+      "shift": -46.997,
       "verdict": "SHIP",
-      "improve_pct": 63.27,
-      "n": 10414
+      "improve_pct": 63.63,
+      "n": 10584
      },
      "80-95": {
       "shift": -51.393,
@@ -713,7 +720,7 @@
      }
     }
    },
-   "fit_generated_at": "2026-12-16T12:07:37.904203+00:00"
+   "fit_generated_at": "2026-12-18T12:43:16.337049+00:00"
   }
  }
 }
