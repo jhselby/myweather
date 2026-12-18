@@ -183,3 +183,4 @@
 12-18 AM: digest 282/282. Losing list pa 12-23 (-16.8%, 2/5 d) re-proved on all 26 d MRMS: +5.2% [-21,+21], noise; ledger pa_mean_vs_nbm_12_18, no change. Re-read at >=15 wet days. Open: h/wd/card reads due 12-18.
 12-18 AM reads: h CLOSED (regression sentry HEALING, 3d -0.0%, not on Losing list; hmix stays). wd vs weather.gov +5.3% (3 d since 12-11 change... URMA, thin) not losing; card still THIN (d0/d1), read 12-19..21.
 12-18 cc 2-5 re-proved (ledger losing_list_cc_2-5_reprove_12_18): 12-07 only, no recurrence; clears ~12-21. Next re-prove not needed unless it recurs.
+12-18 PM: Mesonet wind cal since-change read written (analysis/mesonet_wind_cal_read.py, ledger mesonet_wind_cal_read): gust +31.6%, dir +56.8% win; speed -17.9% [-43.9,+3.5] 1/6 d (overshoots at URMA>=12). Refit threshold not the fix (LODO). Decide speed-only revert 12-19 at 7 d (needs per-component switch).
