@@ -1,4 +1,11 @@
 <details open>
+<summary><strong>v0.7.219 • December 19, 2026 (Mesonet wind: speed back to the old way, gust and direction stay calibrated)</strong></summary>
+
+- Current wind speed on the Mesonet is the old station aggregation again; gust and direction stay calibrated. Seven-day read against URMA: gust +31.4% [+13.8,+44.1] (6 of 7 days) and direction +56.6% [+9.0,+76.0] (6 of 7 days) win; speed -16.5% [-40.4,+3.8] (2 of 7 days) overshoots, so it is switched back on its own (serve_wind_cal_speed, off; serve_wind_cal still governs gust and direction).
+
+</details>
+
+<details open>
 <summary><strong>v0.7.218 • December 18, 2026 (wind direction: ECMWF joins the mean)</strong></summary>
 
 - Wind direction is now the circular mean of weather.gov, raw NBM and ECMWF IFS 10 m direction at 0-47h; it was the mean of weather.gov and raw NBM. Nothing is fitted. On URMA direction (URMA wind 8 mph or more, 42 holdout days, walk-forward) the three-way mean beats the two-way mean by +7.0% [+1.6, +11.7] at 0-5h, +7.5% [+2.7, +12.1] at 6-11h, +8.4% [+3.4, +13.2] at 12-23h and +7.7% [+2.7, +13.0] at 24-47h, both halves positive in every band. A fitted HRRR/NBM/weather.gov blend did not beat the two-way mean at any band, so the gain is the new source, not the weights. Kill switch `serve_wd_ecmwf` in urma_blend_serve.json. The Right Now direction (stations) does not move.

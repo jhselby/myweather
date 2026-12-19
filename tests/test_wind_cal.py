@@ -61,3 +61,11 @@ def test_no_table_changes_nothing(monkeypatch):
     cur = _cur()
     wind_blend._apply_wind_cal(cur, _tempest(), {}, None)
     assert cur == _cur()
+
+
+def test_speed_switch_off_keeps_legacy_speed_serves_gust_and_dir(monkeypatch):
+    monkeypatch.setattr(runtime_tables, "get", lambda name, *a, **k: DOC if "wind_cal" in name else {"serve": True, "serve_wind_cal": True, "serve_wind_cal_speed": False})
+    cur = _cur()
+    wind_blend._apply_wind_cal(cur, _tempest(), {}, None)
+    assert cur["wind_speed"] == 4.0 and cur["wind_gusts"] >= 4.0 and abs(cur["wind_direction"] - 100) < 0.5
+    assert cur["wind_aggregation"].startswith("station_gain gust+dir")

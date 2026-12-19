@@ -64,6 +64,18 @@ def serving():
     return bool(doc and doc.get("serve_wind_cal") is True)
 
 
+def serving_speed():
+    """True when the calibrated speed (not just gust and direction) is served. serve_wind_cal_speed absent = follows serve_wind_cal.
+    12-19 read: speed -16.5% [-40.4,+3.8] 2/7 d vs URMA while gust and direction win, so speed can be switched back to legacy alone."""
+    try:
+        from .. import runtime_tables
+        from . import urma_blend_shadow as u
+        doc = runtime_tables.get(u.SERVE_TABLE, u.SERVE_PATH, u._valid_serve)
+    except Exception:  # noqa: BLE001
+        return False
+    return bool(doc and doc.get("serve_wind_cal") is True and doc.get("serve_wind_cal_speed") is not False)
+
+
 def calibrate(tempest_data, doc):
     """{speed, gust, direction, n, n_dir} from fresh valid Tempest stations in `doc`, or None."""
     spd, gst, dirs = [], [], []

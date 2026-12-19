@@ -173,12 +173,14 @@ def _apply_wind_cal(current, tempest_data, kbos, kbvy):
         if len(auth) >= 2 and statistics.median(auth) > cal["speed"] * 1.4:
             current["wind_cal_deferred"] = "airport floor"
             return
-        current["wind_speed"] = cal["speed"]
+        speed_cal = wind_cal.serving_speed()
+        if speed_cal:
+            current["wind_speed"] = cal["speed"]
         if cal["gust"] is not None:
-            current["wind_gusts"] = max(cal["gust"], cal["speed"])
+            current["wind_gusts"] = max(cal["gust"], current.get("wind_speed") or 0)
         if cal["direction"] is not None and (current.get("wind_speed") or 0) >= wind_cal.DIR_WS_MIN:
             current["wind_direction"] = cal["direction"]
-        current["wind_aggregation"] = f"station_gain ({cal['n']} stations)"
+        current["wind_aggregation"] = f"station_gain ({cal['n']} stations)" if speed_cal else f"station_gain gust+dir ({cal['n']} stations)"
         current["condition_source"] = "Tempest network (calibrated)"
         current.pop("wind_authoritative_floor", None)
     except Exception as e:  # noqa: BLE001
