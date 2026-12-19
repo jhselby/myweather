@@ -61,8 +61,14 @@ def per_day():
 
 def rows():
     """Losing-list rows: gain of the card over weather.gov per (kind, days ahead)."""
+    from analysis.ship_rule import last_change_day
     res = []
     for (kind, n), pd in sorted(per_day().items(), key=lambda kv: (kv[0][0], kv[0][1])):
+        # 12-19: days 0-1 of hi/lo read the served hourly t, so grade them only after t's last serve change. 12-14..12-16 ran the
+        # t_urmab 2-5h serve (reverted v0.7.215); card_hi d0 read -65% [-241,-22] on those days alone and +/-0 after.
+        if kind in ("hi", "lo") and n <= 1:
+            d0 = last_change_day("t")
+            pd = {d: v for d, v in pd.items() if d >= d0}
         g = day_block_gain(pd, holdout_only=False)
         if not g["days"]:
             continue
