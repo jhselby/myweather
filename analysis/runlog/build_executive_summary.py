@@ -1607,12 +1607,15 @@ def selector_status():
                 # 11-25: wg has served raw NBM since v0.7.141 (11-23 evening); the pooled number still grades the old
                 # wg_l3_nbm serve (-22%). Same rule as js/scorecard.js SHIPS: valid day >= ship day + 2, finished, wait for 3.
                 wd = ((tcd.get("daily") or {}).get("fields") or {}).get("wg", {}).get("days") or {}
-                ds = sorted(d for d in wd if d >= "2026-11-25")[:-1]   # drop the latest (unfinished) day
+                from analysis.ship_rule import last_change_day as _lcd_wg
+                # 12-19: graded 11-25 on, which mixed the v0.7.141 serve with the v0.7.198 one (raw NBM floored at ws): -4.4% was the
+                # old config, the new one sits at +0.0% (12-15..12-17). Start at the field's last serve change like the other fields.
+                ds = sorted(d for d in wd if d >= _lcd_wg("wg"))[:-1]   # drop the latest (unfinished) day
                 if len(ds) >= 3:
                     sv, br = sum(wd[d]["srv"] for d in ds), sum(wd[d]["bar"] for d in ds)
-                    wind.append(f"wg since 11-23 serve {100 * (br - sv) / br:+.1f}% ({len(ds)} d; pooled since 11-02 {v.get('total_lift_urma_pct', 0):+.1f}% = old serve)")
+                    wind.append(f"wg since last serve change {100 * (br - sv) / br:+.1f}% ({len(ds)} d; pooled since 11-02 {v.get('total_lift_urma_pct', 0):+.1f}% = old serve)")
                 else:
-                    wind.append(f"wg since 11-23 serve: waiting ({len(ds)}/3 clean days; pooled since 11-02 {v.get('total_lift_urma_pct', 0):+.1f}% = old serve)")
+                    wind.append(f"wg since last serve change: waiting ({len(ds)}/3 clean days; pooled since 11-02 {v.get('total_lift_urma_pct', 0):+.1f}% = old serve)")
             elif v.get("total_lift_urma_pct") is not None:
                 wind.append(f"{f} {v['total_lift_urma_pct']:+.1f}%")
         if wind:
