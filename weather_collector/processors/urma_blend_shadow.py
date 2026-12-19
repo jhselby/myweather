@@ -116,9 +116,13 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_wind_cal_speed", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short", "serve_wd_short", "serve_multiday", "serve_pp_seam", "serve_card_nbm_gust", "serve_t_short", "serve_cc_long", "serve_wd_ecmwf"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_wind_cal_speed", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short", "serve_wd_short", "serve_multiday", "serve_pp_seam", "serve_card_nbm_gust", "serve_t_short", "serve_cc_long", "serve_wd_ecmwf", "serve_pp_ecmwf"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
+    pe = doc.get("pp_ecmwf")
+    if pe is not None and not (isinstance(pe, dict) and all(
+            isinstance(v, list) and len(v) == 3 and all(isinstance(x, (int, float)) for x in v) for v in pe.values())):
+        return "pp_ecmwf must map band -> [a, b, c]"
     cal = doc.get("pp_cal")
     if cal is not None and not (isinstance(cal, dict) and all(
             isinstance(v, list) and len(v) == 2 and all(isinstance(x, (int, float)) for x in v) for v in cal.values())):
@@ -705,6 +709,48 @@ def apply_pp_cal(entry, lead_h):
     entry["pp_applied"] = "ppcal"
     entry["pp_selector_source"] = "urmab"
     return True
+
+# v0.7.220: pp at 12-19 h = mean(served pp, logistic(HRRR pp, ECMWF precip), weather.gov). 12-19 walk-forward on radar truth
+# (analysis/pp_ecmwf_wf.py, 10 wet days, band 12-23): vs served +5.4% [-2.1,+11.2] 7/10 d halves +9.95/+2.51 (tier 2), vs weather.gov
+# +12.5% [-4.0,+30.7]. At 12-23 h the fitted ECMWF weight is ~0 (-0.07): the gain is weather.gov joining the mean (control s_nws
+# +5.7%), so ECMWF only rides along. 24-47 h fails vs served (+3.0% [-1.6,+10.2]) and is not served; pa_ecmwf is stamped there for a
+# forward read. Only leads 12-19 so the 20-27 h seam blend is untouched. Table "pp_ecmwf" {band: [a_hrrr, b_ecmwf, c]} in
+# urma_blend_serve.json (analysis/pp_ecmwf_fit.py); replaced value kept as pp_pre_ppecmwf. Kill switch {"serve_pp_ecmwf": false}.
+PP_ECMWF_LEADS = (12, 19)
+
+
+def serving_pp_ecmwf():
+    """The pp_ecmwf table when the switch is on, else None. Fails closed."""
+    if not ENABLED:
+        return None
+    try:
+        from .. import runtime_tables
+        doc = runtime_tables.get(SERVE_TABLE, SERVE_PATH, _valid_serve)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  urma_blend_shadow: serve switch unreadable ({e}); not serving pp_ecmwf")
+        return None
+    return (doc.get("pp_ecmwf") or {}).get("12-23") if doc and doc.get("serve_pp_ecmwf") is True else None
+
+
+def apply_pp_ecmwf(entry, lead_h):
+    """Run after apply_pp_cal / apply_pp_seam. True when it fired."""
+    if not PP_ECMWF_LEADS[0] <= lead_h <= PP_ECMWF_LEADS[1]:
+        return False
+    old, h1, nws, ec = entry.get("pp"), entry.get("pp_l1"), entry.get("pp_nws"), entry.get("pa_ecmwf")
+    if None in (old, h1, nws, ec):
+        return False
+    abc = serving_pp_ecmwf()
+    if not abc:
+        return False
+    p = min(max(float(h1) / 100.0, 1e-3), 1 - 1e-3)
+    z = abc[0] * math.log(p / (1 - p)) + abc[1] * math.log1p(100.0 * max(float(ec), 0.0)) + abc[2]
+    e_lr = 100.0 / (1.0 + math.exp(-max(-30.0, min(30.0, z))))
+    entry["pp_pre_ppecmwf"] = old
+    entry["pp"] = entry["pp_ppecmwf"] = max(0, min(100, int(round((float(old) + e_lr + float(nws)) / 3.0))))
+    entry["pp_applied"] = "ppecmwf"
+    entry["pp_selector_source"] = "urmab"
+    return True
+
 
 # v0.7.206: smooth the 23/24 h rain-chance seam. Leads 0-23 are Platt-recalibrated HRRR-feed pp (v0.7.187), leads 24-47 the
 # mean of that feed, weather.gov and raw NBM (v0.7.200); on 12-13 the two methods gave 33% at 1 PM and 12% at 2 PM, and the

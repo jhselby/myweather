@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.220 • December 19, 2026 (rain chance 12-19 h: weather.gov and ECMWF join the mean)</strong></summary>
+
+- Rain chance at 12-19 h is now the mean of the served value, a fitted ECMWF-precipitation estimate and weather.gov; it was the recalibrated HRRR feed alone. On radar (10 wet days, walk-forward) the 12-23 h band beats the old serve by +5.4% [-2.1, +11.2] (7 of 10 days, halves +9.95/+2.51) and weather.gov by +12.5%. Most of the gain is weather.gov joining the mean (the fitted ECMWF weight at 12-23 h is near zero), so this is a tier-2 ship with a kill switch (serve_pp_ecmwf). Hours 20-27 keep the seam blend and 24-47 h is unchanged: the 24-47 h version fails against the old serve (+3.0% [-1.6, +10.2]) and only stamps ECMWF precipitation (pa_ecmwf) for a forward read.
+- Architecture: the collector now fetches ECMWF hourly precipitation and stamps `pa_ecmwf`; new pair-log layer `ppecmwf`. Digest and ledger: wg line starts at the last serve change; card d0/d1 scored after the last t change.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.219 • December 19, 2026 (Mesonet wind: speed back to the old way, gust and direction stay calibrated)</strong></summary>
 
 - Current wind speed on the Mesonet is the old station aggregation again; gust and direction stay calibrated. Seven-day read against URMA: gust +31.4% [+13.8,+44.1] (6 of 7 days) and direction +56.6% [+9.0,+76.0] (6 of 7 days) win; speed -16.5% [-40.4,+3.8] (2 of 7 days) overshoots, so it is switched back on its own (serve_wind_cal_speed, off; serve_wind_cal still governs gust and direction).

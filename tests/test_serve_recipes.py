@@ -60,7 +60,7 @@ def _platt(p, band):
 
 def test_bundled_switches_all_on():
     off = {k for k, v in BUNDLED.items() if k.startswith("serve") and v is not True}
-    assert off <= {"serve_t_short"}, "map assumes every switch on except serve_t_short (off since v0.7.215)"
+    assert off <= {"serve_t_short", "serve_wind_cal_speed"}, "map assumes every switch on except serve_t_short (off since v0.7.215); serve_wind_cal_speed is observed wind, not a forecast field (off since v0.7.219)"
 
 
 @pytest.mark.parametrize("lead", range(48))
@@ -198,3 +198,29 @@ def test_lead_47_not_counted():
     assert serve.fallbacks(snap, PRE_CC) == {}
     snap[46]["pa_applied"] = "l1"
     assert serve.fallbacks(snap, PRE_CC) == {"pa": 1}
+
+
+def test_pp_ecmwf_mean_at_12_19_only(monkeypatch):
+    import math
+    from weather_collector.processors import urma_blend_shadow as u
+    tbl = {"12-23": [1.0, 0.5, -0.2]}
+    monkeypatch.setattr(u.runtime_tables if hasattr(u, "runtime_tables") else __import__("weather_collector.runtime_tables", fromlist=["x"]),
+                        "get", lambda *a, **k: {"serve": True, "serve_pp_ecmwf": True, "pp_ecmwf": tbl})
+    e = {"pp": 30, "pp_l1": 40, "pp_nws": 60, "pa_ecmwf": 0.05}
+    assert u.apply_pp_ecmwf(e, 15) is True
+    z = 1.0 * math.log(0.4 / 0.6) + 0.5 * math.log1p(5.0) - 0.2
+    lr = 100 / (1 + math.exp(-z))
+    assert e["pp"] == int(round((30 + lr + 60) / 3)) and e["pp_applied"] == "ppecmwf" and e["pp_pre_ppecmwf"] == 30
+    for lead in (11, 20, 30):
+        f = {"pp": 30, "pp_l1": 40, "pp_nws": 60, "pa_ecmwf": 0.05}
+        assert u.apply_pp_ecmwf(f, lead) is False and f["pp"] == 30
+    g = {"pp": 30, "pp_l1": 40, "pp_nws": 60}
+    assert u.apply_pp_ecmwf(g, 15) is False and g["pp"] == 30   # no ECMWF hour: unchanged
+
+
+def test_pp_ecmwf_off_when_switch_off(monkeypatch):
+    from weather_collector.processors import urma_blend_shadow as u
+    import weather_collector.runtime_tables as rt
+    monkeypatch.setattr(rt, "get", lambda *a, **k: {"serve": True, "serve_pp_ecmwf": False, "pp_ecmwf": {"12-23": [1, 0, 0]}})
+    e = {"pp": 30, "pp_l1": 40, "pp_nws": 60, "pa_ecmwf": 0.05}
+    assert u.apply_pp_ecmwf(e, 15) is False and e["pp"] == 30

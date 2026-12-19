@@ -51,6 +51,7 @@ RECIPES = (
     ("wd_mix", u.apply_wd),
     ("pp_cal", u.apply_pp_cal),
     ("pp_seam", u.apply_pp_seam),
+    ("pp_ecmwf", u.apply_pp_ecmwf),
     ("t_l2amp", u.apply_t_l2amp),  # 2-5h only when t_urmab did not serve
 )
 
@@ -84,7 +85,8 @@ EXPECTED = {
     "wg": [(0, 47, ("serve_wg",), {"wgnbm"})],
     "wd": [(0, 1, ("serve_wd_short",), {"wdmix"}),
            (2, 47, ("serve_wd",), {"wdmix"})],
-    "pp": [(0, 19, ("serve_pp_cal",), {"ppcal"}),
+    "pp": [(0, 11, ("serve_pp_cal",), {"ppcal"}),
+           (12, 19, ("serve_pp_cal",), {"ppcal", "ppecmwf"}),
            (20, 23, ("serve_pp_cal",), {"ppcal", "ppseam"}),
            (24, 27, ("serve_pp_long",), {"ppmix", "ppseam"}),
            (28, 47, ("serve_pp_long",), {"ppmix"})],

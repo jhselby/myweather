@@ -833,7 +833,7 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
         # forecast_ecmwf / error_ecmwf.
         _ec = (ecmwf_hourly or {}).get(t[:13]) if isinstance(t, str) else None
         if _ec:
-            for _ef in ("t", "h", "ws", "sr", "dp", "wd"):
+            for _ef in ("t", "h", "ws", "sr", "dp", "wd", "pa"):
                 if _ec.get(_ef) is not None:
                     entry[f"{_ef}_ecmwf"] = _round_for(_ef, float(_ec[_ef]))
         # v0.7.188 SHADOW — ensemble rain probability (share of ECMWF/GEFS members wet), local-hour keyed. Pair log layers

@@ -24,7 +24,8 @@ from `urma_blend_shadow_curated.json` (refit daily; stale > 4 d → not stamped)
 | ws | 0-47 | ws_urmab (HRRR/NBM/ECMWF weights, no bias) | 6-23 h: raw NBM (`apply_ws`); 0-5 and 24-47 h: field tblend | serve_ws_short / _mid / _12 / _long (+ serve_ws) | urma_blend_shadow.py:272-414 |
 | wg | 0-47 | max(raw NBM gust, served ws) | field tblend | serve_wg | urma_blend_shadow.py:580 |
 | wd | 0-47 | circular mean(weather.gov, raw NBM, ECMWF); the ones present (ECMWF under serve_wd_ecmwf, v0.7.218) | selector (wdp / L3_NBM) | serve_wd_short (0-1) / serve_wd / serve_wd_ecmwf | urma_blend_shadow.py:499 |
-| pp | 0-19 | Platt(raw HRRR pp), (a, b) per band in the serve doc | raw HRRR pp | serve_pp_cal | urma_blend_shadow.py:649 |
+| pp | 0-11 | Platt(raw HRRR pp), (a, b) per band in the serve doc | raw HRRR pp | serve_pp_cal | urma_blend_shadow.py:649 |
+| pp | 12-19 | mean(Platt(raw HRRR pp), logistic(HRRR, ECMWF precip), weather.gov); table pp_ecmwf | Platt(raw HRRR pp) | serve_pp_ecmwf | urma_blend_shadow.py:apply_pp_ecmwf |
 | pp | 20-27 | linear ramp from Platt (12-23 h curve) to the 3-way mean | whichever of the two fired | serve_pp_seam | urma_blend_shadow.py:676 |
 | pp | 28-47 | mean(raw HRRR, weather.gov, raw NBM); NBM dropped when > 60 pts off | mean(HRRR, weather.gov) → raw HRRR | serve_pp_long (+ serve_pp_long_nbm) | urma_blend_shadow.py:452 |
 | pa | 0-5 | raw NBM | raw HRRR | serve_pa | urma_blend_shadow.py:614 |
