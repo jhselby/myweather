@@ -17,6 +17,7 @@ from ..gcs_io import load_json, upload_json
 from ..utils import magnus_dew_point_f
 from . import cl_persistence_gate, ch_persistence_gate, wd_persistence_gate, urma_blend_shadow
 from . import serve as _serve
+from . import t_resid_gbm as _t_resid_gbm
 from .ch_persistence_gate import (
     _cell_fires as _chp_cell_fires,
     _diurnal_skip as _chp_diurnal_skip,
@@ -1119,6 +1120,7 @@ def append_forecast_snapshot(hourly, derived=None, nws_gridpoints=None, nbm_extr
         # below changes the entry keys after this call, so the pair log's
         # regime_synoptic differs on ~20% of routed hours. Use regime_runtime.
         _pt_snap = (derived or {}).get("pressure_trend_hpa_3h")
+        _t_resid_gbm.SNAP["pt"] = _pt_snap   # v0.7.222: the t residual model reads the snapshot's pressure trend
         # v0.6.606 — pass valid-hour local for the HRRR PBL morning-overshoot
         # workaround (t + stagnant_high + EDT 04-08 → NBM). Falls back to
         # None if hour extraction fails; selector's morning gate stays inert.

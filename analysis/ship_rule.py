@@ -48,6 +48,7 @@ SERVE_CHANGES = (
     ("pp", ("12-23",), "2026-12-19T17:30", "v0.7.220 pp 12-19h = mean(served, ECMWF-precip logistic, weather.gov)"),
     ("wd", ("0-5", "6-11", "12-23", "24-47"), "2026-12-18T08:42", "v0.7.218 wd = circular mean(weather.gov, raw NBM, ECMWF); first serving tick 13:47Z"),
     ("cc", ("24-47",), "2026-12-17T10:27", "v0.7.217 cc = mean(raw NBM, weather.gov) at 24-47h; first serving tick 15:27Z"),
+    ("t", ("6-11", "12-23", "24-47"), "2026-12-20T17:21", "v0.7.222 t residual GBM on t_urmab (serve_t_gbm)"),
     ("t", ("0-5",), "2026-12-16T07:47", "v0.7.215 t 2-5h back to L2-anchored (serve_t_short off)"),
     ("t", ("0-5",), "2026-12-14T07:36", "v0.7.208 t_urmab at 2-5h"),
     ("t", ("6-11", "12-23", "24-47"), "2026-11-19T08:10", "v0.7.114 t_urmab served"),

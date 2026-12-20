@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.222 • December 20, 2026 (temperature 6-47 h: a small model corrects the blend's leftover error)</strong></summary>
+
+- Temperature at 6-47 h is now the URMA blend plus half of what a small gradient-boosted model predicts its error will be, from the sources, wind, cloud, sun, pressure trend and regime. Walk-forward on URMA, only on forecasts issued under today's serve: 6-11 h +10.1% [+4.1, +15.6], 12-23 h +9.2% [+3.2, +14.4], 24-47 h +7.1% [+1.4, +11.9], both halves positive in each band. Against the logged station observations the gain is about half that and its intervals span zero (+4.3% / +3.5% / +2.2%), so expect a smaller felt gain than the URMA numbers. The correction is small (about 0.2 °F on average, clamped at 6 °F). Tier 2: kill switch serve_t_gbm; dew point showed no gain and is unchanged. 2-5 h is not served (3 days of data since its last change).
+- Architecture: t_resid_gbm.py evaluates the exported trees in pure Python (analysis/t_resid_gbm_fit.py fits and exports, and checks the evaluator equals sklearn exactly); new pair-log layer tgbm; the table is refit by hand for now.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.221 • December 20, 2026 (gust: ECMWF gust logged for a forward test)</strong></summary>
 
 - No change to what you see. The collector now records ECMWF's wind-gust forecast beside each gust forecast (`wg_ecmwf`, pair-log layer `ecmwf`) so it can be graded against URMA in 3-4 weeks. Open-Meteo keeps no lead-by-lead ECMWF gust history, so this is the only way to test it; the GFS gust blend fails against raw NBM (every band spans zero, 24-47 h -19.6%).

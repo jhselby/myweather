@@ -22,4 +22,5 @@ def test_issued_after_change_by_band():
     ts = max(t for f, b, t, _ in ship_rule.SERVE_CHANGES if f == "wd" and "0-5" in b)   # latest 0-5 change (v0.7.202 added 0-1h)
     assert ship_rule.issued_after_change("wd", 5, ts) and not ship_rule.issued_after_change("wd", 5, "2026-12-11T08:00")
     assert not ship_rule.issued_after_change("wd", 30, "2026-12-10T23:00")
-    assert ship_rule.issued_after_change("t", 30, "2026-12-11T00:00")   # no wd-style rule needed for fields past their change
+    assert ship_rule.issued_after_change("sr", 30, "2026-12-11T00:00")   # no wd-style rule needed for fields past their change
+    assert not ship_rule.issued_after_change("t", 30, "2026-12-11T00:00")   # t 6-47h changed 12-20 (v0.7.222)

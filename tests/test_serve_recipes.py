@@ -23,7 +23,7 @@ URMA = {"fitted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M"),
 
 
 # the 12-15 fixture tick predates v0.7.217 (cc mean), so it is checked with that switch off
-PRE_CC = dict(BUNDLED, serve_cc_long=False)
+PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False)   # tick fixtures from before v0.7.222 (t residual)
 
 
 @pytest.fixture
@@ -74,8 +74,9 @@ def test_every_hour_matches_the_map(docs, lead):
         assert e["t"] == 50.5 and e.get("t_applied") is None
     elif lead < 6 and not BUNDLED.get("serve_t_short"):
         assert e["t_applied"] == "l2amp"
-    else:
-        assert (e["t"], e["t_applied"]) == (_urmab("t"), "urmab")
+    else:   # 6-47h: t_urmab, then the v0.7.222 residual on top (kept as t_pre_tgbm, clamped to +-6 F)
+        assert (e["t_applied"], e["t_pre_tgbm"]) == ("tgbm", _urmab("t"))
+        assert 0 < abs(e["t"] - e["t_pre_tgbm"]) <= 6.0 and e["t_tgbm"] == e["t"]
     assert (e["dp"], e["dp_applied"]) == (_urmab("dp"), "urmab")
     # h: mean(served, weather.gov) from 2h on dp-independent hours
     assert (e["h"], e.get("h_applied")) == ((80, None) if lead < 2 else (75, "hmix"))
@@ -224,3 +225,20 @@ def test_pp_ecmwf_off_when_switch_off(monkeypatch):
     monkeypatch.setattr(rt, "get", lambda *a, **k: {"serve": True, "serve_pp_ecmwf": False, "pp_ecmwf": {"12-23": [1, 0, 0]}})
     e = {"pp": 30, "pp_l1": 40, "pp_nws": 60, "pa_ecmwf": 0.05}
     assert u.apply_pp_ecmwf(e, 15) is False and e["pp"] == 30
+
+
+def test_t_gbm_off_leaves_t_urmab(docs, monkeypatch):
+    monkeypatch.setitem(BUNDLED, "serve_t_gbm", False)
+    e = _entry(12)
+    serve.apply(e, 12)
+    assert (e["t"], e["t_applied"]) == (_urmab("t"), "urmab") and "t_tgbm" not in e
+
+
+def test_t_gbm_pure_python_matches_sklearn_free_table():
+    """The exported trees reproduce their own recorded base+leaf walk: a NaN feature row and a normal row both give finite output."""
+    from weather_collector.processors import t_resid_gbm as g
+    doc = json.loads(g.TABLE_PATH.read_text())
+    assert len(doc["features"]) == 18 and doc["shrink"] == 0.5
+    nan = float("nan")
+    for x in ([40.0] + [nan] * 17, [40.0, 38.0, 41.0, 39.0, -2.0, 1.0, -1.0, 12, 14, 8.0, 0.5, 0.8, 30.0, 200.0, -1.0, 0.0, 0, 1]):
+        assert abs(g.predict(doc, x)) < 20

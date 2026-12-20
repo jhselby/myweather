@@ -8,7 +8,7 @@ Order matters:
   - dp (urmab) runs before h (hmix), which fires only on hours dp_urmab_independent marks;
   - ws runs before wg (gust is floored at the final ws);
   - pp_long and pp_cal run before pp_seam, which reads their pre-values;
-  - t_l2amp runs last and steps aside when t_urmab served.
+  - t_l2amp steps aside when t_urmab served; t_gbm runs last (its features read the final ws, wd, cc, sr, pa).
 Each step runs in its own try, so one failure does not skip the steps after it (before 12-15 one try wrapped them all).
 
 fallbacks(hours) counts, per field, the hours whose switches are on but whose applied tag is not the expected recipe: the
@@ -17,6 +17,7 @@ older recipe in the fallback column of SERVED_PATH.md served instead (stale URMA
 import logging
 
 from ..utils import magnus_dew_point_f
+from . import t_resid_gbm
 from . import urma_blend_shadow as u
 
 
@@ -53,6 +54,7 @@ RECIPES = (
     ("pp_seam", u.apply_pp_seam),
     ("pp_ecmwf", u.apply_pp_ecmwf),
     ("t_l2amp", u.apply_t_l2amp),  # 2-5h only when t_urmab did not serve
+    ("t_gbm", t_resid_gbm.apply),  # 6-47h residual on t_urmab; last, so every feature field is final (v0.7.222)
 )
 
 
@@ -72,6 +74,7 @@ def apply(entry, lead_h):
 # field -> [(lead_lo, lead_hi inclusive, switches that must all be on, applied tags that count as the expected recipe)]
 EXPECTED = {
     "t":  [(2, 5, ("serve", "serve_t_short"), {"urmab"}),
+           (6, 47, ("serve", "serve_t_gbm"), {"tgbm"}),
            (6, 47, ("serve",), {"urmab"})],
     "dp": [(0, 5, ("serve_dp_short",), {"urmab"}),
            (6, 23, ("serve_dp",), {"urmab"}),

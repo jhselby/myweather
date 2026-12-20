@@ -195,3 +195,4 @@
 12-20 PM: cc ECMWF closed (worse every band, ledger cc_ecmwf_wf_12_20). cc 6-11 mean(NBM,weather.gov) +4.1% [+0.1,+7.8] halves +6.0/+2.0 but fading like 24-47: decide with the 12-31 cc revert read.
 12-20 PM: pa ECMWF precip closed (hurts every band, ledger pa_ecmwf_wf_12_20).
 12-20 PM: t RESIDUAL GBM looks real (6-11 +10.1% [+4.1,+15.6], 12-23 +9.2, 24-47 +7.1 vs served, URMA, halves positive); dp none. Ledger resid_gbm_wf_t_12_20. NEXT: Mesonet second-truth check, tree export, kill-switch serve (tier 2).
+12-20 PM: v0.7.222 t residual GBM LIVE 6-47h (tgbm on all 42 hours, 17:27 ET tick; switch serve_t_gbm; table refit by hand). READ: graded vs t_urmab (forecast_urmab) on URMA and stations at >=7 d (12-28); revert if lo<0 on URMA or worse on stations. Refit weekly (analysis/t_resid_gbm_fit.py).
