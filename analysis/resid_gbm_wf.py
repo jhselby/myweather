@@ -1,0 +1,119 @@
+"""Nonlinear residual model, walk-forward vs URMA (12-20). Target = URMA truth - served (forecast_{applied_layer}); a small
+HistGradientBoosting model on the sources and weather state predicts the residual, served + pred is the candidate.
+Features: served, raw NBM, HRRR (l1), weather.gov, their differences vs served, lead, local hour, wind speed/dir (sin,cos), cloud, solar,
+pressure trend, precip, regime codes. Train on all valid days <= d - FIT_GAP_DAYS (expanding, min MIN_DAYS), refit every REFIT days, score
+the next day. Scored on rows 2-47 h by lead band, same rows as served. Day-block bootstrap through ship_rule.
+
+    PYTHONPATH=. .venv/bin/python -m analysis.resid_gbm_wf t|dp [--record]
+"""
+import json
+import re
+import sys
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import numpy as np
+from sklearn.ensemble import HistGradientBoostingRegressor
+from sklearn.linear_model import Ridge
+
+from analysis.ship_rule import FIT_GAP_DAYS, day_block_gain, holdout_start, record
+from analysis.truth_compare import _urma, _utc_hour
+from analysis.urma_blend_wf import LOG
+
+BANDS = [("2-5", 2, 6), ("6-11", 6, 12), ("12-23", 12, 24), ("24-47", 24, 48)]
+MIN_DAYS, REFIT, SHRINK = 21, 5, (1.0, 0.5)
+TRUTH = {"t": ("TMP", "urma_truth_t.json"), "dp": ("DPT", "urma_truth_dpt.json")}
+ET = ZoneInfo("America/New_York")
+FLOW, SYN = {}, {}
+
+
+def code(d, k):
+    return d.setdefault(k, len(d)) if k else np.nan
+
+
+def feats(r, sv, nb, h1, nw, lead, vt):
+    s = r.get("state_fc") or {}
+    wd = s.get("wind_dir")
+    g = lambda k: np.nan if s.get(k) is None else float(s[k])
+    hr = datetime.strptime(vt[:13], "%Y-%m-%dT%H").hour
+    f = lambda x: np.nan if x is None else x
+    return [sv, f(nb), f(h1), f(nw), f(nb) - sv if nb is not None else np.nan, f(h1) - sv if h1 is not None else np.nan,
+            f(nw) - sv if nw is not None else np.nan, lead, hr, g("wind_speed"),
+            np.sin(np.radians(wd)) if wd is not None else np.nan, np.cos(np.radians(wd)) if wd is not None else np.nan,
+            g("cloud_cover"), g("solar_wm2"), g("pressure_trend_hpa_3h"), g("precip_in"),
+            code(FLOW, s.get("regime_flow")), code(SYN, s.get("regime_synoptic"))]
+
+
+def load(field):
+    var, store = TRUTH[field]
+    tr = _urma(var, store)
+    rows = []   # (day, band, y, served, X)
+    rx = re.compile(r'"field": ?"%s"' % field)
+    with open(LOG) as fh:
+        for line in fh:
+            if not rx.search(line):
+                continue
+            r = json.loads(line)
+            vt, lead, ap = r.get("valid_time") or "", r.get("lead_h"), r.get("applied_layer")
+            b = next((n for n, lo, hi in BANDS if lead is not None and lo <= lead < hi), None)
+            hr = _utc_hour(vt)
+            sv = r.get(f"forecast_{ap}") if ap else None
+            if sv is None:
+                sv = r.get("forecast")
+            if b is None or hr is None or sv is None or tr.get(hr) is None:
+                continue
+            rows.append((vt[:10], b, tr[hr], sv, feats(r, sv, r.get("forecast_raw_nbm"), r.get("forecast_l1"), r.get("forecast_nws"), lead, vt)))
+    return rows
+
+
+def main(argv):
+    field = argv[0]
+    rec = "--record" in argv
+    ridge = "--ridge" in argv
+    rows = load(field)
+    days = sorted({r[0] for r in rows})
+    today = datetime.now().strftime("%Y-%m-%d")
+    days = [d for d in days if d < today]
+    idx = {d: np.array([i for i, r in enumerate(rows) if r[0] == d]) for d in days}
+    Y = np.array([r[2] for r in rows]); S = np.array([r[3] for r in rows]); X = np.array([r[4] for r in rows], dtype=float)
+    B = np.array([r[1] for r in rows])
+    res = {(b, k): {} for b, _, _ in BANDS for k in SHRINK}
+    model, fit_at = None, None
+    for i, d in enumerate(days):
+        tr_days = days[:max(0, i - FIT_GAP_DAYS)]
+        if len(tr_days) < MIN_DAYS:
+            continue
+        if model is None or i - fit_at >= REFIT:
+            ti = np.concatenate([idx[x] for x in tr_days])
+            if ridge:
+                med = np.nanmedian(X[ti], axis=0)
+                Xf = np.where(np.isnan(X), med, X)
+                mu, sd = Xf[ti].mean(0), Xf[ti].std(0) + 1e-9
+                model = (Ridge(alpha=50.0).fit((Xf[ti] - mu) / sd, (Y - S)[ti]), med, mu, sd)
+            else:
+                model = HistGradientBoostingRegressor(max_depth=3, max_iter=150, learning_rate=0.05, min_samples_leaf=300,
+                                                      l2_regularization=5.0, random_state=0).fit(X[ti], (Y - S)[ti])
+            fit_at = i
+        ii = idx[d]
+        if ridge:
+            mdl, med, mu, sd = model
+            pr = mdl.predict((np.where(np.isnan(X[ii]), med, X[ii]) - mu) / sd)
+        else:
+            pr = model.predict(X[ii])
+        for b, _, _ in BANDS:
+            m = B[ii] == b
+            if not m.any() or d < holdout_start(field, "0-5" if b == "2-5" else b):   # score only forecasts issued under today's serve for this band
+                continue
+            base = np.abs(S[ii][m] - Y[ii][m]).sum()
+            for k in SHRINK:
+                res[(b, k)][d] = (base, np.abs(S[ii][m] + k * pr[m] - Y[ii][m]).sum(), int(m.sum()))
+    for b, _, _ in BANDS:
+        for k in SHRINK:
+            g = day_block_gain(res[(b, k)])
+            print(f"{field} {b:5} shrink {k}: {g['gain']:+.1f}% [{g['lo']:+.1f},{g['hi']:+.1f}] {g['wins']}/{g['days']} d halves {g['halves']}")
+            if rec:
+                record("resid_gbm_wf", f"{field} {b} served+GBM residual (shrink {k}) vs served, URMA", g, False, "walk-forward expanding, depth 3")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

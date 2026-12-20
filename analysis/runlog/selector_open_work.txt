@@ -194,3 +194,4 @@
 12-20 PM: v0.7.221 ECMWF gust stamped (wg_ecmwf, pair-log layer ecmwf) from 15:17Z tick, verified. GFS gust blend FAILS (ledger wg_ecmwf_unavailable_12_20). READ: analysis/wg_ecmwf_wf.py-style test on forward ECMWF gust at >=21 d (~01-10).
 12-20 PM: cc ECMWF closed (worse every band, ledger cc_ecmwf_wf_12_20). cc 6-11 mean(NBM,weather.gov) +4.1% [+0.1,+7.8] halves +6.0/+2.0 but fading like 24-47: decide with the 12-31 cc revert read.
 12-20 PM: pa ECMWF precip closed (hurts every band, ledger pa_ecmwf_wf_12_20).
+12-20 PM: t RESIDUAL GBM looks real (6-11 +10.1% [+4.1,+15.6], 12-23 +9.2, 24-47 +7.1 vs served, URMA, halves positive); dp none. Ledger resid_gbm_wf_t_12_20. NEXT: Mesonet second-truth check, tree export, kill-switch serve (tier 2).
