@@ -192,3 +192,4 @@
 
 12-20: digest clean (284/284). Losing list unchanged (pa 12-23/6-11 noise, cc 2-5 clears ~12-21); ledger losing_list_pa_12-23_12_20. h 24-47 not losing (holdout +8.9% vs HRRR, +15.6% vs NBM). NEXT unchanged: 12-21 h + wd reads + wind cal speed recheck; 12-22 ensemble pp, card d0; pp 12-19 at >=7 wet days; pa 12-23 at >=15 wet days.
 12-20 PM: v0.7.221 ECMWF gust stamped (wg_ecmwf, pair-log layer ecmwf) from 15:17Z tick, verified. GFS gust blend FAILS (ledger wg_ecmwf_unavailable_12_20). READ: analysis/wg_ecmwf_wf.py-style test on forward ECMWF gust at >=21 d (~01-10).
+12-20 PM: cc ECMWF closed (worse every band, ledger cc_ecmwf_wf_12_20). cc 6-11 mean(NBM,weather.gov) +4.1% [+0.1,+7.8] halves +6.0/+2.0 but fading like 24-47: decide with the 12-31 cc revert read.
