@@ -62,7 +62,7 @@ def load(field):
                 sv = r.get("forecast")
             if b is None or hr is None or sv is None or tr.get(hr) is None:
                 continue
-            rows.append((vt[:10], b, tr[hr], sv, feats(r, sv, r.get("forecast_raw_nbm"), r.get("forecast_l1"), r.get("forecast_nws"), lead, vt)))
+            rows.append((vt[:10], b, tr[hr], sv, feats(r, sv, r.get("forecast_raw_nbm"), r.get("forecast_l1"), r.get("forecast_nws"), lead, vt), r.get("observed")))
     return rows
 
 
@@ -70,6 +70,7 @@ def main(argv):
     field = argv[0]
     rec = "--record" in argv
     ridge = "--ridge" in argv
+    obs = "--obs" in argv
     rows = load(field)
     days = sorted({r[0] for r in rows})
     today = datetime.now().strftime("%Y-%m-%d")
@@ -77,6 +78,7 @@ def main(argv):
     idx = {d: np.array([i for i, r in enumerate(rows) if r[0] == d]) for d in days}
     Y = np.array([r[2] for r in rows]); S = np.array([r[3] for r in rows]); X = np.array([r[4] for r in rows], dtype=float)
     B = np.array([r[1] for r in rows])
+    YO = np.array([np.nan if r[5] is None else r[5] for r in rows], dtype=float)   # logged station observation (second truth)
     res = {(b, k): {} for b, _, _ in BANDS for k in SHRINK}
     model, fit_at = None, None
     for i, d in enumerate(days):
@@ -104,9 +106,13 @@ def main(argv):
             m = B[ii] == b
             if not m.any() or d < holdout_start(field, "0-5" if b == "2-5" else b):   # score only forecasts issued under today's serve for this band
                 continue
-            base = np.abs(S[ii][m] - Y[ii][m]).sum()
+            Yt = YO[ii][m] if obs else Y[ii][m]   # fit always on URMA; --obs scores against the logged station observation
+            ok = ~np.isnan(Yt)
+            if not ok.any():
+                continue
+            base = np.abs(S[ii][m][ok] - Yt[ok]).sum()
             for k in SHRINK:
-                res[(b, k)][d] = (base, np.abs(S[ii][m] + k * pr[m] - Y[ii][m]).sum(), int(m.sum()))
+                res[(b, k)][d] = (base, np.abs(S[ii][m][ok] + k * pr[m][ok] - Yt[ok]).sum(), int(ok.sum()))
     for b, _, _ in BANDS:
         for k in SHRINK:
             g = day_block_gain(res[(b, k)])
