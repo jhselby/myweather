@@ -788,6 +788,7 @@ def main():
             _esr = _eh.get("shortwave_radiation") or []
             _ewd = _eh.get("wind_direction_10m") or []   # v0.7.218: ECMWF direction, third input of the wd mean
             _edp = _eh.get("dew_point_2m") or []
+            _ewg = _eh.get("wind_gusts_10m") or []   # v0.7.221: ECMWF gust, shadow-logged only (no lead-honest history exists; forward read)
             _epa = _eh.get("precipitation") or []   # v0.7.220: ECMWF hourly precipitation (inch), input of the 12-47h pp mean
             ecmwf_hourly = {
                 ts[:13]: {"t": _et[i] if i < len(_et) else None,
@@ -796,7 +797,8 @@ def main():
                           "sr": _esr[i] if i < len(_esr) else None,
                           "wd": _ewd[i] if i < len(_ewd) else None,
                           "dp": _edp[i] if i < len(_edp) else None,
-                          "pa": _epa[i] if i < len(_epa) else None}
+                          "pa": _epa[i] if i < len(_epa) else None,
+                          "wg": _ewg[i] if i < len(_ewg) else None}
                 for i, ts in enumerate(_eh.get("time") or [])
             } or None
     except Exception as e:

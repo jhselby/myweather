@@ -1,4 +1,11 @@
 <details open>
+<summary><strong>v0.7.221 • December 20, 2026 (gust: ECMWF gust logged for a forward test)</strong></summary>
+
+- No change to what you see. The collector now records ECMWF's wind-gust forecast beside each gust forecast (`wg_ecmwf`, pair-log layer `ecmwf`) so it can be graded against URMA in 3-4 weeks. Open-Meteo keeps no lead-by-lead ECMWF gust history, so this is the only way to test it; the GFS gust blend fails against raw NBM (every band spans zero, 24-47 h -19.6%).
+
+</details>
+
+<details open>
 <summary><strong>v0.7.220 • December 19, 2026 (rain chance 12-19 h: weather.gov and ECMWF join the mean)</strong></summary>
 
 - Rain chance at 12-19 h is now the mean of the served value, a fitted ECMWF-precipitation estimate and weather.gov; it was the recalibrated HRRR feed alone. On radar (10 wet days, walk-forward) the 12-23 h band beats the old serve by +5.4% [-2.1, +11.2] (7 of 10 days, halves +9.95/+2.51) and weather.gov by +12.5%. Most of the gain is weather.gov joining the mean (the fitted ECMWF weight at 12-23 h is near zero), so this is a tier-2 ship with a kill switch (serve_pp_ecmwf). Hours 20-27 keep the seam blend and 24-47 h is unchanged: the 24-47 h version fails against the old serve (+3.0% [-1.6, +10.2]) and only stamps ECMWF precipitation (pa_ecmwf) for a forward read.
