@@ -57,6 +57,10 @@ AUX_STORES = (("DPT", GCS_STORE_DPT), ("TCDC", GCS_STORE_TCDC), ("WIND", GCS_STO
 WG_BANDS = (("0-5", 0, 6),) + BANDS
 MS_TO_MPH = 2.23694
 KEEP_DAYS = 25
+# 12-21 (v0.7.225): long t history for the t residual GBM refit (refitter/t_resid_gbm_fit.py), which trains on every day since 08-25.
+# A separate store so this fit's 25-day window (and so served t/dp/ws) is untouched. Backfilled once from the Mac's urma_cell.jsonl.
+GCS_STORE_T_LONG = "urma_truth_t_long.json"
+KEEP_LONG_DAYS = 200
 
 
 def _cloud():
@@ -78,12 +82,12 @@ def load_truth():
     return out
 
 
-def _save_cloud(new, name=GCS_STORE):
-    """Merge newly fetched hours into a GCS store (trimmed to KEEP_DAYS)."""
+def _save_cloud(new, name=GCS_STORE, keep_days=KEEP_DAYS):
+    """Merge newly fetched hours into a GCS store (trimmed to keep_days)."""
     from weather_collector.gcs_io import load_json, upload_json
     store = load_json(name) or {}
     store.update(new)
-    cut = (datetime.now(timezone.utc) - timedelta(days=KEEP_DAYS)).strftime("%Y-%m-%dT%H")
+    cut = (datetime.now(timezone.utc) - timedelta(days=keep_days)).strftime("%Y-%m-%dT%H")
     store = {k: v for k, v in store.items() if k >= cut}
     upload_json(store, name, "urma truth store")
 
@@ -186,6 +190,7 @@ def update_truth(truth):
         t += timedelta(hours=1)
     if new:
         _save_cloud(new)
+        _save_cloud(new, GCS_STORE_T_LONG, KEEP_LONG_DAYS)
     print(f"  URMA: fetched {n} new hours")
 
 

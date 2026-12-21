@@ -1,7 +1,7 @@
 <details open>
 <summary><strong>v0.7.225 • December 21, 2026 (temperature error model now refits itself every night)</strong></summary>
 
-- No change to what you see. The temperature error model (v0.7.222) is now refit every night by the cloud refitter, on the same pair log and settings its walk-forward test used, instead of by hand. The collector reads the fresh table within about 10 minutes, and stops using the model if its table falls more than 4 days behind (was 45 days). The fit checks the collector's tree evaluator matches the fitting library exactly, and the refitter refuses a fit on fewer than 60,000 rows or half the previous fit's rows. First step of roadmap gate 4 (runs itself).
+- No change to what you see. The temperature error model (v0.7.222) is now refit every night by the cloud refitter, on the same pair log and settings its walk-forward test used, instead of by hand. The collector reads the fresh table within about 10 minutes, and stops using the model if its table falls more than 4 days behind (was 45 days). The fit checks the collector's tree evaluator matches the fitting library exactly, and the refitter refuses a fit on fewer than 60,000 rows or half the previous fit's rows. First step of roadmap gate 4 (runs itself). The cloud keeps a separate 200-day URMA temperature history for this fit (the 25-day store the URMA blend uses would have cut its rows fivefold); backfilled once from the Mac's archive. The refitter also stops reporting the sea-breeze solar table as a nightly crash: there are no sea breezes in winter, so it now skips and keeps the last season's table.
 
 </details>
 

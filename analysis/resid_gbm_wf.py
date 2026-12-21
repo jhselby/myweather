@@ -45,8 +45,8 @@ def feats(r, sv, nb, h1, nw, lead, vt):
             code(FLOW, s.get("regime_flow")), code(SYN, s.get("regime_synoptic"))]
 
 
-def load(field, log=None):
-    var, store = TRUTH[field]
+def load(field, log=None, store=None):
+    var, store = TRUTH[field][0], store or TRUTH[field][1]
     tr = _urma(var, store)
     rows = []   # (day, band, y, served, X)
     rx = re.compile(r'"field": ?"%s"' % field)

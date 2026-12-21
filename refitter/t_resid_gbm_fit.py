@@ -61,7 +61,8 @@ def _log():
 
 
 def fit():
-    rows = w.load("t", _log())
+    from analysis.urma_blend_table_fit import GCS_STORE_T_LONG   # cloud: long t truth (the 25-day store would cut rows ~5x)
+    rows = w.load("t", _log(), GCS_STORE_T_LONG if os.environ.get("MYWEATHER_CACHE_MODE") == "gcs" else None)
     today = datetime.now().strftime("%Y-%m-%d")
     rows = [r for r in rows if r[0] < today]
     X = np.array([r[4] for r in rows], dtype=float)
