@@ -102,6 +102,11 @@ def _refit_one(spec, now):
         for step in spec["steps"]:
             _run_step(step)
         if not os.path.exists(out_path) or os.path.getmtime(out_path) == mtime:
+            if spec.get("may_skip"):   # 12-21: seasonal fitters (sea breeze in winter) write nothing when there is nothing to fit
+                _put_back(out_path, prev)
+                logging.warning(f"refitter: {name} skipped, fitter wrote nothing ({spec['may_skip']}); previous table stays live")
+                return {"attempted_at": now, "published": False, "skipped": True, "reason": f"skipped: {spec['may_skip']}",
+                        "fit_seconds": round(time.time() - t0, 1)}
             raise RuntimeError(f"fitter did not write {spec['out']}")
         with open(out_path) as f:
             new = json.load(f)
@@ -187,7 +192,7 @@ def refit(request):
         if st.get("published"):
             st["last_published_at"] = now
         else:
-            ok = False
+            ok = ok and bool(st.get("skipped"))
             st["last_published_at"] = prev_st.get("last_published_at")
         status["tables"][spec["name"]] = st
         if not DRY_RUN:   # written after every table, so a run killed midway still shows how far it got

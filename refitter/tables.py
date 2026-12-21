@@ -217,6 +217,7 @@ TABLES = [
         "name": "sr_sea_breeze_lsr_curated.json",
         "out": "weather_collector/data/sr_sea_breeze_lsr_curated.json",
         "steps": [{"module": "analysis.sr_sea_breeze_lsr_refit_stage2", "argv": []}],
+        "may_skip": "no sea_breeze sr rows in the window (seasonal; table from the last sea-breeze season stays live)",
         "guard": _guard(_sb_structure, "generated", _sb_hours, "nonzero"),
         "summary": lambda new, prev: (f"overall {new.get('overall_bias_wm2')} W/m², "
                                       f"{len(new.get('hourly_bias_wm2') or {})} hourly cells, "
