@@ -1,0 +1,22 @@
+# Roadmap to v0.8
+
+Set 12-21 with Joe. v0.8 is a claim, not a feature list:
+
+**The Cove forecast beats weather.gov on every field a person reads, at every lead, on independent truth, and keeps doing it
+without hand maintenance.**
+
+No date. v0.8 ships when all five gates pass. Gates 4-5 are plumbing and go first; gates 1-3 close as their dated reads land.
+Estimate: late January to mid-February 2027.
+
+| # | Gate | Exit criterion | Status 12-21 |
+|---|---|---|---|
+| 1 | Measure what a person feels | The vs-weather.gov table also on station/Mesonet truth for t, h and pp, where station truth is clean; a field counts as beating weather.gov only if it wins on both. dp, ws, wg and wd stay on URMA (station wind pool includes model and airport values), and the scoreboard says so. | URMA only: t +35%, ws +33%, wd +30%, pp +8%, dp +1% (all days). t model showed about half its URMA gain on stations. |
+| 2 | No field merely level | Every field x band is "winning" on the Losing list, or carries a ledger verdict that no available input moves it. | wg +0% (served = raw NBM), cc -3..+3%, pa 0-5 +0%. Candidates: ensemble pp (12-22), GEM t (12-29), ws residual model (>= 21 d), ECMWF gust (~01-10). |
+| 3 | The 10-day card wins | Card highs, lows and rain % for days 0-6 beat weather.gov at >= 10 valid days each. | Days 2+ graded on real weather.gov since 12-13; v0.7.224 average-with-weather.gov read ~01-04. |
+| 4 | Runs itself | Every served table refit by the cloud refitter (none by hand); a staleness alarm on each; a fallback serving more than one tick raises an alert; the digest writes nothing a deploy can ship. | t_resid_gbm refit by hand (45-d stop, v0.7.223); deploys ship HEAD only (12-21). |
+| 5 | Smaller machine | Code that cannot reach a served hour is deleted; docs/SERVED_PATH.md describes the whole system. | 6 modules disabled; HRRR correction stack reaches only t 0-1 h, h, sr, cm, pressure. |
+
+Out of scope for v0.8: new UI, area averages (Cove only), cloud layers beyond the GOES check (no independent truth).
+
+Order of work: 4 -> 5 -> 1, with 2 and 3 on their dated reads (12-22 ensemble pp, 12-28 t model, 12-29 GEM, 12-31 cc,
+~01-04 card, ~01-10 ECMWF gust).
