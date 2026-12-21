@@ -115,7 +115,8 @@ def main():
             for nm, pd in per.items():
                 g = day_block_gain(pd, holdout_only=False)
                 gh = day_block_gain({d: v for d, v in pd.items() if d >= holdout_start("t", b)})
-                print(f"  {b:>5}h {nm:<3} all {g['gain']:+5.1f}% [{g['lo']:+5.1f},{g['hi']:+5.1f}] {g['wins']}/{g['days']}d | holdout {gh['gain']:+5.1f}% [{gh['lo']:+5.1f},{gh['hi']:+5.1f}]")
+                fmt = lambda x: "  n/a" if x is None else f"{x:+5.1f}"
+                print(f"  {b:>5}h {nm:<3} all {fmt(g['gain'])}% [{fmt(g['lo'])},{fmt(g['hi'])}] {g['wins']}/{g['days']}d | holdout {fmt(gh['gain'])}% [{fmt(gh['lo'])},{fmt(gh['hi'])}]")
 
 
 if __name__ == "__main__":

@@ -67,6 +67,9 @@ def load(field):
 
 
 def main(argv):
+    if not argv:
+        print("usage: python -m analysis.resid_gbm_wf <t|dp> [--ridge] [--obs] [--record]  (manual test; no-arg digest run is a no-op)")
+        return
     field = argv[0]
     rec = "--record" in argv
     ridge = "--ridge" in argv
