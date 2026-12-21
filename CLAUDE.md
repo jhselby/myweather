@@ -169,7 +169,7 @@ Joe 12-13: "Every day we run the digest and talk about the next things to do, bu
 **The rules:**
 - **ALWAYS test on localhost before pushing frontend changes.** No exceptions. Load the page, open the affected card/feature, verify it works visually. If it can't be tested (collector-only change), say so explicitly.
 - PWA (frontend): `git add`, `git commit`, `git push`. That's it.
-- Collector (backend): `make deploy-collector`.
+- Collector (backend): `make deploy-collector`. Every `make deploy-*` ships the COMMITTED tree (`scripts/deploy_src.sh`, git archive HEAD), never the working tree: commit first; uncommitted code makes it refuse, and the digest's auto-refit table churn is left out (12-21: deploys had been shipping it).
 - Always deploy collector first if both changed, then verify GCS data, then commit frontend.
 - Don't suggest `make run-collector` when the next scheduled run is within 10 minutes.
 - After deploy, verify with logs: `gcloud functions logs read myweather-collector --region=us-east1 --limit=10 --gen2`
