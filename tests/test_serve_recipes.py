@@ -26,10 +26,14 @@ URMA = {"fitted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M"),
 PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False)   # tick fixtures from before v0.7.222 (t residual)
 
 
+from weather_collector.processors import t_resid_gbm as _tg
+TGBM = dict(json.loads(_tg.TABLE_PATH.read_text()), fit_through=datetime.now(timezone.utc).strftime("%Y-%m-%d"))   # fresh, as refit daily
+
+
 @pytest.fixture
 def docs(monkeypatch):
     def get(name, *a, **k):
-        return URMA if name == u.TABLE_NAME else BUNDLED
+        return URMA if name == u.TABLE_NAME else TGBM if name == _tg.TABLE else BUNDLED
     monkeypatch.setattr(runtime_tables, "get", get)
 
 
@@ -238,6 +242,7 @@ def test_t_gbm_pure_python_matches_sklearn_free_table():
     """The exported trees reproduce their own recorded base+leaf walk: a NaN feature row and a normal row both give finite output."""
     from weather_collector.processors import t_resid_gbm as g
     doc = json.loads(g.TABLE_PATH.read_text())
+    assert g.validate_table(doc) is None
     assert len(doc["features"]) == 18 and doc["shrink"] == 0.5
     nan = float("nan")
     for x in ([40.0] + [nan] * 17, [40.0, 38.0, 41.0, 39.0, -2.0, 1.0, -1.0, 12, 14, 8.0, 0.5, 0.8, 30.0, 200.0, -1.0, 0.0, 0, 1]):

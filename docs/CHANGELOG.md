@@ -1,4 +1,11 @@
 <details open>
+<summary><strong>v0.7.225 • December 21, 2026 (temperature error model now refits itself every night)</strong></summary>
+
+- No change to what you see. The temperature error model (v0.7.222) is now refit every night by the cloud refitter, on the same pair log and settings its walk-forward test used, instead of by hand. The collector reads the fresh table within about 10 minutes, and stops using the model if its table falls more than 4 days behind (was 45 days). The fit checks the collector's tree evaluator matches the fitting library exactly, and the refitter refuses a fit on fewer than 60,000 rows or half the previous fit's rows. First step of roadmap gate 4 (runs itself).
+
+</details>
+
+<details open>
 <summary><strong>v0.7.224 • December 21, 2026 (10-day card: highs and lows 2-5 days out now average in weather.gov)</strong></summary>
 
 - The 10-day card's highs for days 2-5 and lows for days 2-4 are now the average of our five-model number and weather.gov's. The five-model number shipped on December 13 on a backtest against NBM, because weather.gov's forecasts are not archived anywhere. The card has logged real weather.gov forecasts since then, and on those days (3-6 per lead day, scored on URMA) the average beats the five-model number on highs at days 2-5 by +26% (day 2 alone +38% [+17, +57]) and beats weather.gov on lows by +46% [+42, +58]. The five-model highs ran about 0.5 °F worse than weather.gov's at day 2. The sample is small; kill switch serve_card_nws_mean, and the card is graded only on forecasts issued from December 22.

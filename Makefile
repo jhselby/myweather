@@ -63,7 +63,7 @@ deploy-refitter:
 	  --entry-point=refit \
 	  --trigger-http \
 	  --no-allow-unauthenticated \
-	  --timeout=1800s \
+	  --timeout=3600s \
 	  --memory=16384MB \
 	  --cpu=4 \
 	  --max-instances=1 \

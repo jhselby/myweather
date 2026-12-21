@@ -1,6 +1,6 @@
 """t residual model (v0.7.222): served t (t_urmab) + 0.5 * a small gradient-boosted model's predicted error, 6-47 h.
 
-Fit by analysis/t_resid_gbm_fit.skip.py on URMA truth (walk-forward vs served, days after the last serve change: 6-11 +10.1% [+4.1,+15.6],
+Fit daily by the cloud refitter (refitter/t_resid_gbm_fit.py, v0.7.225; runtime_tables/t_resid_gbm.json) on URMA truth (walk-forward vs served, days after the last serve change: 6-11 +10.1% [+4.1,+15.6],
 12-23 +9.2% [+3.2,+14.4], 24-47 +7.1% [+1.4,+11.9]; vs logged station observations about half that, CIs span 0: ledger
 resid_gbm_wf_t_12_20 and resid_gbm_wf_t_obs_check_12_20). Trees are evaluated in pure Python from data/t_resid_gbm.json.
 Runs last in serve.RECIPES, after every field the features read has its final value. Kill switch: {"serve_t_gbm": false} in urma_blend_serve.json.
@@ -15,23 +15,44 @@ from pathlib import Path
 from .regime_classifier import classify_flow_regime, classify_synoptic_regime
 from . import urma_blend_shadow as u
 
-TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / "t_resid_gbm.json"
+TABLE = "t_resid_gbm.json"
+TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / TABLE
 LEADS = (6, 47)
 MAX_ADJ = 6.0          # °F, safety clamp on the applied correction
-MAX_AGE_DAYS = 45      # table older than this stops serving (refit by hand; tier 2)
+MAX_AGE_DAYS = 4       # fit_through older than this stops serving (refit daily in the cloud since v0.7.225; was 45 d by hand)
 SNAP = {"pt": None}    # pressure trend (hPa/3h) of the current snapshot, set by forecast_snapshot before the hour loop
-_doc = {}
+_warned = {}
 NAN = float("nan")
 
 
+def validate_table(doc):
+    """None when the table is usable; else the reason (runtime_tables rejects a GCS copy that fails this)."""
+    if not isinstance(doc, dict):
+        return "not a dict"
+    if not (isinstance(doc.get("features"), list) and len(doc["features"]) == 18):
+        return "features must list 18 names"
+    if not (isinstance(doc.get("trees"), list) and doc["trees"] and all(isinstance(t, list) and t for t in doc["trees"])):
+        return "trees missing or empty"
+    if not all(isinstance(n, list) and len(n) == 6 for t in doc["trees"] for n in t):
+        return "tree nodes must be 6-element lists"
+    if not isinstance(doc.get("base"), (int, float)) or doc.get("shrink") != 0.5:
+        return "base must be a number and shrink 0.5"
+    if not (isinstance(doc.get("flow"), dict) and isinstance(doc.get("syn"), dict)):
+        return "flow/syn code maps missing"
+    try:
+        date.fromisoformat(str(doc.get("fit_through"))[:10])
+    except ValueError:
+        return "fit_through is not a date"
+    return None
+
+
 def _table():
-    if "t" not in _doc:
-        try:
-            _doc["t"] = json.loads(TABLE_PATH.read_text())
-        except (OSError, ValueError) as e:
-            logging.warning(f"  ⚠  t_resid_gbm: table unreadable ({e})")
-            _doc["t"] = None
-    return _doc["t"]
+    try:
+        from .. import runtime_tables
+        return runtime_tables.get(TABLE, TABLE_PATH, validate_table)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  t_resid_gbm: table unreadable ({e})")
+        return None
 
 
 def _stale(doc, today=None):
@@ -95,9 +116,9 @@ def apply(entry, lead_h):
     if not doc:
         return False
     if _stale(doc):
-        if not _doc.get("stale_warned"):
-            logging.warning(f"  ⚠  t_resid_gbm: table fit_through {doc.get('fit_through')} older than {MAX_AGE_DAYS} d; not serving (refit analysis/t_resid_gbm_fit.skip.py)")
-            _doc["stale_warned"] = True
+        if not _warned.get(doc.get("fit_through")):
+            logging.warning(f"  ⚠  t_resid_gbm: table fit_through {doc.get('fit_through')} older than {MAX_AGE_DAYS} d; not serving (cloud refit failing? runtime_tables/_status.json)")
+            _warned[doc.get("fit_through")] = True
         return False
     adj = doc["shrink"] * predict(doc, features(entry, lead_h, doc))
     adj = max(-MAX_ADJ, min(MAX_ADJ, adj))

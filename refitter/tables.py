@@ -34,6 +34,7 @@ from weather_collector.processors.urma_blend_shadow import validate_table as _ur
 from weather_collector.processors.cove_value import validate_table as _cove_structure
 from weather_collector.processors.wind_cal import validate_table as _wind_cal_structure
 from weather_collector.processors.multiday import validate_table as _multiday_structure
+from weather_collector.processors.t_resid_gbm import validate_table as _tgbm_structure
 
 MIN_ROWS_RATIO = 0.5   # refuse a fit that saw < half the rows of the previous one
 
@@ -295,5 +296,13 @@ TABLES = [
         "steps": [{"module": "analysis.multiday_bias_fit", "call": "fit"}],
         "guard": _rows_guard(_multiday_structure, "n_rows_kept", 300),
         "summary": lambda new, prev: f"{len(new.get('bias') or {})} models, {new.get('n_rows_kept'):,} rows",
+    },
+    {   # t residual GBM (v0.7.222 LIVE at 6-47 h; refit here since v0.7.225, was by hand). Rolling cloud pair log (~30 d), URMA truth.
+        # The fit asserts the pure-Python evaluator equals sklearn. Collector stops serving it when fit_through is > 4 d old.
+        "name": "t_resid_gbm.json",
+        "out": "weather_collector/data/t_resid_gbm.json",
+        "steps": [{"module": "refitter.t_resid_gbm_fit", "call": "fit"}],
+        "guard": _rows_guard(_tgbm_structure, "n_rows_kept", 60_000),
+        "summary": lambda new, prev: f"{len(new.get('trees') or [])} trees, {new.get('n_rows_kept'):,} rows through {new.get('fit_through')}",
     },
 ]
