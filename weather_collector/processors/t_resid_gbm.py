@@ -1,6 +1,6 @@
 """t residual model (v0.7.222): served t (t_urmab) + 0.5 * a small gradient-boosted model's predicted error, 6-47 h.
 
-Fit by analysis/t_resid_gbm_fit.py on URMA truth (walk-forward vs served, days after the last serve change: 6-11 +10.1% [+4.1,+15.6],
+Fit by analysis/t_resid_gbm_fit.skip.py on URMA truth (walk-forward vs served, days after the last serve change: 6-11 +10.1% [+4.1,+15.6],
 12-23 +9.2% [+3.2,+14.4], 24-47 +7.1% [+1.4,+11.9]; vs logged station observations about half that, CIs span 0: ledger
 resid_gbm_wf_t_12_20 and resid_gbm_wf_t_obs_check_12_20). Trees are evaluated in pure Python from data/t_resid_gbm.json.
 Runs last in serve.RECIPES, after every field the features read has its final value. Kill switch: {"serve_t_gbm": false} in urma_blend_serve.json.
@@ -96,7 +96,7 @@ def apply(entry, lead_h):
         return False
     if _stale(doc):
         if not _doc.get("stale_warned"):
-            logging.warning(f"  ⚠  t_resid_gbm: table fit_through {doc.get('fit_through')} older than {MAX_AGE_DAYS} d; not serving (refit analysis/t_resid_gbm_fit.py)")
+            logging.warning(f"  ⚠  t_resid_gbm: table fit_through {doc.get('fit_through')} older than {MAX_AGE_DAYS} d; not serving (refit analysis/t_resid_gbm_fit.skip.py)")
             _doc["stale_warned"] = True
         return False
     adj = doc["shrink"] * predict(doc, features(entry, lead_h, doc))

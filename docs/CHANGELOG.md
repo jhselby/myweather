@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.224 • December 21, 2026 (10-day card: highs and lows 2-5 days out now average in weather.gov)</strong></summary>
+
+- The 10-day card's highs for days 2-5 and lows for days 2-4 are now the average of our five-model number and weather.gov's. The five-model number shipped on December 13 on a backtest against NBM, because weather.gov's forecasts are not archived anywhere. The card has logged real weather.gov forecasts since then, and on those days (3-6 per lead day, scored on URMA) the average beats the five-model number on highs at days 2-5 by +26% (day 2 alone +38% [+17, +57]) and beats weather.gov on lows by +46% [+42, +58]. The five-model highs ran about 0.5 °F worse than weather.gov's at day 2. The sample is small; kill switch serve_card_nws_mean, and the card is graded only on forecasts issued from December 22.
+- Temperature error model: the morning digest had been refitting its table every day (the fit script ran with the other analysis scripts), and v0.7.223 shipped that refit. Same recipe with one more day of data, so nothing served changed in kind; the fit script is now excluded from the digest and the table is refit by hand only. This release ships a fresh refit through December 20.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.223 • December 21, 2026 (temperature: the error model stops serving if it is not refit)</strong></summary>
 
 - No change to what you see today. The temperature error model added in v0.7.222 now stops serving on its own if its table is more than 45 days past its last fit, and temperature falls back to the URMA blend. The limit was declared in v0.7.222 but never checked, so a missed refit would have kept an aging correction in the forecast indefinitely.

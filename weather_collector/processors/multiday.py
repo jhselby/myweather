@@ -6,7 +6,8 @@ GFS, NBM, GEM, ICON via Open-Meteo) beats raw NBM on highs at days 1-5 (+16..23%
 day 1, where real weather.gov is in the pair log, beats weather.gov by +32.6% (highs) and +55.3% (lows). Days 6+ show no gain.
 So the card serves the debiased mean for highs on days 2-5 and lows on days 2-4 (today and tomorrow keep our corrected hourly).
 Biases: runtime table multiday_bias_curated.json (analysis/multiday_bias_fit.py, cloud refitter daily).
-Kill switch: {"serve_multiday": false} in urma_blend_serve.json.
+Kill switch: {"serve_multiday": false} in urma_blend_serve.json. v0.7.224: those cells are averaged with weather.gov
+(mean_with_nws, kill switch serve_card_nws_mean).
 
 The card is logged hourly to GCS multiday_log.json (served, weather.gov, candidate, each model) so days 2-9 can be graded
 against real weather.gov, which is not archived anywhere else.
@@ -193,6 +194,22 @@ def stamp(weather_data):
         logging.warning(f"  ⚠  multiday stamp failed ({e})")
 
 
+def mean_with_nws(serve, nws_t, today):
+    """v0.7.224: card highs days 2-5 / lows days 2-4 = mean(five-model debiased, weather.gov), in place. Live card log 12-13..12-20
+    (URMA, all runs, 3-6 valid days): highs d2-5 mean vs five-model +26.2% [-7.6, +50.3] (d2 +38.1% [+16.7, +57.1]), vs weather.gov
+    +12.0%; lows d2-4 mean vs weather.gov +46.0% [+42.2, +58.4], vs five-model +11.7%. The five-model serve was shipped on a
+    backtest against NBM (weather.gov is not archived). Kill switch serve_card_nws_mean; the log keeps both inputs."""
+    from datetime import date
+    for d, s in serve.items():
+        try:
+            ahead = (date.fromisoformat(d) - today).days
+        except ValueError:
+            continue
+        for k, days in (("hi", SERVE_HI_DAYS), ("lo", SERVE_LO_DAYS)):
+            if ahead in days and s.get(k) is not None and nws_t.get((d, k)) is not None:
+                s[k] = round((s[k] + nws_t[(d, k)]) / 2, 1)
+
+
 def finalize(weather_data, hourly_7day, nws_gridpoints):
     """v0.7.205: run AFTER the forecast snapshot write-back (collector.main), so the card's today/tomorrow numbers come from
     the FINAL served hourly temperatures. Before, compute_daily_extremes and the card ran inside build_weather_data, before
@@ -223,6 +240,8 @@ def finalize(weather_data, hourly_7day, nws_gridpoints):
     serve = derived.get("multiday_serve")
     if serve is not None and derived.get("tomorrow_night_low") is not None and "lo" in cand.get(tom, {}):
         serve[tom] = {"lo": round((derived["tomorrow_night_low"] + cand[tom]["lo"]) / 2, 1)}
+    if serve and nws_gridpoints and _serve_flag("serve_card_nws_mean"):
+        mean_with_nws(serve, _nws_periods(nws_gridpoints, "temperature", "temp"), now.date())
     # v0.7.207: the card's days 2-6 wind labels read the GFS-seamless hourly gusts, which run 2-4 mph high on the daytime peak
     # (URMA, Sep-Dec: NBM beats GFS +27.6% d2, +9.2 d3, +18.5 d4, +18.9 d5, +33.6 d6; NBM is the normal source for gusts).
     # Replace those gusts with NBM's (hours past the 48 h corrected forecast only). Kill switch serve_card_nbm_gust.

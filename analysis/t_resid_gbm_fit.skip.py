@@ -4,7 +4,7 @@ collector evaluates them in pure Python (no sklearn at runtime); --check proves 
 
   node = [feature, threshold, missing_go_to_left, left, right, value]; feature -1 = leaf (value).
 
-    PYTHONPATH=. .venv/bin/python -m analysis.t_resid_gbm_fit [--check]
+    PYTHONPATH=. .venv/bin/python analysis/t_resid_gbm_fit.skip.py [--check]   (manual refit; .skip so the digest never refits it)
 Rows whose applied layer is the GBM itself (tgbm) use forecast_urmab as the base (what served before the residual), so a refit never learns
 on top of its own correction.
 """

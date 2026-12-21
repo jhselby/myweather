@@ -17,6 +17,10 @@ from analysis.truth_compare import _urma_t
 from weather_collector.processors.multiday import periods
 
 URL = "https://data.wymancove.com/multiday_log.json"
+# v0.7.224 (12-21 PM): card highs d2-5 / lows d2-4 = mean(five-model, weather.gov). Grade those cells only on runs issued from
+# the first 07-09 ET run after the deploy, so the Losing list scores what is served now.
+NWS_MEAN_FROM = "2026-12-22"
+NWS_MEAN_CELLS = {("hi", n) for n in (2, 3, 4, 5)} | {("lo", n) for n in (2, 3, 4)}
 
 
 def _truth():
@@ -48,6 +52,8 @@ def per_day():
             for kind in ("hi", "lo"):
                 y = T.get((d, kind))
                 if y is None or c.get(kind) is None or w.get(kind) is None:
+                    continue
+                if (kind, n) in NWS_MEAN_CELLS and run[:10] < NWS_MEAN_FROM:
                     continue
                 out[(kind, n)][d] = (abs(w[kind] - y), abs(c[kind] - y), 1)
             for pk, wk, rk in (("pop_day", "day", "day"), ("pop_night", "night", "night")):

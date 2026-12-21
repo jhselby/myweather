@@ -260,3 +260,26 @@ def test_t_gbm_stale_table_leaves_t_urmab(docs, monkeypatch):
     e = _entry(12)
     serve.apply(e, 12)
     assert (e["t"], e["t_applied"]) == (_urmab("t"), "urmab") and "t_tgbm" not in e
+
+
+def test_card_mean_with_nws_only_served_cells():
+    """v0.7.224: card highs d2-5 / lows d2-4 average with weather.gov; d1 lows (tomorrow night blend) and d7+ (NBM) untouched."""
+    from datetime import date
+    from weather_collector.processors.multiday import mean_with_nws
+    today = date(2026, 12, 21)
+    serve = {"2026-12-22": {"lo": 30.0}, "2026-12-23": {"hi": 40.0, "lo": 30.0}, "2026-12-26": {"hi": 50.0, "lo": 40.0},
+             "2026-12-28": {"hi": 60.0, "lo": 50.0}}
+    nws = {(d, k): v + 4 for d, e in serve.items() for k, v in e.items()}
+    mean_with_nws(serve, nws, today)
+    assert serve["2026-12-22"] == {"lo": 30.0}                     # d1: tomorrow night's own blend
+    assert serve["2026-12-23"] == {"hi": 42.0, "lo": 32.0}         # d2 hi + lo
+    assert serve["2026-12-26"] == {"hi": 52.0, "lo": 40.0}         # d5: hi only
+    assert serve["2026-12-28"] == {"hi": 60.0, "lo": 50.0}         # d7: NBM, untouched
+
+
+def test_card_mean_with_nws_missing_nws_keeps_candidate():
+    from datetime import date
+    from weather_collector.processors.multiday import mean_with_nws
+    serve = {"2026-12-23": {"hi": 40.0}}
+    mean_with_nws(serve, {}, date(2026, 12, 21))
+    assert serve == {"2026-12-23": {"hi": 40.0}}
