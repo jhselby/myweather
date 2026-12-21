@@ -4,7 +4,7 @@ Features: served, raw NBM, HRRR (l1), weather.gov, their differences vs served, 
 pressure trend, precip, regime codes. Train on all valid days <= d - FIT_GAP_DAYS (expanding, min MIN_DAYS), refit every REFIT days, score
 the next day. Scored on rows 2-47 h by lead band, same rows as served. Day-block bootstrap through ship_rule.
 
-    PYTHONPATH=. .venv/bin/python -m analysis.resid_gbm_wf t|dp [--record]
+    PYTHONPATH=. .venv/bin/python -m analysis.resid_gbm_wf t|dp|ws [--record]
 """
 import json
 import re
@@ -17,12 +17,13 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import Ridge
 
 from analysis.ship_rule import FIT_GAP_DAYS, day_block_gain, holdout_start, record
+from analysis._truth import wind_open
 from analysis.truth_compare import _urma, _utc_hour
 from analysis.urma_blend_wf import LOG
 
 BANDS = [("2-5", 2, 6), ("6-11", 6, 12), ("12-23", 12, 24), ("24-47", 24, 48)]
 MIN_DAYS, REFIT, SHRINK = 21, 5, (1.0, 0.5)
-TRUTH = {"t": ("TMP", "urma_truth_t.json"), "dp": ("DPT", "urma_truth_dpt.json")}
+TRUTH = {"t": ("TMP", "urma_truth_t.json"), "dp": ("DPT", "urma_truth_dpt.json"), "ws": ("WIND", "urma_truth_wind.json")}
 ET = ZoneInfo("America/New_York")
 FLOW, SYN = {}, {}
 
@@ -60,7 +61,7 @@ def load(field):
             sv = r.get("forecast_urmab" if ap == "tgbm" else f"forecast_{ap}") if ap else None   # tgbm rows: base = what served before the residual
             if sv is None:
                 sv = r.get("forecast")
-            if b is None or hr is None or sv is None or tr.get(hr) is None:
+            if b is None or hr is None or sv is None or tr.get(hr) is None or not wind_open(r):
                 continue
             rows.append((vt[:10], b, tr[hr], sv, feats(r, sv, r.get("forecast_raw_nbm"), r.get("forecast_l1"), r.get("forecast_nws"), lead, vt), r.get("observed")))
     return rows
@@ -68,7 +69,7 @@ def load(field):
 
 def main(argv):
     if not argv:
-        print("usage: python -m analysis.resid_gbm_wf <t|dp> [--ridge] [--obs] [--record]  (manual test; no-arg digest run is a no-op)")
+        print("usage: python -m analysis.resid_gbm_wf <t|dp|ws> [--ridge] [--obs] [--record]  (manual test; no-arg digest run is a no-op)")
         return
     field = argv[0]
     rec = "--record" in argv
