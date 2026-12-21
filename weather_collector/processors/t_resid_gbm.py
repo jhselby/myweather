@@ -9,6 +9,7 @@ Fails closed: any missing input or unreadable table leaves t_urmab serving.
 import json
 import logging
 import math
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from .regime_classifier import classify_flow_regime, classify_synoptic_regime
@@ -31,6 +32,16 @@ def _table():
             logging.warning(f"  ⚠  t_resid_gbm: table unreadable ({e})")
             _doc["t"] = None
     return _doc["t"]
+
+
+def _stale(doc, today=None):
+    """True when the table's fit_through is missing, unparseable or more than MAX_AGE_DAYS old (fails closed)."""
+    try:
+        ft = date.fromisoformat(str(doc.get("fit_through"))[:10])
+    except ValueError:
+        return True
+    today = today or datetime.now(timezone.utc).date()
+    return (today - ft).days > MAX_AGE_DAYS
 
 
 def _switch():
@@ -82,6 +93,11 @@ def apply(entry, lead_h):
         return False
     doc = _table()
     if not doc:
+        return False
+    if _stale(doc):
+        if not _doc.get("stale_warned"):
+            logging.warning(f"  ⚠  t_resid_gbm: table fit_through {doc.get('fit_through')} older than {MAX_AGE_DAYS} d; not serving (refit analysis/t_resid_gbm_fit.py)")
+            _doc["stale_warned"] = True
         return False
     adj = doc["shrink"] * predict(doc, features(entry, lead_h, doc))
     adj = max(-MAX_ADJ, min(MAX_ADJ, adj))

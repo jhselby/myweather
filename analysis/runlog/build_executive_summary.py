@@ -1493,7 +1493,8 @@ def selector_status():
         else:
             out.append("    nothing losing with >= 5 days: work the largest 'level' gap or a new input")
         if thin:
-            out.append(f"    thin (too few days since the change, not trusted): " + ", ".join(f"{r['field']} {r['band']} {r['gain']:+.0f}%" for r in thin))
+            # 12-21: errors, not %: card rows are one value per day, so a near-perfect weather.gov day (0.16 F) made a 2.8 F card miss read -1701%
+            out.append(f"    thin (too few days since the change, not trusted; served vs base error): " + ", ".join(f"{r['field']} {r['band']} {r['served']:.3g} vs {r['base']:.3g} ({r['days']} d)" for r in thin))
         lv = [r for r in ll["rows"] if r["state"] == "level" and not r["mixed"]]
         if lv:
             out.append("    level (not yet beating it): " + ", ".join(f"{r['field']} {r['band']} {r['gain']:+.1f}%" for r in lv))

@@ -242,3 +242,21 @@ def test_t_gbm_pure_python_matches_sklearn_free_table():
     nan = float("nan")
     for x in ([40.0] + [nan] * 17, [40.0, 38.0, 41.0, 39.0, -2.0, 1.0, -1.0, 12, 14, 8.0, 0.5, 0.8, 30.0, 200.0, -1.0, 0.0, 0, 1]):
         assert abs(g.predict(doc, x)) < 20
+
+
+def test_t_gbm_stale_table_stops_serving():
+    """MAX_AGE_DAYS is enforced: a table fit more than 45 d ago (or with no fit_through) does not serve."""
+    from datetime import date, timedelta
+    from weather_collector.processors import t_resid_gbm as g
+    today = date(2027, 3, 1)
+    assert g._stale({"fit_through": str(today - timedelta(days=g.MAX_AGE_DAYS))}, today) is False
+    assert g._stale({"fit_through": str(today - timedelta(days=g.MAX_AGE_DAYS + 1))}, today) is True
+    assert g._stale({}, today) is True and g._stale({"fit_through": "bad"}, today) is True
+
+
+def test_t_gbm_stale_table_leaves_t_urmab(docs, monkeypatch):
+    from weather_collector.processors import t_resid_gbm as g
+    monkeypatch.setattr(g, "_stale", lambda doc, today=None: True)
+    e = _entry(12)
+    serve.apply(e, 12)
+    assert (e["t"], e["t_applied"]) == (_urmab("t"), "urmab") and "t_tgbm" not in e

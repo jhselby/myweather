@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.223 • December 21, 2026 (temperature: the error model stops serving if it is not refit)</strong></summary>
+
+- No change to what you see today. The temperature error model added in v0.7.222 now stops serving on its own if its table is more than 45 days past its last fit, and temperature falls back to the URMA blend. The limit was declared in v0.7.222 but never checked, so a missed refit would have kept an aging correction in the forecast indefinitely.
+- Digest: two scripts that failed this morning were fixed (resid_gbm_wf needed an argument; urma_blend_models crashed on an empty holdout). The residual-model test now also covers wind speed: +1.6..+4.2% vs served, only 24-47 h clears zero on 14 days, so wind speed is unchanged.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.222 • December 20, 2026 (temperature 6-47 h: a small model corrects the blend's leftover error)</strong></summary>
 
 - Temperature at 6-47 h is now the URMA blend plus half of what a small gradient-boosted model predicts its error will be, from the sources, wind, cloud, sun, pressure trend and regime. Walk-forward on URMA, only on forecasts issued under today's serve: 6-11 h +10.1% [+4.1, +15.6], 12-23 h +9.2% [+3.2, +14.4], 24-47 h +7.1% [+1.4, +11.9], both halves positive in each band. Against the logged station observations the gain is about half that and its intervals span zero (+4.3% / +3.5% / +2.2%), so expect a smaller felt gain than the URMA numbers. The correction is small (about 0.2 °F on average, clamped at 6 °F). Tier 2: kill switch serve_t_gbm; dew point showed no gain and is unchanged. 2-5 h is not served (3 days of data since its last change).
