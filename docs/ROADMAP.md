@@ -31,3 +31,9 @@ Out of scope for v0.8: new UI, area averages (Cove only), cloud layers beyond th
 
 Order of work: 4 -> 5 -> 1, with 2 and 3 on their dated reads (12-22 ensemble pp, 12-28 t model, 12-29 GEM, 12-31 cc,
 ~01-04 card, ~01-10 ECMWF gust).
+
+## After v0.8
+
+**v0.9 (direction only; dated milestones are set the day v0.8 ships):** beat weather.gov on the days that matter, not just on
+average. Score the forecast's big misses (share of hours badly wrong, worst-day error) on fronts, storms, sea-breeze days and
+gale gusts, where a person remembers the forecast. Plan one stage ahead in detail; never date a stage before the one before it ships.
