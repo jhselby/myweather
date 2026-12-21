@@ -1,9 +1,10 @@
 deploy-collector:
+	SRC=$$(scripts/deploy_src.sh) && \
 	gcloud functions deploy myweather-collector \
 	  --gen2 \
 	  --runtime=python311 \
 	  --region=us-east1 \
-	  --source=. \
+	  --source=$$SRC \
 	  --entry-point=run \
 	  --trigger-http \
 	  --no-allow-unauthenticated \
@@ -28,11 +29,12 @@ logs:
 # Publisher — runs the 6 dashboard-data rollups hourly, publishes JSON to GCS
 # for the debug page. See publisher/main.py.
 deploy-publisher:
+	SRC=$$(scripts/deploy_src.sh) && \
 	gcloud functions deploy myweather-publisher \
 	  --gen2 \
 	  --runtime=python311 \
 	  --region=us-east1 \
-	  --source=. \
+	  --source=$$SRC \
 	  --entry-point=publish \
 	  --trigger-http \
 	  --no-allow-unauthenticated \
@@ -52,11 +54,12 @@ logs-publisher:
 # the collector reads them via weather_collector/runtime_tables.py, so a refit
 # goes live without a collector deploy or the Mac digest. See refitter/main.py.
 deploy-refitter:
+	SRC=$$(scripts/deploy_src.sh) && \
 	gcloud functions deploy myweather-refitter \
 	  --gen2 \
 	  --runtime=python311 \
 	  --region=us-east1 \
-	  --source=. \
+	  --source=$$SRC \
 	  --entry-point=refit \
 	  --trigger-http \
 	  --no-allow-unauthenticated \
@@ -87,11 +90,12 @@ logs-refitter:
 # gs://myweather-data/nbm_backfill/YYYYMMDD_HH.json per cycle. Resume-friendly.
 # Deploy once; invoke repeatedly with ?start_date=&num_days= until 120d covered.
 deploy-nbm-backfill:
+	SRC=$$(scripts/deploy_src.sh) && \
 	gcloud functions deploy myweather-nbm-backfill \
 	  --gen2 \
 	  --runtime=python311 \
 	  --region=us-east1 \
-	  --source=. \
+	  --source=$$SRC \
 	  --entry-point=backfill \
 	  --trigger-http \
 	  --no-allow-unauthenticated \
@@ -112,11 +116,12 @@ logs-nbm-backfill:
 # NBM hourly ingester — fetches freshest NBM cycle each hour, writes
 # nbm_point_extract.json to GCS for the collector to stamp raw_nbm from.
 deploy-nbm-ingester:
+	SRC=$$(scripts/deploy_src.sh) && \
 	gcloud functions deploy myweather-nbm-ingest \
 	  --gen2 \
 	  --runtime=python311 \
 	  --region=us-east1 \
-	  --source=. \
+	  --source=$$SRC \
 	  --entry-point=nbm_ingest \
 	  --trigger-http \
 	  --no-allow-unauthenticated \
