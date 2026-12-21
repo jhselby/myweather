@@ -1,0 +1,9 @@
+{"note": "v0.8 milestones (docs/ROADMAP.md). Set done to the date a gate passed; waiting_on_weather true when a rain read lacks wet days. Behind = past due + 3 d and not done.",
+ "gates": [
+  {"id": "4", "name": "Runs itself (t model refit in cloud, staleness + fallback alarms)", "due": "2026-12-31", "done": null},
+  {"id": "5", "name": "Smaller machine (unreachable code deleted)", "due": "2027-01-10", "done": null},
+  {"id": "1", "name": "Station-truth table for t/h/pp", "due": "2027-01-10", "done": null},
+  {"id": "2", "name": "No field merely level (win or ledger verdict)", "due": "2027-01-24", "done": null, "waiting_on_weather": false},
+  {"id": "3", "name": "10-day card beats weather.gov d0-6", "due": "2027-01-24", "done": null},
+  {"id": "v0.8", "name": "v0.8 ships", "due": "2027-01-31", "done": null}
+ ]}

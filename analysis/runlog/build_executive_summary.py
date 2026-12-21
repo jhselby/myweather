@@ -1449,6 +1449,34 @@ def losing_ledger_closed(rows, today, max_age_days=3):
     return out
 
 
+ROADMAP = HERE / "roadmap.json"
+BEHIND_GRACE_DAYS = 3
+
+
+def roadmap_lines(today=None):
+    """12-21: v0.8 milestones (docs/ROADMAP.md) with due dates; a gate more than BEHIND_GRACE_DAYS past due and not done is BEHIND."""
+    from datetime import date
+    today = today or date.today()
+    try:
+        gates = json.loads(ROADMAP.read_text())["gates"]
+    except (OSError, ValueError, KeyError) as e:
+        return [f"  ⚠ roadmap unreadable ({e})"]
+    out = ["  🗺  ROADMAP TO v0.8 (docs/ROADMAP.md; behind = > 3 d past due, not done)"]
+    for g in gates:
+        due = date.fromisoformat(g["due"])
+        late = (today - due).days
+        if g.get("done"):
+            st = f"done {g['done']}"
+        elif late > BEHIND_GRACE_DAYS:
+            st = "waiting on weather (rain reads lack wet days)" if g.get("waiting_on_weather") else f"🔴 BEHIND {late} d"
+        elif late >= 0:
+            st = f"due now ({late} d past)"
+        else:
+            st = f"{-late} d left"
+        out.append(f"    gate {g['id']:<4} due {g['due']}  {st:<22} {g['name']}")
+    return out
+
+
 def selector_status():
     """Selector block for the head of the digest (CLAUDE.md §0a). The selector
     is the work; the sentries below it are health checks. Grade = Selector
@@ -1623,6 +1651,7 @@ def selector_status():
             out.append(f"  wind on URMA, open directions (served vs raw NBM, 2-47h; - = served worse): {' · '.join(wind)}")
     except (OSError, json.JSONDecodeError, KeyError, TypeError) as e:
         out.append(f"  ⚠ cc on URMA unreadable ({e})")
+    out.extend(roadmap_lines())
     try:
         work = SELECTOR_WORK.read_text().strip()
         from datetime import datetime

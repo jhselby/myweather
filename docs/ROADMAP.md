@@ -5,8 +5,19 @@ Set 12-21 with Joe. v0.8 is a claim, not a feature list:
 **The Cove forecast beats weather.gov on every field a person reads, at every lead, on independent truth, and keeps doing it
 without hand maintenance.**
 
-No date. v0.8 ships when all five gates pass. Gates 4-5 are plumbing and go first; gates 1-3 close as their dated reads land.
-Estimate: late January to mid-February 2027.
+Milestones (set 12-21 so we know when we are behind; the digest prints them daily from analysis/runlog/roadmap.json and flags
+a gate BEHIND when it is more than 3 days past due and not done):
+
+| Due | Milestone |
+|---|---|
+| 2026-12-31 | Gate 4: runs itself |
+| 2027-01-10 | Gate 5: smaller machine; Gate 1: station-truth table |
+| 2027-01-24 | Gate 2: every level field has a win or a verdict; Gate 3: card verdict |
+| 2027-01-31 | **v0.8 ships** |
+
+Risk outside our control: the rain reads (pp, pa) need wet days. A dry January can stall gate 2 on rain without the work being
+behind; then roadmap.json marks it waiting_on_weather and the digest says so instead of BEHIND. Mark a gate done by setting
+its "done" date in roadmap.json.
 
 | # | Gate | Exit criterion | Status 12-21 |
 |---|---|---|---|
