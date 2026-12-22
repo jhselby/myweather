@@ -60,18 +60,6 @@ KNOWN_LIVE_PIPELINES = {
         "since": "v0.6.366 (wg) / v0.6.370 (ws)",
         "date": "2026-07-20",
     },
-    "h_c1h_orthogonality": {
-        "target": "C1h trend-direction axis in confidence_layer.py "
-                  "(_C1H_CELLS + _C1H_CO_AXIS_GATE)",
-        "since": "v0.6.316",
-        "date": "2026-07-10",
-    },
-    "h_cloud_disagreement_orthogonality": {
-        "target": "C1d KBOS-vs-KBVY σ axis in confidence_layer.py "
-                  "(c1d_curated.json loader)",
-        "since": "Stage 3",
-        "date": "2026-07-08",
-    },
     "h_ch_persistence_blend": {
         "target": "ch persistence gate (chp) — L4-vs-persistence regime gate",
         "since": "v0.6.358",
@@ -278,13 +266,11 @@ SHIP_RESOLUTION_SCRIPTS = frozenset({
     "l3_regime_lead_analysis",
     "l4_regime_lead_analysis",
     "l5_solar_analysis",
-    "c1_calibration_audit",
     "c1_stage4_audit",
     "production_whatif",
     # Orthogonality checks emit per-axis-pair verdicts — sufficient for the
     # promote/kill signals they're designed to give.
     "h_c1g_orthogonality",
-    "h_cloud_disagreement_orthogonality",
     "h_hsf_orthogonality",
     "h_precip_fc_orthogonality",
     "h_pre_front_orthogonality",
@@ -313,12 +299,10 @@ TOOL_QUESTION_GROUPS = {
         "production_whatif",                # simulates the actual pipeline
     },
     "calibration_drift": {
-        "c1_calibration_audit",
-        "c1_stage4_audit",
+            "c1_stage4_audit",
     },
     "orthogonality": {
         "h_c1g_orthogonality",
-        "h_cloud_disagreement_orthogonality",
         "h_hsf_orthogonality",
         "h_precip_fc_orthogonality",
         "h_pre_front_orthogonality",
@@ -2305,8 +2289,6 @@ def main():
     # after C1h had been rendering "GATE CLEARED — ready to ship" for
     # three consecutive mornings post-ship (v0.6.393 8-05, v0.6.396 8-08).
     _NARROW_PROMOTE_GATES = {
-        "C1H_SHIP_CELLS": ("C1h", 7, "h_c1h_orthogonality"),
-        "C1D_SHIP_CELLS": ("C1d", 7, "h_cloud_disagreement_orthogonality"),
         "PRE_FRONTAL_SHIP_CELLS": ("pre-frontal", 7, "h_pre_front_orthogonality"),
         "H_L4_ADD_CANDIDATES": ("h/l4 narrow-add", 7, None),
     }
@@ -2436,8 +2418,6 @@ def main():
             "LSR_ENABLED": None,
             "LT_ENABLED": "r5_cove_analysis",
             "LC_ENABLED": "lc_fit",
-            "C1H_SHIP_CELLS": "c1h_curate",
-            "C1D_SHIP_CELLS": "c1d_curate",
             "PRE_FRONTAL_SHIP_CELLS": "h_pre_front_orthogonality",
             "H_L4_ADD_CANDIDATES": "h_full_regime_sweep",
         }

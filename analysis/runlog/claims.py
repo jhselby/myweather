@@ -58,7 +58,7 @@ def _claim_bool_ship(verdict):
 
 
 def _claim_marginal_ship_cells(curated_json_name: str, allow_empty: bool = False):
-    """Read a marginal-axis curated table (c1h_curated.json / c1d_curated.json /
+    """Read a marginal-axis curated table (
     pre_frontal_curated.json) and return the sorted list of SHIP cells as
     [[field, band], ...]. Used to track the "N-day narrow-promote gate" — the
     axis is ready to flip when the SHIP scope has been stable for N consecutive
@@ -169,14 +169,12 @@ def compute_claims(state: dict) -> dict:
     # entire Lc code-shipped-but-gated-OFF window.
     v = state.get("lc_fit", {}).get("verdict")
     claims["LC_ENABLED"] = _claim_lc_enabled(v)
-    # C1H_SHIP_CELLS + C1D_SHIP_CELLS — 7-day narrow-promote gates for the
+    # 7-day narrow-promote gates for the
     # marginal-axis Stage 3 tables. Same aspirational-text situation as
     # LC_ENABLED: memory + debug page have showed "day N/7" for weeks
     # without any counter behind them. Streak walker treats the sorted
     # SHIP-cell list as a claim; consecutive days with identical set
     # advance the gate.
-    claims["C1H_SHIP_CELLS"] = _claim_marginal_ship_cells("c1h_curated.json")
-    claims["C1D_SHIP_CELLS"] = _claim_marginal_ship_cells("c1d_curated.json")
     # PRE_FRONTAL_SHIP_CELLS — 7-day narrow-promote gate for pre-frontal
     # widening. Wired 2026-07-12 v0.6.328d — closes the last aspirational
     # "no counter wired" gate flagged on the debug page. SHIP cells come

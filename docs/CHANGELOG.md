@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.229 • December 22, 2026 (more dead analysis deleted, gate 5 step 3)</strong></summary>
+
+- No change to what you see or to the collector. Seven morning-digest scripts and two data tables for the trend-direction (C1h) and cloud-disagreement (C1d) confidence axes are deleted, with their ship-gate claims and registry lines. The confidence layer they fed was removed in v0.7.227. The cross-run-spread stamp and its quintile edges stay: the live learned selector (sr) reads them as a feature.
+- Architecture: the digest's claim tracker drops the C1h/C1d ship gates; no served path changes.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.228 • December 22, 2026 (dead analysis deleted, gate 5 step 2)</strong></summary>
 
 - No change to what you see or to the collector. The six morning-digest scripts and four data tables for the dew point and humidity residual-persistence gates are deleted, along with their registry lines. They tested modules removed in v0.7.227, and nothing served read their output. The digest runs six fewer scripts.
