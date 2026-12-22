@@ -1,5 +1,5 @@
 {
- "version": "v0.7.227",
+ "version": "v0.7.228",
  "components": [
   {
    "name": "HRRR cascade",
@@ -69,6 +69,13 @@
   "t_resid_gbm.json"
  ],
  "changes": [
+  {
+   "version": "v0.7.228",
+   "date": "December 22, 2026",
+   "iso": "2026-12-22",
+   "title": "dead analysis deleted, gate 5 step 2",
+   "change": "the digest's analysis set shrinks by the dp/h residual-persistence gate walkers; no served path changes."
+  },
   {
    "version": "v0.7.227",
    "date": "December 22, 2026",
@@ -499,6 +506,12 @@
  ],
  "releases": [
   {
+   "version": "v0.7.228",
+   "date": "December 22, 2026",
+   "iso": "2026-12-22",
+   "title": "dead analysis deleted, gate 5 step 2"
+  },
+  {
    "version": "v0.7.227",
    "date": "December 22, 2026",
    "iso": "2026-12-22",
@@ -563,12 +576,6 @@
    "date": "December 17, 2026",
    "iso": "2026-12-17",
    "title": "cloud cover 24-47h: mean of NBM and weather.gov"
-  },
-  {
-   "version": "v0.7.216",
-   "date": "December 17, 2026",
-   "iso": "2026-12-17",
-   "title": "snapshots keep the rain/snow call"
   }
  ],
  "layers": {

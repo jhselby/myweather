@@ -37,7 +37,6 @@ REGISTRY = {
     "clp":         {"curated": "cl_persistence_gate_curated.json",     "excludes": {"frontal"}, "status": "SHADOW"},
     "wdp":         {"curated": "wd_persistence_gate_curated.json",     "excludes": {"frontal"}, "status": "LIVE", "candidate": True},
     "wg_residual": {"curated": "wg_residual_persistence_curated.json", "excludes": set(),       "status": "SHADOW", "candidate": True},
-    "dp_residual": {"curated": "dp_residual_persistence_curated.json", "excludes": set(),       "status": "SHADOW"},
     # v0.6.418 (2026-08-15) — pr L2 whitelist joins the same 7-day stability
     # tracker. Curated JSON emitted by pr_l2_regime_lead_retro.py with fire
     # set = live SHIPPED_CELLS + today's BOTH-WIN candidates. Streak clears

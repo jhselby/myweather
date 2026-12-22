@@ -115,13 +115,6 @@ KNOWN_LIVE_PIPELINES = {
         "since": "v0.6.354",
         "date": "2026-07-17",
     },
-    "h_dp_residual_persistence_stage2": {
-        "target": "dp residual persistence gate (dprp) — regime x lead_band "
-                  "L2-residual add-on (dp_residual_persistence.py, ENABLED=False "
-                  "pending 7-day flip gate)",
-        "since": "v0.6.380",
-        "date": "2026-07-25",
-    },
     "l5_solar_analysis": {
         "target": "Lsr base solar_correction (solar_correction.py, "
                   "ENABLED=True). Script's 'flip solar_correction.ENABLED = True' "
@@ -348,7 +341,6 @@ CONFIRMATION_STREAK_DAYS = 7
 # resolution to apply; otherwise Step 1 emits standalone as before.
 COMPANION_PAIRS = {
     "r5_cove_analysis": "r5_audit",
-    "h_dp_residual_persistence_stage1": "h_dp_residual_persistence_stage2",
     "h_wg_residual_persistence_stage1": "h_wg_residual_persistence_stage2",
 }
 

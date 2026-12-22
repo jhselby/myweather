@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.228 • December 22, 2026 (dead analysis deleted, gate 5 step 2)</strong></summary>
+
+- No change to what you see or to the collector. The six morning-digest scripts and four data tables for the dew point and humidity residual-persistence gates are deleted, along with their registry lines. They tested modules removed in v0.7.227, and nothing served read their output. The digest runs six fewer scripts.
+- Architecture: the digest's analysis set shrinks by the dp/h residual-persistence gate walkers; no served path changes.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.227 • December 22, 2026 (dead code deleted, gate 5 step 1)</strong></summary>
 
 - No change to what you see. Six correction modules that were switched off and that nothing imported are deleted (about 1,900 lines): the confidence layer, the dew point and humidity residual-persistence gates, the marine-layer correction, the wind-speed bias gate, and the shared helper only they used. The collector's forecasts are unchanged because none of them ran.
