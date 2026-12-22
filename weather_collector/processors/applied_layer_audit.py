@@ -57,11 +57,6 @@ STATE_READ_TABLE = [
         "derived.state.regime_synoptic",
         r'derived\[["\']state["\']\]\s*=',
     ),
-    (
-        "weather_collector/processors/confidence_layer.py",
-        "derived.state.regime_synoptic",
-        r'derived\[["\']state["\']\]\s*=',
-    ),
 ]
 
 

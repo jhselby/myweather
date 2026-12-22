@@ -36,7 +36,6 @@ DEBUG_HTML = REPO / "model.html"
 # _prodKey/_applied all must cover every entry.
 SPECIALIST_KEY_MAP = {
     "dp_bias_persistence.py":     ("dpbp", ["dp"]),
-    "ws_bias_persistence.py":     ("wsbp", ["ws"]),
     "wd_persistence.py":          ("wdp",  ["wd"]),
     "ch_persistence_gate.py":     ("chp",  ["ch"]),
     "cl_persistence_gate.py":     ("clp",  ["cl"]),

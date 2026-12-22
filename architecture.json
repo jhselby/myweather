@@ -1,5 +1,5 @@
 {
- "version": "v0.7.226",
+ "version": "v0.7.227",
  "components": [
   {
    "name": "HRRR cascade",
@@ -69,6 +69,13 @@
   "t_resid_gbm.json"
  ],
  "changes": [
+  {
+   "version": "v0.7.227",
+   "date": "December 22, 2026",
+   "iso": "2026-12-22",
+   "title": "dead code deleted, gate 5 step 1",
+   "change": "the collector's processors shrink by six unreachable modules; the HRRR correction stack loses its dormant confidence and residual-persistence layers."
+  },
   {
    "version": "v0.7.226",
    "date": "December 22, 2026",
@@ -492,6 +499,12 @@
  ],
  "releases": [
   {
+   "version": "v0.7.227",
+   "date": "December 22, 2026",
+   "iso": "2026-12-22",
+   "title": "dead code deleted, gate 5 step 1"
+  },
+  {
    "version": "v0.7.226",
    "date": "December 22, 2026",
    "iso": "2026-12-22",
@@ -556,12 +569,6 @@
    "date": "December 17, 2026",
    "iso": "2026-12-17",
    "title": "snapshots keep the rain/snow call"
-  },
-  {
-   "version": "v0.7.215",
-   "date": "December 16, 2026",
-   "iso": "2026-12-16",
-   "title": "t 2-5h back to the old value"
   }
  ],
  "layers": {
@@ -597,152 +604,152 @@
    "cells": {
     "cc": {
      "0-5": {
-      "shift": 13.071,
+      "shift": 13.32,
       "verdict": "SKIP",
-      "improve_pct": -12.51,
-      "n": 9477
+      "improve_pct": -10.95,
+      "n": 9542
      },
      "5-20": {
-      "shift": 13.411,
+      "shift": 13.019,
       "verdict": "SKIP",
-      "improve_pct": -16.9,
-      "n": 3119
+      "improve_pct": -16.73,
+      "n": 3296
      },
      "20-50": {
-      "shift": 5.236,
+      "shift": 4.301,
       "verdict": "SKIP",
-      "improve_pct": -1.69,
-      "n": 1726
+      "improve_pct": -1.71,
+      "n": 1788
      },
      "50-80": {
-      "shift": -21.538,
+      "shift": -21.814,
       "verdict": "SHIP",
-      "improve_pct": 20.32,
-      "n": 1588
+      "improve_pct": 19.89,
+      "n": 1599
      },
      "80-95": {
-      "shift": -39.407,
+      "shift": -39.388,
       "verdict": "SHIP",
-      "improve_pct": 31.43,
-      "n": 1387
+      "improve_pct": 30.98,
+      "n": 1388
      },
      "95-100": {
-      "shift": -35.536,
+      "shift": -35.136,
       "verdict": "SHIP",
-      "improve_pct": 10.88,
-      "n": 17550
+      "improve_pct": 9.12,
+      "n": 17186
      }
     },
     "cl": {
      "0-5": {
-      "shift": 6.425,
+      "shift": 7.083,
       "verdict": "SKIP",
-      "improve_pct": -38.83,
-      "n": 18173
+      "improve_pct": -36.41,
+      "n": 17772
      },
      "5-20": {
-      "shift": 14.908,
+      "shift": 14.77,
       "verdict": "SKIP",
-      "improve_pct": -18.5,
-      "n": 4387
+      "improve_pct": -18.33,
+      "n": 4529
      },
      "20-50": {
-      "shift": 9.453,
+      "shift": 8.719,
       "verdict": "SKIP",
-      "improve_pct": -1.56,
-      "n": 2146
+      "improve_pct": -1.89,
+      "n": 2204
      },
      "50-80": {
-      "shift": -17.111,
+      "shift": -17.899,
       "verdict": "SHIP",
-      "improve_pct": 4.31,
-      "n": 1547
+      "improve_pct": 5.05,
+      "n": 1595
      },
      "80-95": {
-      "shift": -34.259,
+      "shift": -34.353,
       "verdict": "SHIP",
-      "improve_pct": 9.47,
-      "n": 960
+      "improve_pct": 9.66,
+      "n": 979
      },
      "95-100": {
-      "shift": -26.62,
+      "shift": -27.311,
       "verdict": "SKIP",
-      "improve_pct": -21.54,
-      "n": 7346
+      "improve_pct": -20.56,
+      "n": 7432
      }
     },
     "cm": {
      "0-5": {
-      "shift": 5.055,
+      "shift": 5.354,
       "verdict": "SKIP",
-      "improve_pct": -59.81,
-      "n": 17904
+      "improve_pct": -54.26,
+      "n": 17989
      },
      "5-20": {
-      "shift": 0.267,
+      "shift": 0.35,
       "verdict": "SKIP",
-      "improve_pct": -1.03,
-      "n": 1952
+      "improve_pct": -1.29,
+      "n": 1974
      },
      "20-50": {
-      "shift": -20.767,
+      "shift": -20.752,
       "verdict": "SHIP",
-      "improve_pct": 41.15,
-      "n": 1370
+      "improve_pct": 41.07,
+      "n": 1373
      },
      "50-80": {
-      "shift": -46.582,
+      "shift": -46.269,
       "verdict": "SHIP",
-      "improve_pct": 55.53,
-      "n": 1513
+      "improve_pct": 55.05,
+      "n": 1494
      },
      "80-95": {
-      "shift": -69.665,
+      "shift": -69.457,
       "verdict": "SHIP",
-      "improve_pct": 67.9,
-      "n": 1031
+      "improve_pct": 67.49,
+      "n": 1015
      },
      "95-100": {
-      "shift": -77.234,
+      "shift": -76.964,
       "verdict": "SHIP",
-      "improve_pct": 66.12,
-      "n": 10789
+      "improve_pct": 65.85,
+      "n": 10666
      }
     },
     "ch": {
      "0-5": {
-      "shift": 4.796,
+      "shift": 4.305,
       "verdict": "SKIP",
-      "improve_pct": -43.66,
-      "n": 18820
+      "improve_pct": -49.59,
+      "n": 19293
      },
      "5-20": {
-      "shift": 1.931,
+      "shift": 1.65,
       "verdict": "SKIP",
-      "improve_pct": -4.04,
-      "n": 2133
+      "improve_pct": -3.52,
+      "n": 2111
      },
      "20-50": {
-      "shift": -25.361,
+      "shift": -25.548,
       "verdict": "SHIP",
-      "improve_pct": 41.69,
-      "n": 3112
+      "improve_pct": 42.43,
+      "n": 3102
      },
      "50-80": {
-      "shift": -46.087,
+      "shift": -46.868,
       "verdict": "SHIP",
-      "improve_pct": 62.09,
-      "n": 10122
+      "improve_pct": 63.03,
+      "n": 9676
      },
      "80-95": {
-      "shift": -47.247,
+      "shift": -48.125,
       "verdict": "SHIP",
-      "improve_pct": 68.82,
-      "n": 372
+      "improve_pct": 66.38,
+      "n": 329
      }
     }
    },
-   "fit_generated_at": "2026-12-21T13:36:53.213303+00:00"
+   "fit_generated_at": "2026-12-22T13:24:27.842664+00:00"
   }
  }
 }

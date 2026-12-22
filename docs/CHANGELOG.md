@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.227 • December 22, 2026 (dead code deleted, gate 5 step 1)</strong></summary>
+
+- No change to what you see. Six correction modules that were switched off and that nothing imported are deleted (about 1,900 lines): the confidence layer, the dew point and humidity residual-persistence gates, the marine-layer correction, the wind-speed bias gate, and the shared helper only they used. The collector's forecasts are unchanged because none of them ran.
+- Architecture: the collector's processors shrink by six unreachable modules; the HRRR correction stack loses its dormant confidence and residual-persistence layers.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.226 • December 22, 2026 (the system now alarms on a stale table or a stuck fallback)</strong></summary>
 
 - No change to what you see. Two new digest alarms: a served recipe that stays on its fallback for more than one 10-minute run (the collector now counts consecutive runs per field, so the top-of-hour NBM lag no longer looks like a failure), and any cloud-refit table, or the refitter itself, not refit within 36 hours. Both print in the digest's alert block.
