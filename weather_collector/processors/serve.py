@@ -128,10 +128,19 @@ def update_log(doc, day, fb):
     days = doc.setdefault("days", {})
     d = days.setdefault(day, {"ticks": 0, "fallback_ticks": 0, "by_field": {}})
     d["ticks"] += 1
+    # streak = consecutive ticks a field has been on a fallback (carries across days); a fallback that lasts > 1 tick is
+    # a real failure, not the top-of-hour NBM lag. max_streak is the day's longest, for the digest alert (gate 4).
+    streak = doc.setdefault("streak", {})
+    for f in list(streak):
+        if f not in fb:
+            del streak[f]
     if fb:
         d["fallback_ticks"] += 1
         for f, n in fb.items():
             d["by_field"][f] = d["by_field"].get(f, 0) + n
+            streak[f] = streak.get(f, 0) + 1
+            ms = d.setdefault("max_streak", {})
+            ms[f] = max(ms.get(f, 0), streak[f])
     for k in sorted(days)[:-LOG_KEEP_DAYS]:
         del days[k]
     return doc

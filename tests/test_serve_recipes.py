@@ -154,10 +154,39 @@ def test_fallback_tally_per_day_and_pruned():
     serve.update_log(doc, "2026-12-15", {})
     serve.update_log(doc, "2026-12-15", {"t": 46, "ws": 48})
     serve.update_log(doc, "2026-12-15", {"t": 2})
-    assert doc["days"]["2026-12-15"] == {"ticks": 3, "fallback_ticks": 2, "by_field": {"t": 48, "ws": 48}}
+    assert doc["days"]["2026-12-15"] == {"ticks": 3, "fallback_ticks": 2, "by_field": {"t": 48, "ws": 48},
+                                         "max_streak": {"t": 2, "ws": 1}}
     for k in range(1, 20):
         serve.update_log(doc, f"2027-01-{k:02d}", {})
     assert len(doc["days"]) == serve.LOG_KEEP_DAYS and "2026-12-15" not in doc["days"]
+
+
+def test_fallback_streak_resets_and_flags_digest():
+    from datetime import date
+    from analysis.runlog.build_executive_summary import serve_fallback_summary as s
+    doc = {}
+    serve.update_log(doc, "2026-12-16", {"t": 3})
+    serve.update_log(doc, "2026-12-16", {})
+    serve.update_log(doc, "2026-12-16", {"t": 3})
+    assert doc["days"]["2026-12-16"]["max_streak"] == {"t": 1} and doc["streak"] == {"t": 1}
+    assert "FALLBACK for more than one tick" not in s(doc, date(2026, 12, 16))
+    serve.update_log(doc, "2026-12-16", {"t": 3})
+    line = s(doc, date(2026, 12, 16))
+    assert "FALLBACK for more than one tick" in line and "t 2 ticks" in line
+
+
+def test_refit_staleness_line():
+    from datetime import datetime, timezone
+    from analysis.runlog.build_executive_summary import refit_staleness_summary as r
+    now = datetime(2026, 12, 22, 12, 0, tzinfo=timezone.utc)
+    ok = {"last_run_at": "2026-12-22T09:30Z", "last_run_ok": True, "tables": {
+        "a.json": {"fitted_at": "2026-12-22T09:30", "reason": None},
+        "sr.json": {"skipped": True, "reason": "seasonal"}}}
+    assert r(ok, now) is None
+    old = dict(ok, tables={"a.json": {"fitted_at": "2026-12-20T09:30", "reason": None}})
+    assert "a.json fitted 50 h ago" in r(old, now)
+    assert "refitter last ran 59 h ago" in r(dict(ok, last_run_at="2026-12-20T01:00Z"), now)
+    assert "failures" in r(dict(ok, last_run_ok=False), now)
 
 
 def test_digest_fallback_line():

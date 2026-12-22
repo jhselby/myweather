@@ -905,7 +905,53 @@ def serve_fallback_summary(doc=None, today=None):
             fields = ", ".join(f"{f} {n} h" for f, n in sorted(r["by_field"].items(), key=lambda x: -x[1]))
             parts.append(f"{d[5:]}: {r['fallback_ticks']}/{r['ticks']} ticks ({fields})")
     if parts:
-        return "  ⚠ Served recipes fell back (stale table or missing input; see docs/SERVED_PATH.md): " + "; ".join(parts)
+        # gate 4: a fallback that lasted more than one tick is a failure, not the top-of-hour lag
+        persist = sorted({f"{f} {n} ticks" for d in want for f, n in ((days.get(d) or {}).get("max_streak") or {}).items() if n > 1})
+        now = ", ".join(f"{f} {n} ticks" for f, n in sorted((doc.get("streak") or {}).items()))
+        head = "  🔴 Served recipe on a FALLBACK for more than one tick" if persist else "  ⚠ Served recipes fell back"
+        tail = (f" [longest run: {', '.join(persist)}" + (f"; ongoing now: {now}" if now else "") + "]") if persist else ""
+        return head + " (stale table or missing input; see docs/SERVED_PATH.md): " + "; ".join(parts) + tail
+    return None
+
+
+REFIT_MAX_AGE_H = 36   # refitter runs 04:30 ET daily; one missed night is tolerated, two is not
+
+
+def refit_staleness_summary(status=None, now=None):
+    """Alert line (or None) when a cloud-refit served table, or the refitter itself, has not run for REFIT_MAX_AGE_H (gate 4:
+    a staleness alarm on each table). Reads runtime_tables/_status.json. A table the refitter skipped on purpose (seasonal,
+    e.g. sr sea-breeze in winter) carries no fitted_at and is exempt."""
+    from datetime import datetime, timezone
+    if status is None:
+        try:
+            from analysis._cache import cached_path
+            raw = open(cached_path("https://data.wymancove.com/runtime_tables/_status.json", max_age_hours=0.5), "rb").read()
+            status = json.loads(raw)
+        except Exception as e:
+            return f"  ⚠ Refitter: could not read runtime_tables/_status.json ({type(e).__name__})"
+    now = now or datetime.now(timezone.utc)
+
+    def age_h(stamp):
+        try:
+            t = datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        return (now - (t if t.tzinfo else t.replace(tzinfo=timezone.utc))).total_seconds() / 3600
+
+    bad = []
+    run_age = age_h(status.get("last_run_at"))
+    if run_age is None or run_age > REFIT_MAX_AGE_H:
+        bad.append(f"refitter last ran {'never' if run_age is None else f'{run_age:.0f} h ago'}")
+    elif status.get("last_run_ok") is False:
+        bad.append("last refitter run reported failures")
+    for name, st in sorted((status.get("tables") or {}).items()):
+        if st.get("skipped") or not st.get("fitted_at"):
+            continue
+        a = age_h(st["fitted_at"])
+        if a is None or a > REFIT_MAX_AGE_H or st.get("reason"):
+            bad.append(f"{name} {'fit failed: ' + str(st['reason'])[:60] if st.get('reason') else f'fitted {a:.0f} h ago'}")
+    if bad:
+        return "  🔴 Refit staleness (gate 4): " + "; ".join(bad)
     return None
 
 
@@ -2186,7 +2232,7 @@ def main():
         out.append(tp_line)
         out.append("")
 
-    for sf_line in (serve_fallback_summary(), serve_switch_drift_summary(), cc_short_layer_summary()):
+    for sf_line in (serve_fallback_summary(), refit_staleness_summary(), serve_switch_drift_summary(), cc_short_layer_summary()):
         if sf_line:
             out.append(sf_line)
             out.append("")
