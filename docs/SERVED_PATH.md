@@ -68,7 +68,23 @@ bias gates on dp, wg, wd and ch.
    band (MAE ~12.4 vs 14-17, 25/26 days). In the 95-100% bin GOES sees ~42% mid where we serve ~26: right direction, ~16 points
    too strong. 75% of those hours are under a high deck and cannot be verified. Ledger row cm_lc_goes_check (12-15).
 2. **The fallback for each recipe is untested.** When the URMA table goes stale (> 4 d) or ECMWF is missing, t, dp and ws
-   quietly drop to the older recipes in the fallback column. Only the snapshot and pair log record which recipe served an hour;
-   nothing alerts.
+   quietly drop to the older recipes in the fallback column. The snapshot and pair log record which recipe served an hour; since
+   v0.7.226 the collector also tallies consecutive fallback ticks per field (`serve_fallbacks_log.json`, `streak`), and the digest
+   prints a red line when one lasts more than one tick. A cloud-refit table, or the refitter, not refit in 36 h prints a second line.
 3. **Two of the 25 switches no longer change anything while their replacements have inputs:** serve_ws (6-23 h) and
    serve_t_l2amp.
+
+## Switched off but still in the code (12-22, gate 5)
+
+Deleted 12-22 (v0.7.227-229, nothing imported them): `confidence_layer`, `dp_residual_persistence`, `h_residual_persistence`,
+`marine_layer_correction`, `ws_bias_persistence`, `persistence_gate_base`, and the digest scripts and tables that fed them.
+
+Kept, and why:
+- `cove_correction` (HRRR L6, t): ENABLED=False, but it still stamps `corrected_temperature_post_l4`, which the snapshot reads, and
+  decay_fit watches its flag.
+- `l6_nbm` (t): ENABLED=False scaffold. The `nbm_walkforward_validator` imports it and the applicability map lists it.
+- `cl_persistence_gate` (cl): ENABLED=False; its `clp` key is in the pair-log layer list and the prod-key test.
+- `cross_run_spread` + `c1_confidence_curated_v2.json`: live. The sr learned selector (5 GBM cells) reads the spread as a feature.
+- `l5_nbm` (sr): applied, not off; `forecast_snapshot` has no switch on it.
+Removing the first three means editing the pair-log layer lists, the validator and the applicability map together; do it only with a
+before/after check of the served arrays.
