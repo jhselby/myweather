@@ -25,7 +25,7 @@ its "done" date in roadmap.json.
 | 2 | No field merely level | Every field x band is "winning" on the Losing list, or carries a ledger verdict that no available input moves it. | wg +0% (served = raw NBM), cc -3..+3%, pa 0-5 +0%. Candidates: ensemble pp (12-22), GEM t (12-29), ws residual model (>= 21 d), ECMWF gust (~01-10). |
 | 3 | The 10-day card wins | Card highs, lows and rain % for days 0-6 beat weather.gov at >= 10 valid days each. | Days 2+ graded on real weather.gov since 12-13; v0.7.224 average-with-weather.gov read ~01-04. |
 | 4 | Runs itself | Every served table refit by the cloud refitter (none by hand); a staleness alarm on each; a fallback serving more than one tick raises an alert; the digest writes nothing a deploy can ship. | DONE 12-22: t_resid_gbm refit nightly in the cloud (v0.7.225); deploys ship HEAD only, digest churn cannot ship (12-21); fallback-streak and refit-staleness alarms (v0.7.226). |
-| 5 | Smaller machine | Code that cannot reach a served hour is deleted; docs/SERVED_PATH.md describes the whole system. | 6 modules disabled; HRRR correction stack reaches only t 0-1 h, h, sr, cm, pressure. |
+| 5 | Smaller machine | Code that cannot reach a served hour is deleted; docs/SERVED_PATH.md describes the whole system. | DONE 12-22: 6 dead collector modules + 19 dead digest scripts and 6 tables deleted (v0.7.227-229); three off-but-wired modules kept and documented in SERVED_PATH.md. |
 
 Out of scope for v0.8: new UI, area averages (Cove only), cloud layers beyond the GOES check (no independent truth).
 
