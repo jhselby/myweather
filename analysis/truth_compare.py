@@ -49,7 +49,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from analysis._cache import cached_path
 from analysis._output import out as _out
 from analysis._truth import WIND_RULE, wind_open
-from analysis.ship_rule import issued_after_change
+from analysis.ship_rule import MIN_PASS_DAYS, day_block_gain, issued_after_change
 
 PAIR_LOG_URL = "https://data.wymancove.com/forecast_error_log.jsonl"
 OUT_JSON = _out("truth_compare.json")
@@ -260,6 +260,7 @@ def build(path=None):
     cc_new = lambda: {"n": 0, "pub": 0.0, "srv": 0.0, "bias": 0.0, "obs": 0.0}  # noqa: E731
     cc_band = {b[0]: cc_new() for b in CC_BANDS}
     cc_day = defaultdict(cc_new)
+    gate1 = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, 0]))
     nws_sh = {f: {"n": 0, "nws": 0.0, "srv": 0.0} for f in ("wd", "pp")}
     daily = {f: defaultdict(_daily_new) for f in DAILY_SPEC}
     pp_brier = defaultdict(lambda: {"n": 0, "srv": 0.0, "bar": 0.0})   # 11-23: squared error per valid day
@@ -345,6 +346,8 @@ def build(path=None):
             if lead is None:
                 continue
             shift = obs - obs_s
+            if f in ("t", "h"):
+                _gate1_add(gate1, f, r, srv, (urma_by_field.get(f) or {}).get(_utc_hour(r.get("valid_time") or "")))
             if f == "h":
                 _daily_add(daily, "h", r, abs(srv + shift), abs(pub + shift))
             nw = r.get("forecast_nws")
@@ -398,6 +401,7 @@ def build(path=None):
         "urma_hours": len(urma),
         "urma_hours_by_field": {f: len(u) for f, u in urma_by_field.items()},
         "fields": fields,
+        "gate1": _gate1_table(gate1),
         "cc_urma": {
             "urma_hours": len(urma_cc),
             "definition": ("cc on URMA TCDC (satellite + surface analysis): served = error_{applied_layer}, "
@@ -426,6 +430,37 @@ def build(path=None):
                             "lift_vs_nws_pct": _lift(b["nws"], b["srv"])} if b["n"] else None)
                        for f, b in nws_sh.items()},
     }
+
+
+# Roadmap gate 1: t/h against weather.gov on station truth too. h starts at 6h and t 2-5h is flagged,
+# because L2 reads the same stations below that.
+GATE1_BANDS = (("2-5", 2, 6), ("6-11", 6, 12), ("12-23", 12, 24), ("24-47", 24, 48))
+
+
+def _gate1_add(acc, field, row, served_vs_obs, urma):
+    obs, obs_s, nws, lead = row.get("observed"), row.get("observed_stations"), row.get("forecast_nws"), row.get("lead_h")
+    band = next((n for n, lo, hi in GATE1_BANDS if lead is not None and lo <= lead < hi), None)
+    if band is None or nws is None or (field == "h" and band == "2-5") or not issued_after_change(field, lead, row.get("run_time")):
+        return
+    fc = obs + served_vs_obs
+    truths = [("stations", obs_s)] + ([("urma", urma)] if urma is not None else [])
+    for name, truth in truths:
+        d = acc[(field, band, name)][(row.get("valid_time") or "")[:10]]
+        d[0] += abs(nws - truth)
+        d[1] += abs(fc - truth)
+        d[2] += 1
+
+
+def _gate1_table(acc):
+    out = {}
+    for (field, band, truth), days in sorted(acc.items()):
+        g = day_block_gain({d: tuple(v) for d, v in days.items()})
+        n = sum(v[2] for v in days.values())
+        g.update(nws_mae=round(sum(v[0] for v in days.values()) / n, 3),
+                 served_mae=round(sum(v[1] for v in days.values()) / n, 3),
+                 thin=len(days) < MIN_PASS_DAYS)
+        out.setdefault(field, {}).setdefault(band, {})[truth] = g
+    return out
 
 
 def _today_et():
