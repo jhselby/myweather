@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.231 • December 24, 2026 (log why the forecast provider refuses a request)</strong></summary>
+
+- No change to what you see. When Open-Meteo refuses a request, the collector's log now records the reason it gives.
+- Architecture: error text only in the Open-Meteo fetch helper.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.230 • December 24, 2026 (10-day card: days 5 and 6 average five models with weather.gov)</strong></summary>
 
 - The 10-day card's lows for days 5 and 6, and highs for day 6, are now the average of our five-model forecast and weather.gov. They copied weather.gov before. Over 50 held-out days this cut the error on day-5 lows by about 14% (day-6 lows 10%, day-6 highs 5%, both less certain).

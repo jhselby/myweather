@@ -18,7 +18,8 @@ def _om_get(params, label):
     meta = {"status": "error", "updated_at": iso_utc_now(), "error": None, "model": label}
     try:
         r = requests.get(OM_BASE_URL, params=params, headers=HEADERS_DEFAULT, timeout=30)
-        r.raise_for_status()
+        if r.status_code >= 400:   # keep the provider's stated reason (which limit a 429 hit)
+            raise ValueError(f"HTTP {r.status_code}: {r.text[:200]}")
         data = r.json()
         if data.get("error"):
             raise ValueError(data.get("reason", str(data["error"])))
