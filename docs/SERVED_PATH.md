@@ -20,7 +20,7 @@ from `urma_blend_shadow_curated.json` (refit daily; stale > 4 d → not stamped)
 | t | 6-47 | t_urmab + 0.5 × residual model (gradient-boosted trees, runtime table t_resid_gbm.json refit nightly by the refitter, off when > 4 d old; clamp ±6 °F; v0.7.222/225) | t_urmab → field tblend | serve_t_gbm (falls back to serve) | t_resid_gbm.py |
 | dp | 0-47 | dp_urmab (weights only, no bias term) | Magnus(t, h) of the field blends → selector | serve_dp_short / serve_dp / serve_dp_long | urma_blend_shadow.py:186 |
 | h | 0-1 | field tblend (HRRR cascade + NBM, weights by valid-hour block) | selector | — | forecast_snapshot.py:1231 |
-| h | 2-47 | mean(field tblend h, weather.gov h), only on hours whose dp is dp_urmab | h rebuilt from (t, dp) after the snapshot (`recompute_derived_moisture_arrays`) | serve_h_short (2-5) / serve_h | urma_blend_shadow.py:546 |
+| h | 2-47 | mean(field tblend h, weather.gov h), only on hours whose dp is dp_urmab | h rebuilt from (t, dp) after the snapshot (`recompute_derived_moisture_arrays`) | serve_h_short (2-5, off since v0.7.233) / serve_h | urma_blend_shadow.py:546 |
 | ws | 0-47 | ws_urmab (HRRR/NBM/ECMWF weights, no bias) | 6-23 h: raw NBM (`apply_ws`); 0-5 and 24-47 h: field tblend | serve_ws_short / _mid / _12 / _long (+ serve_ws) | urma_blend_shadow.py:272-414 |
 | wg | 0-47 | max(raw NBM gust, served ws) | field tblend | serve_wg | urma_blend_shadow.py:580 |
 | wd | 0-47 | circular mean(weather.gov, raw NBM, ECMWF); the ones present (ECMWF under serve_wd_ecmwf, v0.7.218) | selector (wdp / L3_NBM) | serve_wd_short (0-1) / serve_wd / serve_wd_ecmwf | urma_blend_shadow.py:499 |

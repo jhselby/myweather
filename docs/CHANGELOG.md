@@ -1,4 +1,13 @@
 <details open>
+<summary><strong>v0.7.233 • December 24, 2026 (humidity 2–5 hours ahead goes back to the earlier value)</strong></summary>
+
+- Humidity 2–5 hours ahead no longer mixes in weather.gov. On Mesonet readings the mix did worse than the earlier value on 6 of 11 days, which met the revert rule set when it shipped.
+- Model page: seven follow-up checks that were past their dates are closed or re-dated.
+- Mesonet page: the "Being tested next" list shows where each item ended up.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.232 • December 24, 2026 (nightly refit accepts an empty selector table)</strong></summary>
 
 - No change to what you see. The learned solar selector's nightly refit found no cell worth using, and a safety check rejected that answer as a failure, leaving the old cell in place.

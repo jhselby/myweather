@@ -1,5 +1,5 @@
 {
- "version": "v0.7.232",
+ "version": "v0.7.233",
  "components": [
   {
    "name": "HRRR cascade",
@@ -534,6 +534,12 @@
  ],
  "releases": [
   {
+   "version": "v0.7.233",
+   "date": "December 24, 2026",
+   "iso": "2026-12-24",
+   "title": "humidity 2\u20135 hours ahead goes back to the earlier value"
+  },
+  {
    "version": "v0.7.232",
    "date": "December 24, 2026",
    "iso": "2026-12-24",
@@ -598,12 +604,6 @@
    "date": "December 20, 2026",
    "iso": "2026-12-20",
    "title": "temperature 6-47 h: a small model corrects the blend's leftover error"
-  },
-  {
-   "version": "v0.7.221",
-   "date": "December 20, 2026",
-   "iso": "2026-12-20",
-   "title": "gust: ECMWF gust logged for a forward test"
   }
  ],
  "layers": {

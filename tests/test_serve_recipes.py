@@ -64,7 +64,7 @@ def _platt(p, band):
 
 def test_bundled_switches_all_on():
     off = {k for k, v in BUNDLED.items() if k.startswith("serve") and v is not True}
-    assert off <= {"serve_t_short", "serve_wind_cal_speed"}, "map assumes every switch on except serve_t_short (off since v0.7.215); serve_wind_cal_speed is observed wind, not a forecast field (off since v0.7.219)"
+    assert off <= {"serve_t_short", "serve_h_short", "serve_wind_cal_speed"}, "map assumes every switch on except serve_t_short (off since v0.7.215) and serve_h_short (off since v0.7.233); serve_wind_cal_speed is observed wind, not a forecast field (off since v0.7.219)"
 
 
 @pytest.mark.parametrize("lead", range(48))
@@ -83,7 +83,7 @@ def test_every_hour_matches_the_map(docs, lead):
         assert 0 < abs(e["t"] - e["t_pre_tgbm"]) <= 6.0 and e["t_tgbm"] == e["t"]
     assert (e["dp"], e["dp_applied"]) == (_urmab("dp"), "urmab")
     # h: mean(served, weather.gov) from 2h on dp-independent hours
-    assert (e["h"], e.get("h_applied")) == ((80, None) if lead < 2 else (75, "hmix"))
+    assert (e["h"], e.get("h_applied")) == ((80, None) if lead < 6 else (75, "hmix"))
     assert (e["ws"], e["ws_applied"]) == (_urmab("ws", 0.0), "urmab")
     assert (e["wg"], e["wg_applied"]) == (max(22.0, e["ws"]), "wgnbm")
     assert (e["wd"], e["wd_applied"]) == (0, "wdmix")          # circular mean of 350 and 10
