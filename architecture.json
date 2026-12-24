@@ -1,5 +1,5 @@
 {
- "version": "v0.7.231",
+ "version": "v0.7.232",
  "components": [
   {
    "name": "HRRR cascade",
@@ -69,6 +69,13 @@
   "t_resid_gbm.json"
  ],
  "changes": [
+  {
+   "version": "v0.7.232",
+   "date": "December 24, 2026",
+   "iso": "2026-12-24",
+   "title": "nightly refit accepts an empty selector table",
+   "change": "the refitter's guard for that one table now allows an empty result."
+  },
   {
    "version": "v0.7.231",
    "date": "December 24, 2026",
@@ -527,6 +534,12 @@
  ],
  "releases": [
   {
+   "version": "v0.7.232",
+   "date": "December 24, 2026",
+   "iso": "2026-12-24",
+   "title": "nightly refit accepts an empty selector table"
+  },
+  {
    "version": "v0.7.231",
    "date": "December 24, 2026",
    "iso": "2026-12-24",
@@ -591,12 +604,6 @@
    "date": "December 20, 2026",
    "iso": "2026-12-20",
    "title": "gust: ECMWF gust logged for a forward test"
-  },
-  {
-   "version": "v0.7.220",
-   "date": "December 19, 2026",
-   "iso": "2026-12-19",
-   "title": "rain chance 12-19 h: weather.gov and ECMWF join the mean"
   }
  ],
  "layers": {

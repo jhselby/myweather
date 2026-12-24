@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.232 • December 24, 2026 (nightly refit accepts an empty selector table)</strong></summary>
+
+- No change to what you see. The learned solar selector's nightly refit found no cell worth using, and a safety check rejected that answer as a failure, leaving the old cell in place.
+- Architecture: the refitter's guard for that one table now allows an empty result.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.231 • December 24, 2026 (log why the forecast provider refuses a request)</strong></summary>
 
 - No change to what you see. When Open-Meteo refuses a request, the collector's log now records the reason it gives.

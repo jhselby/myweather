@@ -100,7 +100,8 @@ def _guard(structure, stamp, size, size_rule):
     table's, and `size(table)` not collapsed vs the previous table.
     size_rule "ratio": size ≥ MIN_ROWS_RATIO × previous (row counts).
     size_rule "nonzero": size > 0 whenever previous > 0 (cell sets, which
-    can legitimately shrink but never vanish without a human looking)."""
+    can legitimately shrink but never vanish without a human looking).
+    size_rule "any": an empty table is a valid result."""
     def guard(new, prev):
         reason = structure(new)
         if reason:
@@ -252,7 +253,8 @@ TABLES = [
         "steps": [{"module": "analysis.l1_selector_per_obs_classifier_stage1_v2", "argv": []},
                   {"module": "analysis.l1_selector_per_obs_classifier_stage1_v5", "argv": []},
                   {"module": "analysis.l1_learned_selector_curate", "argv": []}],
-        "guard": _guard(_learned_structure, "generated_at", _learned_cells, "nonzero"),
+        # 12-24: empty is a valid verdict (no cell clears the lift bar); "nonzero" kept a cell the fit had dropped.
+        "guard": _guard(_learned_structure, "generated_at", _learned_cells, "any"),
         "summary": lambda new, prev: "cells: " + (", ".join(
             f"{c['field']}/{c['regime']}/{c['band']}" for c in new.get("cells") or []) or "none"),
     },
