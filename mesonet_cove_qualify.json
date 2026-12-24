@@ -3,7 +3,7 @@
  "calibration_days": 5,
  "references": {
   "yard": {
-   "nights": 25,
+   "nights": 32,
    "eligible": true,
    "earliest_read": "2026-12-02",
    "scores": {
@@ -11,114 +11,114 @@
      "offset_day": 1.747,
      "offset_night": 2.813,
      "day": {
-      "n": 240,
-      "bias": 2.256,
-      "rmse": 3.221
+      "n": 310,
+      "bias": 2.285,
+      "rmse": 3.159
      },
      "night": {
-      "n": 342,
-      "bias": 0.791,
-      "rmse": 1.509
+      "n": 440,
+      "bias": 0.823,
+      "rmse": 1.594
      }
     },
     "dp": {
      "offset_day": -1.931,
      "offset_night": -0.886,
      "day": {
-      "n": 240,
-      "bias": -3.625,
-      "rmse": 4.225
+      "n": 310,
+      "bias": -3.952,
+      "rmse": 4.555
      },
      "night": {
-      "n": 342,
-      "bias": -2.254,
-      "rmse": 2.885
+      "n": 440,
+      "bias": -2.428,
+      "rmse": 3.029
      }
     }
    }
   },
   "driftwood": {
-   "nights": 25,
+   "nights": 32,
    "eligible": true,
    "earliest_read": "2026-12-06",
    "scores": {
     "t": {
      "day": {
-      "n": 244,
-      "bias": 0.362,
-      "rmse": 1.039
+      "n": 317,
+      "bias": 0.386,
+      "rmse": 1.024
      },
      "night": {
-      "n": 349,
-      "bias": 0.183,
-      "rmse": 0.971
+      "n": 448,
+      "bias": 0.22,
+      "rmse": 0.956
      }
     },
     "dp": {
      "day": {
-      "n": 244,
-      "bias": 0.101,
-      "rmse": 0.722
+      "n": 317,
+      "bias": 0.084,
+      "rmse": 0.696
      },
      "night": {
-      "n": 349,
-      "bias": 0.132,
-      "rmse": 0.597
+      "n": 448,
+      "bias": 0.124,
+      "rmse": 0.587
      }
     },
     "h": {
      "day": {
-      "n": 244,
-      "bias": -0.799,
-      "rmse": 2.814
+      "n": 317,
+      "bias": -0.845,
+      "rmse": 2.647
      },
      "night": {
-      "n": 349,
-      "bias": -0.337,
-      "rmse": 2.215
+      "n": 448,
+      "bias": -0.429,
+      "rmse": 2.11
      }
     }
    }
   },
   "neptune": {
-   "nights": 38,
+   "nights": 45,
    "eligible": true,
    "earliest_read": "with the other references",
    "scores": {
     "t": {
      "day": {
-      "n": 383,
-      "bias": 0.415,
-      "rmse": 1.4
+      "n": 456,
+      "bias": 0.4,
+      "rmse": 1.386
      },
      "night": {
-      "n": 538,
-      "bias": -0.598,
-      "rmse": 0.984
+      "n": 637,
+      "bias": -0.606,
+      "rmse": 0.98
      }
     },
     "dp": {
      "day": {
-      "n": 383,
-      "bias": -0.305,
-      "rmse": 0.688
+      "n": 456,
+      "bias": -0.313,
+      "rmse": 0.662
      },
      "night": {
-      "n": 538,
-      "bias": -0.419,
-      "rmse": 0.64
+      "n": 637,
+      "bias": -0.403,
+      "rmse": 0.625
      }
     },
     "h": {
      "day": {
-      "n": 383,
-      "bias": -1.611,
-      "rmse": 3.185
+      "n": 456,
+      "bias": -1.597,
+      "rmse": 3.176
      },
      "night": {
-      "n": 538,
-      "bias": 0.31,
-      "rmse": 2.022
+      "n": 637,
+      "bias": 0.394,
+      "rmse": 2.013
      }
     }
    }
