@@ -1,5 +1,5 @@
 {
- "version": "v0.7.235",
+ "version": "v0.7.236",
  "components": [
   {
    "name": "HRRR cascade",
@@ -534,6 +534,12 @@
  ],
  "releases": [
   {
+   "version": "v0.7.236",
+   "date": "December 24, 2026",
+   "iso": "2026-12-24",
+   "title": "correct the Cove adjustment result"
+  },
+  {
    "version": "v0.7.235",
    "date": "December 24, 2026",
    "iso": "2026-12-24",
@@ -598,12 +604,6 @@
    "date": "December 21, 2026",
    "iso": "2026-12-21",
    "title": "temperature error model now refits itself every night"
-  },
-  {
-   "version": "v0.7.224",
-   "date": "December 21, 2026",
-   "iso": "2026-12-21",
-   "title": "10-day card: highs and lows 2-5 days out now average in weather.gov"
   }
  ],
  "layers": {
