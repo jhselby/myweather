@@ -13,7 +13,7 @@ from datetime import date
 
 from analysis._cache import cached_path
 from analysis.ship_rule import day_block_gain, verdict
-from analysis.truth_compare import _urma_t
+from analysis.truth_compare import _urma, _urma_dir, _urma_t
 from weather_collector.processors.multiday import periods
 
 URL = "https://data.wymancove.com/multiday_log.json"
@@ -37,10 +37,26 @@ def _radar():
     return radar_periods()
 
 
+def _gust_truth():
+    """{ET date: URMA daytime (06-17) peak gust mph}, only days whose daytime wind is mostly from a direction the Cove is open to
+    (analysis/_truth.wind_open: URMA overstates the Cove's wind from NE through S)."""
+    from datetime import datetime, timezone
+    from analysis._truth import SHELTERED_FROM, SHELTERED_TO
+    from weather_collector.processors.multiday import ET, day_gusts
+    G, D = _urma("GUST", "urma_truth_gust.json"), _urma_dir()
+    times, vals, sheltered = [], [], collections.defaultdict(list)
+    for h in sorted(G):
+        lt = datetime.strptime(h, "%Y-%m-%dT%H").replace(tzinfo=timezone.utc).astimezone(ET)
+        times.append(lt.strftime("%Y-%m-%dT%H:%M")); vals.append(G[h])
+        if 6 <= lt.hour <= 17 and h in D:
+            sheltered[lt.date().isoformat()].append(SHELTERED_FROM <= D[h] % 360 < SHELTERED_TO)
+    return {d: v for d, v in day_gusts(times, vals).items() if sheltered[d] and sum(sheltered[d]) * 2 < len(sheltered[d])}
+
+
 def per_day():
-    """{(kind, n): {valid day: (sum base err, sum card err, n)}} with kind hi/lo (MAE) or pop (Brier); base = weather.gov."""
+    """{(kind, n): {valid day: (sum base err, sum card err, n)}} with kind hi/lo/gust (MAE) or pop (Brier); base = weather.gov."""
     doc = json.load(open(cached_path(URL, max_age_hours=6)))
-    T, R = _truth(), _radar()
+    T, R, G = _truth(), _radar(), _gust_truth()
     out = collections.defaultdict(dict)
     seen = set()
     for e in doc.get("entries", []):
@@ -61,6 +77,8 @@ def per_day():
                 if (kind, n) in NWS_MEAN_CELLS_D56 and run[:10] < NWS_MEAN_FROM_D56:
                     continue
                 out[(kind, n)][d] = (abs(w[kind] - y), abs(c[kind] - y), 1)
+            if G.get(d) is not None and c.get("gust") is not None and w.get("gust") is not None:
+                out[("gust", n)][d] = (abs(w["gust"] - G[d]), abs(c["gust"] - G[d]), 1)
             for pk, wk, rk in (("pop_day", "day", "day"), ("pop_night", "night", "night")):
                 y = R.get((d, rk))
                 if y is None or c.get(pk) is None or w.get(wk) is None:
@@ -87,7 +105,7 @@ def rows():
         res.append({"field": f"card_{kind}", "band": f"d{n}", "gain": g["gain"], "lo": g["lo"], "hi": g["hi"],
                     "days": g["days"], "wins": g["wins"], "served": round(sum(v[1] for v in pd.values()) / nn, 4),
                     "base": round(sum(v[0] for v in pd.values()) / nn, 4), "base_name": "weather.gov",
-                    "truth": "URMA" if kind != "pop" else "radar, Brier", "mixed": g["days"] < 5, "from": min(pd)})
+                    "truth": {"pop": "radar, Brier", "gust": "URMA open days"}.get(kind, "URMA"), "mixed": g["days"] < 5, "from": min(pd)})
     return res
 
 

@@ -264,7 +264,16 @@ def finalize(weather_data, hourly_7day, nws_gridpoints):
                                     temp_bias=_hyp_bias, derived=derived)
         if ft:
             weather_data["forecast_text"] = ft
-    log_card(weather_data, nws_gridpoints)
+    log_card(weather_data, nws_gridpoints, hourly_7day)
+
+
+def day_gusts(times_et, gusts):
+    """{ET date: max gust mph over 06-17}; needs >= 10 of the 12 hours."""
+    buckets = defaultdict(list)
+    for t, v in zip(times_et or [], gusts or []):
+        if v is not None and "06" <= t[11:13] <= "17":
+            buckets[t[:10]].append(v)
+    return {d: round(max(v), 1) for d, v in buckets.items() if len(v) >= 10}
 
 
 def _nws_periods(nws_gridpoints, key, agg):
@@ -305,7 +314,7 @@ def _icon(text):
     return "sunny"
 
 
-def log_card(weather_data, nws_gridpoints):
+def log_card(weather_data, nws_gridpoints, hourly_7day=None):
     """Once per hour (the run in minutes 00-09), append the card to GCS multiday_log.json. Best effort."""
     try:
         now = datetime.now(ET)
@@ -349,6 +358,14 @@ def log_card(weather_data, nws_gridpoints):
         nws = {}
         for (d, k), v in list(nws_t.items()) + list(nws_p.items()):
             nws.setdefault(d, {})[k] = round(v, 1)
+        # v0.7.234: daytime peak gust, the card's (the hourly series its wind labels read) and weather.gov's, so gusts can be graded.
+        h7 = (hourly_7day or {}).get("hourly") or {}
+        for d, v in day_gusts(h7.get("times"), h7.get("wind_gusts")).items():
+            if d in card:
+                card[d]["gust"] = v
+        for (d, k), v in _nws_periods(nws_gridpoints, "windGust", "pop").items():
+            if k == "day":
+                nws.setdefault(d, {})["gust"] = round(v * 0.621371, 1)   # gridpoint gusts are km/h
         entry = {"run": now.strftime("%Y-%m-%dT%H:%M"), "card": card, "nws": nws, "rightnow": rightnow,
                  "candidate": derived.get("multiday") or {}, "models": derived.get("multiday_models") or {},
                  "serving": bool(derived.get("multiday_serve"))}

@@ -1,4 +1,11 @@
 <details open>
+<summary><strong>v0.7.234 • December 24, 2026 (10-day card gusts can now be graded)</strong></summary>
+
+- No change to what you see. The card log now records each day's peak gust, ours and weather.gov's, so the card's wind can be scored like its highs and lows.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.233 • December 24, 2026 (humidity 2–5 hours ahead goes back to the earlier value)</strong></summary>
 
 - Humidity 2–5 hours ahead no longer mixes in weather.gov. On Mesonet readings the mix did worse than the earlier value on 6 of 11 days, which met the revert rule set when it shipped.

@@ -100,3 +100,9 @@ def test_wind_outlook_line_names_peak():
     from weather_collector.fetchers import briefing_ai as b
     h = {"times": ["2026-12-15T01:00", "2026-12-15T02:00"], "wind_speed": [19.0, 18.0], "wind_gusts": [40.0, 35.0]}
     assert "Tuesday 1 AM" in b._wind_outlook_line(h) and "40" in b._wind_outlook_line(h)
+
+
+def test_day_gusts_takes_the_daytime_peak_and_needs_ten_hours():
+    times = [f"2026-12-26T{h:02d}:00" for h in range(24)] + ["2026-12-27T07:00"]
+    gusts = [50.0 if h == 3 else 10.0 + h for h in range(24)] + [40.0]
+    assert M.day_gusts(times, gusts) == {"2026-12-26": 27.0}
