@@ -297,7 +297,7 @@ def test_t_gbm_stale_table_leaves_t_urmab(docs, monkeypatch):
 
 
 def test_card_mean_with_nws_only_served_cells():
-    """v0.7.224: card highs d2-5 / lows d2-4 average with weather.gov; d1 lows (tomorrow night blend) and d7+ (NBM) untouched."""
+    """v0.7.230: card highs and lows d2-6 average with weather.gov; d1 lows (tomorrow night blend) and d7+ (NBM) untouched."""
     from datetime import date
     from weather_collector.processors.multiday import mean_with_nws
     today = date(2026, 12, 21)
@@ -307,7 +307,7 @@ def test_card_mean_with_nws_only_served_cells():
     mean_with_nws(serve, nws, today)
     assert serve["2026-12-22"] == {"lo": 30.0}                     # d1: tomorrow night's own blend
     assert serve["2026-12-23"] == {"hi": 42.0, "lo": 32.0}         # d2 hi + lo
-    assert serve["2026-12-26"] == {"hi": 52.0, "lo": 40.0}         # d5: hi only
+    assert serve["2026-12-26"] == {"hi": 52.0, "lo": 42.0}         # d5: hi + lo
     assert serve["2026-12-28"] == {"hi": 60.0, "lo": 50.0}         # d7: NBM, untouched
 
 

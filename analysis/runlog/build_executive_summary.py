@@ -1443,8 +1443,8 @@ def mesonet_cove_test_status(path=None):
         stale = " — STALE (digest did not refresh it)" if age_d > 2 else ""
         if all(r.get("eligible") for r in refs.values()):
             v = d["verdict"]
-            return [f"  Mesonet Cove-side test (plan 1.8): READY, read it. t qualifies: {v['t'].get('qualifies')} · dp qualifies: {v['dp'].get('qualifies')} "
-                    f"(analysis/mesonet_cove_qualify.json){stale}"]
+            return [f"  Mesonet Cove-side test (plan 1.8): read 12-10, t/dp still graded on URMA. Today: t qualifies: {v['t'].get('qualifies')} · "
+                    f"dp qualifies: {v['dp'].get('qualifies')}{stale}"]
         parts = " · ".join(f"{k} {r['nights']}/{need}" for k, r in refs.items())
         return [f"  Mesonet Cove-side test (plan 1.8): waiting, nights {parts}; no scores shown until all reach {need} (earliest read ~12-06){stale}"]
     except Exception as e:  # noqa: BLE001

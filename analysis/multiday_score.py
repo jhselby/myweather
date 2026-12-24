@@ -21,6 +21,9 @@ URL = "https://data.wymancove.com/multiday_log.json"
 # the first 07-09 ET run after the deploy, so the Losing list scores what is served now.
 NWS_MEAN_FROM = "2026-12-22"
 NWS_MEAN_CELLS = {("hi", n) for n in (2, 3, 4, 5)} | {("lo", n) for n in (2, 3, 4)}
+# v0.7.230: cells added 12-24 late morning, after that day's 07-09 ET run.
+NWS_MEAN_FROM_D56 = "2026-12-25"
+NWS_MEAN_CELLS_D56 = {("hi", 6), ("lo", 5), ("lo", 6)}
 
 
 def _truth():
@@ -54,6 +57,8 @@ def per_day():
                 if y is None or c.get(kind) is None or w.get(kind) is None:
                     continue
                 if (kind, n) in NWS_MEAN_CELLS and run[:10] < NWS_MEAN_FROM:
+                    continue
+                if (kind, n) in NWS_MEAN_CELLS_D56 and run[:10] < NWS_MEAN_FROM_D56:
                     continue
                 out[(kind, n)][d] = (abs(w[kind] - y), abs(c[kind] - y), 1)
             for pk, wk, rk in (("pop_day", "day", "day"), ("pop_night", "night", "night")):

@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.230 • December 24, 2026 (10-day card: days 5 and 6 average five models with weather.gov)</strong></summary>
+
+- The 10-day card's lows for days 5 and 6, and highs for day 6, are now the average of our five-model forecast and weather.gov. They copied weather.gov before. Over 50 held-out days this cut the error on day-5 lows by about 14% (day-6 lows 10%, day-6 highs 5%, both less certain).
+- Architecture: SERVE_HI_DAYS and SERVE_LO_DAYS now cover days 2-6; same kill switch (serve_card_nws_mean); the card scorer grades the new cells from 12-25.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.229 • December 22, 2026 (more dead analysis deleted, gate 5 step 3)</strong></summary>
 
 - No change to what you see or to the collector. Seven morning-digest scripts and two data tables for the trend-direction (C1h) and cloud-disagreement (C1d) confidence axes are deleted, with their ship-gate claims and registry lines. The confidence layer they fed was removed in v0.7.227. The cross-run-spread stamp and its quintile edges stay: the live learned selector (sr) reads them as a feature.

@@ -26,7 +26,7 @@ def test_waiting_shows_counts_and_no_verdict(tmp_path):
 def test_ready_reports_the_verdict(tmp_path):
     v = {"t": {"qualifies": False}, "dp": {"qualifies": True}}
     (line,) = mesonet_cove_test_status(write(tmp_path, {"yard": ref(11), "driftwood": ref(12), "neptune": ref(20)}, v))
-    assert "READY" in line and "t qualifies: False" in line and "dp qualifies: True" in line
+    assert "read 12-10" in line and "t qualifies: False" in line and "dp qualifies: True" in line
 
 
 def test_missing_file_is_called_out(tmp_path):

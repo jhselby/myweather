@@ -22,8 +22,10 @@ ET = ZoneInfo("America/New_York")
 LAT, LON = 42.5014, -70.8750
 MODELS = ("ecmwf_ifs025", "gfs_seamless", "ncep_nbm_conus", "gem_seamless", "icon_seamless")
 LEADS = range(1, 8)
-SERVE_HI_DAYS = (2, 3, 4, 5)
-SERVE_LO_DAYS = (2, 3, 4)
+# v0.7.230 (12-24): days 5-6 added. 0.5 five-model + 0.5 NBM (weather.gov proxy) vs NBM on URMA, 50 holdout days: lows d5 +14.2%
+# [+4.2, +23.0], lows d6 +10.1 [-0.4, +19.1], highs d6 +5.3 [-1.7, +12.2] (tier 2). Revert read ~01-07 on the live card log.
+SERVE_HI_DAYS = (2, 3, 4, 5, 6)
+SERVE_LO_DAYS = (2, 3, 4, 5, 6)
 SERVE_NBM_DAYS = (7, 8, 9)   # v0.7.204: raw NBM high/low (the card used raw ECMWF daily here)
 MIN_MODELS = 3
 TABLE = "multiday_bias_curated.json"
@@ -195,7 +197,7 @@ def stamp(weather_data):
 
 
 def mean_with_nws(serve, nws_t, today):
-    """v0.7.224: card highs days 2-5 / lows days 2-4 = mean(five-model debiased, weather.gov), in place. Live card log 12-13..12-20
+    """v0.7.224 (days 5-6 lows, day 6 highs added v0.7.230): card highs / lows days 2-6 = mean(five-model debiased, weather.gov), in place. Live card log 12-13..12-20
     (URMA, all runs, 3-6 valid days): highs d2-5 mean vs five-model +26.2% [-7.6, +50.3] (d2 +38.1% [+16.7, +57.1]), vs weather.gov
     +12.0%; lows d2-4 mean vs weather.gov +46.0% [+42.2, +58.4], vs five-model +11.7%. The five-model serve was shipped on a
     backtest against NBM (weather.gov is not archived). Kill switch serve_card_nws_mean; the log keeps both inputs."""

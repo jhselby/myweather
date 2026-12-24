@@ -211,3 +211,4 @@
 12-23: wg level verdict (ledger wg_level_wf, 4 bands): rescale + L2 delta give nothing on URMA; only ECMWF gust left (~01-10). l2_amplitude_wf served score now only for t 0-5h. NEXT level fields: cc 2-23h, pa 0-5h.
 12-23: cc 2-23 verdict (cc_nbm_medmap_wf): NBM recalibration wins on URMA only (+1..4.5%), flat on METAR, no ship. cc 2-23 now has outside-source + recalibration verdicts. NEXT level item pa 0-5.
 12-23 PM: t 6-47 mean with weather.gov (t_tgbm_nws_w25): +10..20% URMA on 3 d served, flat on 31 d base proxy. No ship; rerun in the 12-28 read.
+12-24: digest 275/277. pa 12-23 ledger: no change. t 6-47 URMA loss vs weather.gov was the 12-21/22 cold spell; served beats weather.gov 12-23/24. GBM worse than its t_urmab base on 12-23 (all bands), better 12-21/22 -> judge at 12-28 read. weather.gov mean: no ship.
