@@ -1,4 +1,11 @@
 <details open>
+<summary><strong>v0.7.235 • December 24, 2026 (stop a false rain-amount alarm)</strong></summary>
+
+- No change to what you see. The far end of the 48-hour rain amount sometimes has no NBM value because NBM has not published it. The collector no longer counts that as a failure.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.234 • December 24, 2026 (10-day card gusts can now be graded)</strong></summary>
 
 - No change to what you see. The card log now records each day's peak gust, ours and weather.gov's, so the card's wind can be scored like its highs and lows.

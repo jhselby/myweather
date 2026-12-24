@@ -119,6 +119,10 @@ def expected_tags(field, lead_h, doc):
 # Lead 47 is not counted: at the top of the hour the NBM extract often lacks the newest hour yet, so pa/wg/wd fall back
 # there on one tick (12-15 12:07, pa lead 47). A real failure (stale table, missing source) shows at every lead.
 LAST_LEAD_SKIPPED = 47
+# v0.7.235: NBM publishes hourly rain amounts only to about f049 of its cycle, so with a cycle a few hours old the far
+# hours have no value to serve (12-24: pa lead 46 counted on every afternoon tick). Those are not counted; a missing
+# extract still shows at every nearer hour.
+PA_HORIZON_LEAD = 44
 LOG_PATH = "serve_fallbacks_log.json"
 LOG_KEEP_DAYS = 14
 
@@ -162,6 +166,8 @@ def fallbacks(hours, doc=None):
         if lead_h >= LAST_LEAD_SKIPPED:
             continue
         for field in EXPECTED:
+            if field == "pa" and lead_h >= PA_HORIZON_LEAD and entry.get("pa_raw_nbm") is None:
+                continue
             tags = expected_tags(field, lead_h, doc)
             if tags is not None and entry.get(f"{field}_applied") not in tags:
                 out[field] = out.get(field, 0) + 1

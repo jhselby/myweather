@@ -113,6 +113,17 @@ def test_no_fallbacks_when_every_input_present(docs):
     assert serve.fallbacks(hours, BUNDLED) == {}
 
 
+def test_missing_nbm_rain_amount_counts_only_inside_its_horizon(docs):
+    hours = []
+    for lead in range(48):
+        e = _entry(lead)
+        if lead in (10, 46):
+            e["pa_raw_nbm"] = None
+        serve.apply(e, lead)
+        hours.append(e)
+    assert serve.fallbacks(hours, BUNDLED) == {"pa": 1}   # lead 10 counts, lead 46 is past NBM's hourly amounts
+
+
 def test_stale_urma_table_shows_as_fallback(monkeypatch):
     stale = dict(URMA, fitted_at="2020-01-01T00:00")
     monkeypatch.setattr(runtime_tables, "get", lambda name, *a, **k: stale if name == u.TABLE_NAME else BUNDLED)
@@ -230,7 +241,7 @@ def test_lead_47_not_counted():
     snap = [dict(h) for h in snap]
     snap[47]["pa_applied"] = "l1"
     assert serve.fallbacks(snap, PRE_CC) == {}
-    snap[46]["pa_applied"] = "l1"
+    snap[46]["pa_applied"], snap[46]["pa_raw_nbm"] = "l1", 0.0   # NBM had the value, so missing the recipe counts
     assert serve.fallbacks(snap, PRE_CC) == {"pa": 1}
 
 
