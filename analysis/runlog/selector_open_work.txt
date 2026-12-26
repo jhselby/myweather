@@ -223,3 +223,4 @@
 12-26 PM4: card read. d0-4 hi/lo ahead of weather.gov on logged runs (except hi d1); d7 no model blend helps (ledger card_d7_models_12_26). NEXT: 12-27 check h_resid_gbm.json published; 12-28 t_gbm; grade dp on Mesonet stations (no station truth yet).
 12-26 PM5: dp station check done and added to the digest gate 1 table (served beats weather.gov and raw NBM on stations too since change). No serve change.
 12-26 PM6: wd residual no ship. t 2-5h residual passes (9 d since change: URMA +12.0% [+4.2,+18.9], logged obs +10.9%): build on 12-28 ONLY if t_gbm is kept; needs tgbm base = l2amp below 6h in resid_gbm_wf.load.
+12-26 PM7: v0.7.239 rain line (next 24h) live. pp calibration read: keep, 6 wet days, watch moved to 01-10. HANDOFF.md rewritten.
