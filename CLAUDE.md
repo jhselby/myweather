@@ -69,7 +69,7 @@ Joe 12-13: "Every day we run the digest and talk about the next things to do, bu
 
 ## 2. File Paths
 
-**The rule:** Joe's repo is at `~/Documents/myweather`. Always. Don't guess other paths. Don't try to access Joe's Mac filesystem from the container. Don't confuse container paths with Mac paths.
+**The rule:** The repo is at `~/Developer/myweather` on the server, where Claude Code runs. Always. Don't guess other paths. Don't try to access Joe's Mac filesystem from the container. Don't confuse container paths with Mac paths.
 
 **History of failures:**
 - March 18: Claude edited files in its own container (`/home/claude/myweather/`) while giving Joe commands for `~/Documents/myweather/`. Created sea_breeze.py in the wrong location. Entire session wasted.
