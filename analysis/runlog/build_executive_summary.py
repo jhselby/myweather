@@ -1652,11 +1652,11 @@ def selector_status():
         except Exception as _e:  # noqa: BLE001
             out.append(f"  (since-change vs weather.gov line unavailable: {_e})")
         if tcd.get("gate1"):
-            out.append("  gate 1: t/h vs weather.gov since last serve change (a win needs both truths; * = under 7 d; pp has no station truth)")
+            out.append("  gate 1: t/h/dp vs weather.gov since last serve change (a win needs both truths; * = under 7 d; pp has no station truth)")
             for f, bands in tcd["gate1"].items():
                 for b, truths in bands.items():
                     cells = " · ".join(f"{k} {v['gain']:+.1f}% ({v['days']} d{'*' if v['thin'] else ''})" for k, v in truths.items())
-                    note = "  [L2 reads these stations]" if b == "2-5" else ""
+                    note = "  [L2 reads these stations]" if b == "2-5" and f == "t" else ""
                     out.append(f"    {f} {b:>5}: {cells}{note}")
         wind = []
         for f in ("ws", "wg"):

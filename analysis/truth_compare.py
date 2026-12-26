@@ -346,7 +346,7 @@ def build(path=None):
             if lead is None:
                 continue
             shift = obs - obs_s
-            if f in ("t", "h"):
+            if f in ("t", "h", "dp"):
                 _gate1_add(gate1, f, r, srv, (urma_by_field.get(f) or {}).get(_utc_hour(r.get("valid_time") or "")))
             if f == "h":
                 _daily_add(daily, "h", r, abs(srv + shift), abs(pub + shift))
