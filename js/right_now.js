@@ -182,16 +182,10 @@ function renderRightNow(data) {
       : "-- / --";
 
   // ── Precip type + chance ──
-  const todayCode = daily.weather_code?.[0] ?? code;
-  let precipType = "None";
-  if (todayCode >= 95) precipType = "Thunderstorm";
-  else if (todayCode >= 85 || (todayCode >= 71 && todayCode <= 77)) precipType = "Snow";
-  else if (todayCode >= 66 && todayCode <= 67) precipType = "Freezing Rain";
-  else if (todayCode >= 51 && todayCode <= 65) precipType = "Rain";
-  const popMax = daily.precipitation_probability_max?.[0];
-  const precipChanceVal = popMax != null ? `${Math.round(popMax)}%` : "--%";
+  const next24 = upcomingPrecip(data);
+  const precipChanceVal = next24.popMax != null ? `${Math.round(next24.popMax)}%` : "--%";
   document.getElementById("precipNow").textContent =
-    precipType !== "None" ? `${precipType} ${precipChanceVal}` : precipChanceVal;
+    next24.type ? `${next24.type} ${precipChanceVal}` : precipChanceVal;
 
   // ── Wind Impact now — combined score (sustained if <15mph, gust otherwise) ──
   const windImpactNowEl = document.getElementById("windImpactNow");

@@ -437,7 +437,7 @@ function loadWeatherData() {
         const precipTypeRow = document.getElementById("precipTypeRow");
         const precipTypeEl  = document.getElementById("precipType");
         const precipTypeOLD    = cur.precip_type;
-        const pop = (data.daily?.precipitation_probability_max?.[0] ?? 0);
+        const pop = upcomingPrecip(data).popMax ?? 0;
         const precipCodes = [51,53,55,61,63,65,71,73,75,77,80,81,82,85,86];
         const showPrecip = pop >= 20 || precipCodes.includes(precipCode);
 

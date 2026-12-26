@@ -67,6 +67,27 @@ function upcomingPrecipFlags(data, now = Date.now()) {
   return flags;
 }
 
+// Right Now's rain line: the chance and type over the same next 24 hours as the flags above (was the whole
+// calendar day, so it read "Rain 100%" after the rain had ended).
+function upcomingPrecip(data, now = Date.now()) {
+  const h = data.hourly || {};
+  const names = { rain: "Rain", snow: "Snow", freezing_rain: "Freezing Rain", sleet: "Sleet", mixed: "Mixed" };
+  let popMax = null, typePop = 0, type = null, thunder = false;
+  (h.times || []).forEach((time, i) => {
+    const ahead = new Date(time).getTime() - now;
+    if (!(ahead > -3600e3 && ahead <= 23 * 3600e3)) return;
+    const pop = h.precipitation_probability?.[i];
+    if (pop == null) return;
+    popMax = Math.max(popMax ?? 0, pop);
+    if ((h.weather_code?.[i] ?? 0) >= 95 && pop >= 20) thunder = true;
+    if ((h.precipitation?.[i] ?? 0) >= 0.01 && pop >= 20 && pop > typePop) {
+      typePop = pop;
+      type = names[h.surface_precip_type?.[i]] || "Rain";
+    }
+  });
+  return { popMax, type: thunder ? "Thunderstorm" : type };
+}
+
 function renderStormMode(data) {
   const der = data.derived || {};
   const stormFlags = [];

@@ -1,4 +1,11 @@
 <details open>
+<summary><strong>v0.7.239 • December 26, 2026 (rain chance looks ahead)</strong></summary>
+
+- The Precip line and the rain-type rows now cover the next 24 hours, not the whole calendar day, so they stop showing rain that has already ended.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.238 • December 26, 2026 (humidity correction model)</strong></summary>
 
 - Humidity 6 to 47 hours out now gets a small correction from a model trained on the Cove-area stations, refit nightly.
