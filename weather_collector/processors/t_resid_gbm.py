@@ -79,13 +79,13 @@ def _f(x):
     return NAN if x is None else float(x)
 
 
-def features(entry, lead_h, doc):
-    sv = float(entry["t"])
-    nb, h1, nw = entry.get("t_raw_nbm"), entry.get("t_l1"), entry.get("t_nws")
+def features(entry, lead_h, doc, field="t"):
+    sv = float(entry[field])
+    nb, h1, nw = entry.get(f"{field}_raw_nbm"), entry.get(f"{field}_l1"), entry.get(f"{field}_nws")
     wd, ws, pr, cc, pt = entry.get("wd"), entry.get("ws"), entry.get("pr"), entry.get("cc"), SNAP["pt"]
     hr = int(entry["v"][11:13])
     flow = classify_flow_regime(wd, ws)
-    syn = classify_synoptic_regime(wd, ws, pr, pt, hr, sv, cloud_cover=cc)
+    syn = classify_synoptic_regime(wd, ws, pr, pt, hr, entry.get("t"), cloud_cover=cc)
     rad = None if wd is None else math.radians(wd)
     return [sv, _f(nb), _f(h1), _f(nw), _f(nb) - sv, _f(h1) - sv, _f(nw) - sv, lead_h, hr, _f(ws),
             NAN if rad is None else math.sin(rad), NAN if rad is None else math.cos(rad), _f(cc), _f(entry.get("sr")),

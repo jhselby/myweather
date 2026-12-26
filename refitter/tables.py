@@ -308,4 +308,11 @@ TABLES = [
         "guard": _rows_guard(_tgbm_structure, "n_rows_kept", 60_000),
         "summary": lambda new, prev: f"{len(new.get('trees') or [])} trees, {new.get('n_rows_kept'):,} rows through {new.get('fit_through')}",
     },
+    {   # h residual GBM (v0.7.238, 6-47 h on top of hmix). Cloud pair log, Mesonet truth; same evaluator check and 4 d staleness cut.
+        "name": "h_resid_gbm.json",
+        "out": "weather_collector/data/h_resid_gbm.json",
+        "steps": [{"module": "refitter.t_resid_gbm_fit", "call": "fit_h"}],
+        "guard": _rows_guard(_tgbm_structure, "n_rows_kept", 40_000),
+        "summary": lambda new, prev: f"{len(new.get('trees') or [])} trees, {new.get('n_rows_kept'):,} rows through {new.get('fit_through')}",
+    },
 ]

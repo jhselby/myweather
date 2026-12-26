@@ -17,6 +17,7 @@ older recipe in the fallback column of SERVED_PATH.md served instead (stale URMA
 import logging
 
 from ..utils import magnus_dew_point_f
+from . import h_resid_gbm
 from . import t_resid_gbm
 from . import urma_blend_shadow as u
 
@@ -55,6 +56,7 @@ RECIPES = (
     ("pp_ecmwf", u.apply_pp_ecmwf),
     ("t_l2amp", u.apply_t_l2amp),  # 2-5h only when t_urmab did not serve
     ("t_gbm", t_resid_gbm.apply),  # 6-47h residual on t_urmab; last, so every feature field is final (v0.7.222)
+    ("h_gbm", h_resid_gbm.apply),  # 6-47h residual on h_hmix; same features (v0.7.238)
 )
 
 
@@ -80,6 +82,7 @@ EXPECTED = {
            (6, 23, ("serve_dp",), {"urmab"}),
            (24, 47, ("serve_dp_long",), {"urmab"})],
     "h":  [(2, 5, ("serve_h_short",), {"hmix"}),
+           (6, 47, ("serve_h", "serve_h_gbm"), {"hgbm"}),
            (6, 47, ("serve_h",), {"hmix"})],
     "ws": [(0, 5, ("serve_ws_short",), {"urmab"}),
            (6, 11, ("serve_ws_mid",), {"urmab"}),

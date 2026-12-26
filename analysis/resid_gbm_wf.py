@@ -4,7 +4,7 @@ Features: served, raw NBM, HRRR (l1), weather.gov, their differences vs served, 
 pressure trend, precip, regime codes. Train on all valid days <= d - FIT_GAP_DAYS (expanding, min MIN_DAYS), refit every REFIT days, score
 the next day. Scored on rows 2-47 h by lead band, same rows as served. Day-block bootstrap through ship_rule.
 
-    PYTHONPATH=. .venv/bin/python -m analysis.resid_gbm_wf t|dp|ws [--record]
+    PYTHONPATH=. .venv/bin/python -m analysis.resid_gbm_wf t|dp|ws|wg|h|sr [--record] [--all-days]
 """
 import json
 import re
@@ -23,7 +23,8 @@ from analysis.urma_blend_wf import LOG
 
 BANDS = [("2-5", 2, 6), ("6-11", 6, 12), ("12-23", 12, 24), ("24-47", 24, 48)]
 MIN_DAYS, REFIT, SHRINK = 21, 5, (1.0, 0.5)
-TRUTH = {"t": ("TMP", "urma_truth_t.json"), "dp": ("DPT", "urma_truth_dpt.json"), "ws": ("WIND", "urma_truth_wind.json")}
+TRUTH = {"t": ("TMP", "urma_truth_t.json"), "dp": ("DPT", "urma_truth_dpt.json"), "ws": ("WIND", "urma_truth_wind.json"),
+         "wg": ("GUST", "urma_truth_gust.json"), "h": (None, "observed_stations"), "sr": (None, "observed")}   # var None = truth is that pair-log column
 ET = ZoneInfo("America/New_York")
 FLOW, SYN = {}, {}
 
@@ -47,7 +48,7 @@ def feats(r, sv, nb, h1, nw, lead, vt):
 
 def load(field, log=None, store=None):
     var, store = TRUTH[field][0], store or TRUTH[field][1]
-    tr = _urma(var, store)
+    tr = _urma(var, store) if var else {}
     rows = []   # (day, band, y, served, X)
     rx = re.compile(r'"field": ?"%s"' % field)
     with open(log or LOG) as fh:
@@ -58,23 +59,26 @@ def load(field, log=None, store=None):
             vt, lead, ap = r.get("valid_time") or "", r.get("lead_h"), r.get("applied_layer")
             b = next((n for n, lo, hi in BANDS if lead is not None and lo <= lead < hi), None)
             hr = _utc_hour(vt)
-            sv = r.get("forecast_urmab" if ap == "tgbm" else f"forecast_{ap}") if ap else None   # tgbm rows: base = what served before the residual
+            sv = r.get("forecast_" + {"tgbm": "urmab", "hgbm": "hmix"}.get(ap, ap)) if ap else None   # residual-served rows: base = what served before it
             if sv is None:
                 sv = r.get("forecast")
-            if b is None or hr is None or sv is None or tr.get(hr) is None or not wind_open(r):
+            y = tr.get(hr) if var else r.get(store)
+            if b is None or hr is None or sv is None or y is None or (field in ("ws", "wg") and not wind_open(r)):
                 continue
-            rows.append((vt[:10], b, tr[hr], sv, feats(r, sv, r.get("forecast_raw_nbm"), r.get("forecast_l1"), r.get("forecast_nws"), lead, vt), r.get("observed")))
+            rows.append((vt[:10], b, y, sv, feats(r, sv, r.get("forecast_raw_nbm"), r.get("forecast_l1"), r.get("forecast_nws"), lead, vt), r.get("observed")))
     return rows
 
 
 def main(argv):
     if not argv:
-        print("usage: python -m analysis.resid_gbm_wf <t|dp|ws> [--ridge] [--obs] [--record]  (manual test; no-arg digest run is a no-op)")
+        print("usage: python -m analysis.resid_gbm_wf <t|dp|ws|wg|h|sr> [--ridge] [--obs] [--record] [--all-days]  (manual test; no-arg digest run is a no-op)")
         return
     field = argv[0]
     rec = "--record" in argv
     ridge = "--ridge" in argv
     obs = "--obs" in argv
+    all_days = "--all-days" in argv   # exploratory: also score days before the last serve change (never recorded)
+    rec = rec and not all_days
     rows = load(field)
     days = sorted({r[0] for r in rows})
     today = datetime.now().strftime("%Y-%m-%d")
@@ -82,6 +86,7 @@ def main(argv):
     idx = {d: np.array([i for i, r in enumerate(rows) if r[0] == d]) for d in days}
     Y = np.array([r[2] for r in rows]); S = np.array([r[3] for r in rows]); X = np.array([r[4] for r in rows], dtype=float)
     B = np.array([r[1] for r in rows])
+    X[:, np.isnan(X).all(axis=0)] = 0.0   # a source the field never carries (wg/sr have no weather.gov) would crash the binning
     YO = np.array([np.nan if r[5] is None else r[5] for r in rows], dtype=float)   # logged station observation (second truth)
     res = {(b, k): {} for b, _, _ in BANDS for k in SHRINK}
     model, fit_at = None, None
@@ -91,6 +96,8 @@ def main(argv):
             continue
         if model is None or i - fit_at >= REFIT:
             ti = np.concatenate([idx[x] for x in tr_days])
+            dead = np.isnan(X[ti]).all(axis=0)
+            X[np.ix_(ti, np.where(dead)[0])] = 0.0   # column empty in this training window (late-arriving source) would crash the binning
             if ridge:
                 med = np.nanmedian(X[ti], axis=0)
                 Xf = np.where(np.isnan(X), med, X)
@@ -108,7 +115,7 @@ def main(argv):
             pr = model.predict(X[ii])
         for b, _, _ in BANDS:
             m = B[ii] == b
-            if not m.any() or d < holdout_start(field, "0-5" if b == "2-5" else b):   # score only forecasts issued under today's serve for this band
+            if not m.any() or not all_days and d < holdout_start(field, "0-5" if b == "2-5" else b):   # score only forecasts issued under today's serve for this band
                 continue
             Yt = YO[ii][m] if obs else Y[ii][m]   # fit always on URMA; --obs scores against the logged station observation
             ok = ~np.isnan(Yt)
@@ -122,7 +129,7 @@ def main(argv):
             g = day_block_gain(res[(b, k)])
             print(f"{field} {b:5} shrink {k}: {g['gain']:+.1f}% [{g['lo']:+.1f},{g['hi']:+.1f}] {g['wins']}/{g['days']} d halves {g['halves']}")
             if rec:
-                record("resid_gbm_wf", f"{field} {b} served+GBM residual (shrink {k}) vs served, URMA", g, False, "walk-forward expanding, depth 3")
+                record("resid_gbm_wf", f"{field} {b} served+GBM residual (shrink {k}) vs served, {TRUTH[field][1] if TRUTH[field][0] is None else 'URMA'}", g, False, "walk-forward expanding, depth 3")
 
 
 if __name__ == "__main__":

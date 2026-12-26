@@ -27,7 +27,7 @@ SHRINK = 0.5
 NAMES = ["served", "nbm", "hrrr", "nws", "d_nbm", "d_hrrr", "d_nws", "lead", "hour", "ws", "wd_sin", "wd_cos", "cc", "solar", "ptrend", "precip", "flow", "syn"]
 
 
-def export(model, through, n_rows):
+def export(model, through, n_rows, note="residual = URMA t - served t; served t + shrink * predict(features). refitter/t_resid_gbm_fit.py"):
     trees = []
     for it in model._predictors:
         nd = it[0].nodes
@@ -36,7 +36,7 @@ def export(model, through, n_rows):
     return {"features": NAMES, "base": float(model._baseline_prediction.ravel()[0]), "trees": trees, "shrink": SHRINK,
             "flow": w.FLOW, "syn": w.SYN, "fit_through": through, "bands": "6-47", "n_rows_kept": n_rows,
             "fitted_at": datetime.now().strftime("%Y-%m-%dT%H:%M"),
-            "note": "residual = URMA t - served t; served t + shrink * predict(features). refitter/t_resid_gbm_fit.py"}
+            "note": note}
 
 
 def predict(doc, x):
@@ -62,23 +62,33 @@ def _log():
 
 def fit():
     from analysis.urma_blend_table_fit import GCS_STORE_T_LONG   # cloud: long t truth (the 25-day store would cut rows ~5x)
-    rows = w.load("t", _log(), GCS_STORE_T_LONG if os.environ.get("MYWEATHER_CACHE_MODE") == "gcs" else None)
+    return _fit(w.load("t", _log(), GCS_STORE_T_LONG if os.environ.get("MYWEATHER_CACHE_MODE") == "gcs" else None), OUT)
+
+
+def fit_h():
+    """Humidity residual (v0.7.238): truth is the pair log's own Mesonet humidity (observed_stations)."""
+    return _fit(w.load("h", _log()), OUT.with_name("h_resid_gbm.json"),
+                note="residual = Mesonet h - served h; served h + shrink * predict(features). refitter/t_resid_gbm_fit.fit_h")
+
+
+def _fit(rows, out, **kw):
     today = datetime.now().strftime("%Y-%m-%d")
     rows = [r for r in rows if r[0] < today]
     X = np.array([r[4] for r in rows], dtype=float)
     Y = np.array([r[2] for r in rows]); S = np.array([r[3] for r in rows])
     m = HistGradientBoostingRegressor(max_depth=3, max_iter=150, learning_rate=0.05, min_samples_leaf=300,
                                       l2_regularization=5.0, random_state=0).fit(X, Y - S)
-    doc = export(m, max(r[0] for r in rows), len(rows))
+    doc = export(m, max(r[0] for r in rows), len(rows), **kw)
     idx = np.random.RandomState(0).choice(len(X), min(2000, len(X)), replace=False)
     err = max(abs(predict(doc, X[i].tolist()) - m.predict(X[i:i + 1])[0]) for i in idx)
     if err > 1e-6:
         raise RuntimeError(f"pure-python evaluator differs from sklearn by {err:.2e}")
-    OUT.write_text(json.dumps(doc, separators=(",", ":")))
-    print(f"wrote {OUT} ({OUT.stat().st_size // 1024} kB), {len(rows)} rows through {doc['fit_through']}, evaluator max diff {err:.1e}",
+    out.write_text(json.dumps(doc, separators=(",", ":")))
+    print(f"wrote {out} ({out.stat().st_size // 1024} kB), {len(rows)} rows through {doc['fit_through']}, evaluator max diff {err:.1e}",
           flush=True)
     return doc
 
 
 if __name__ == "__main__":
     fit()
+    fit_h()

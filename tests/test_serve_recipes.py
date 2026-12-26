@@ -23,17 +23,18 @@ URMA = {"fitted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M"),
 
 
 # the 12-15 fixture tick predates v0.7.217 (cc mean), so it is checked with that switch off
-PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False)   # tick fixtures from before v0.7.222 (t residual)
+PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False, serve_h_gbm=False)   # tick fixtures from before v0.7.222 (t residual)
 
 
 from weather_collector.processors import t_resid_gbm as _tg
 TGBM = dict(json.loads(_tg.TABLE_PATH.read_text()), fit_through=datetime.now(timezone.utc).strftime("%Y-%m-%d"))   # fresh, as refit daily
+HGBM = dict(TGBM)   # same tree format; the humidity test only needs a valid, fresh table
 
 
 @pytest.fixture
 def docs(monkeypatch):
     def get(name, *a, **k):
-        return URMA if name == u.TABLE_NAME else TGBM if name == _tg.TABLE else BUNDLED
+        return URMA if name == u.TABLE_NAME else TGBM if name == _tg.TABLE else HGBM if name == "h_resid_gbm.json" else BUNDLED
     monkeypatch.setattr(runtime_tables, "get", get)
 
 
@@ -83,7 +84,10 @@ def test_every_hour_matches_the_map(docs, lead):
         assert 0 < abs(e["t"] - e["t_pre_tgbm"]) <= 6.0 and e["t_tgbm"] == e["t"]
     assert (e["dp"], e["dp_applied"]) == (_urmab("dp"), "urmab")
     # h: mean(served, weather.gov) from 2h on dp-independent hours
-    assert (e["h"], e.get("h_applied")) == ((80, None) if lead < 6 else (75, "hmix"))
+    if lead < 6:
+        assert (e["h"], e.get("h_applied")) == (80, None)
+    else:   # mean, then the v0.7.238 residual on top
+        assert (e["h_applied"], e["h_pre_hgbm"]) == ("hgbm", 75) and abs(e["h"] - 75) <= 15
     assert (e["ws"], e["ws_applied"]) == (_urmab("ws", 0.0), "urmab")
     assert (e["wg"], e["wg_applied"]) == (max(22.0, e["ws"]), "wgnbm")
     assert (e["wd"], e["wd_applied"]) == (0, "wdmix")          # circular mean of 350 and 10
@@ -305,6 +309,13 @@ def test_t_gbm_stale_table_leaves_t_urmab(docs, monkeypatch):
     e = _entry(12)
     serve.apply(e, 12)
     assert (e["t"], e["t_applied"]) == (_urmab("t"), "urmab") and "t_tgbm" not in e
+
+
+def test_h_gbm_off_leaves_hmix(docs, monkeypatch):
+    monkeypatch.setitem(BUNDLED, "serve_h_gbm", False)
+    e = _entry(12)
+    serve.apply(e, 12)
+    assert (e["h"], e["h_applied"]) == (75, "hmix") and "h_hgbm" not in e
 
 
 def test_card_mean_with_nws_only_served_cells():

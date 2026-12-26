@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.238 • December 26, 2026 (humidity correction model)</strong></summary>
+
+- Humidity 6 to 47 hours out now gets a small correction from a model trained on the Cove-area stations, refit nightly.
+- In testing it cut humidity error about 7 to 9 percent on the days since the last change. It has its own off switch.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.237 • December 25, 2026 (stop warning about rain that already fell)</strong></summary>
 
 - The rain and snow storm warnings now look at the next 24 hours, not the whole calendar day.
