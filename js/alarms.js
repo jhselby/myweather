@@ -41,6 +41,32 @@ function renderPressureAlarm(data) {
   }
 }
 
+// Precip flags look only at hours still ahead. The daily totals cover the whole
+// calendar day, so after a wet morning they kept warning about rain that had
+// already fallen (12-25). The type comes from the wet hours, not from the
+// current wet bulb, which reads "snow" on any cold dry evening.
+function upcomingPrecipFlags(data, now = Date.now()) {
+  const h = data.hourly || {};
+  let total = 0, popMax = 0;
+  const frozen = new Set();
+  (h.times || []).forEach((time, i) => {
+    const ahead = new Date(time).getTime() - now;
+    if (!(ahead > -3600e3 && ahead <= 23 * 3600e3)) return;
+    const amount = h.precipitation?.[i] ?? 0;
+    const pop = h.precipitation_probability?.[i] ?? 0;
+    const type = h.surface_precip_type?.[i];
+    total += amount;
+    popMax = Math.max(popMax, pop);
+    if (amount >= 0.01 && pop >= 60 && type && type !== "rain") frozen.add(type);
+  });
+  const names = { snow: "Snow", freezing_rain: "Freezing rain", sleet: "Sleet", mixed: "Mixed precip" };
+  const flags = [...frozen].map(t => `${names[t] || t} likely`);
+  if (popMax >= 60 && total >= 0.5 && !frozen.has("snow")) {
+    flags.push(`Heavy rain expected — ${total.toFixed(1)}" in 24h`);
+  }
+  return flags;
+}
+
 function renderStormMode(data) {
   const der = data.derived || {};
   const stormFlags = [];
@@ -51,17 +77,7 @@ function renderStormMode(data) {
   const gustWorry = (data.wind_risk?.gust?.level ?? "");
   if (["High","Extreme"].includes(gustWorry)) stormFlags.push(`${gustWorry} wind gusts expected`);
 
-  const pop0 = (data.daily?.precipitation_probability_max?.[0] ?? 0);
-  if (pop0 >= 60 && der.surface_precip_type && der.surface_precip_type !== "rain") {
-    const typeMap = { snow: "Snow", "freezing rain": "Freezing rain", sleet: "Sleet", mixed: "Mixed precip" };
-    const surfLabel = typeMap[der.surface_precip_type] || der.surface_precip_type;
-    stormFlags.push(`${surfLabel} likely`);
-  }
-
-  const dailyPrecip = (data.daily?.precipitation_sum?.[0] ?? 0);
-  if (pop0 >= 60 && dailyPrecip >= 0.5) {
-    stormFlags.push(`Heavy rain expected — ${dailyPrecip.toFixed(1)}"`);
-  }
+  stormFlags.push(...upcomingPrecipFlags(data));
 
   const tempestStations = data.tempest?.stations || [];
   const lightningCount1hr = Math.max(0, ...tempestStations.map(st => st.lightning_count_1hr || 0));

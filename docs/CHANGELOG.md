@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.237 • December 25, 2026 (stop warning about rain that already fell)</strong></summary>
+
+- The rain and snow storm warnings now look at the next 24 hours, not the whole calendar day.
+- Snow, sleet and freezing rain are named only when precipitation is forecast in those hours.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.236 • December 24, 2026 (correct the Cove adjustment result)</strong></summary>
 
 - Mesonet page: the Cove adjustment is not confirmed. It helps against the yard station and hurts against Driftwood Rd.
