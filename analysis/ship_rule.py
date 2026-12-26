@@ -79,6 +79,7 @@ SERVE_CHANGES = (
     ("wd", ("0-5",), "2026-12-13T10:07", "v0.7.202 wd 0-1h = circular mean(weather.gov, raw NBM) (URMA direction)"),
     ("pp", ("12-23", "24-47"), "2026-12-13T14:47", "v0.7.206 pp 20-27h ramp between the 12-23h Platt and the 24-47h mean"),
     ("h", ("0-5",), "2026-12-24T15:45", "v0.7.233 h 2-5h mix reverted (serve_h_short off)"),
+    ("h", ("6-11", "12-23", "24-47"), "2026-12-26T08:37", "v0.7.238 h residual model on hmix (serve_h_gbm)"),
     # 12-13 v0.7.203: the 10-day card days 2-5 highs / 2-4 lows (not an hourly field; graded from GCS multiday_log.json).
 )
 _BAND_HI = {"0-5": 6, "6-11": 12, "12-23": 24, "24-47": 48}
