@@ -24,7 +24,7 @@ from analysis.urma_blend_wf import LOG
 BANDS = [("2-5", 2, 6), ("6-11", 6, 12), ("12-23", 12, 24), ("24-47", 24, 48)]
 MIN_DAYS, REFIT, SHRINK = 21, 5, (1.0, 0.5)
 TRUTH = {"t": ("TMP", "urma_truth_t.json"), "dp": ("DPT", "urma_truth_dpt.json"), "ws": ("WIND", "urma_truth_wind.json"),
-         "wg": ("GUST", "urma_truth_gust.json"), "h": (None, "observed_stations"), "sr": (None, "observed")}   # var None = truth is that pair-log column
+         "wg": ("GUST", "urma_truth_gust.json"), "cc": ("TCDC", "urma_truth_tcdc.json"), "h": (None, "observed_stations"), "sr": (None, "observed")}   # var None = truth is that pair-log column
 ET = ZoneInfo("America/New_York")
 FLOW, SYN = {}, {}
 
