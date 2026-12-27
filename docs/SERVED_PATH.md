@@ -16,7 +16,7 @@ from `urma_blend_shadow_curated.json` (refit daily; stale > 4 d → not stamped)
 | Field | Lead | Served (live) | Falls back to, when an input is missing | Switch | Code |
 |---|---|---|---|---|---|
 | t | 0-1 | field tblend (live w: HRRR cascade 0.95, ECMWF 0.05) | per-cell blend → selector → HRRR cascade | — | forecast_snapshot.py:1231 |
-| t | 2-5 | t_urmab | t_l2amp (served + 1.0 × L2 station delta) → field tblend | serve_t_short | urma_blend_shadow.py:142 |
+| t | 2-5 | t_l2amp (field tblend + 1.0 × L2 station delta); t_urmab here is off since v0.7.215 | field tblend | serve_t_l2amp (serve_t_short off) | urma_blend_shadow.py:142 |
 | t | 6-47 | t_urmab + 0.5 × residual model (gradient-boosted trees, runtime table t_resid_gbm.json refit nightly by the refitter, off when > 4 d old; clamp ±6 °F; v0.7.222/225) | t_urmab → field tblend | serve_t_gbm (falls back to serve) | t_resid_gbm.py |
 | dp | 0-47 | dp_urmab (weights only, no bias term) | Magnus(t, h) of the field blends → selector | serve_dp_short / serve_dp / serve_dp_long | urma_blend_shadow.py:186 |
 | h | 0-1 | field tblend (HRRR cascade + NBM, weights by valid-hour block) | selector | — | forecast_snapshot.py:1231 |
@@ -31,6 +31,7 @@ from `urma_blend_shadow_curated.json` (refit daily; stale > 4 d → not stamped)
 | pp | 28-47 | mean(raw HRRR, weather.gov, raw NBM); NBM dropped when > 60 pts off | mean(HRRR, weather.gov) → raw HRRR | serve_pp_long (+ serve_pp_long_nbm) | urma_blend_shadow.py:452 |
 | pa | 0-5 | raw NBM | raw HRRR | serve_pa | urma_blend_shadow.py:614 |
 | pa | 6-47 | mean(raw NBM, weather.gov); raw NBM if weather.gov missing | raw HRRR | serve_pa | urma_blend_shadow.py:614 |
+| cc | 24-47 | mean(raw NBM, weather.gov) (v0.7.217) | the 0-47 row | serve_cc_long | urma_blend_shadow.py:apply_cc_long |
 | cc | 0-47 | selector → NBM side, deepest layer = l2_nbm (raw NBM + station L2) | selector table per regime × band → HRRR cascade | — | forecast_snapshot.py:1339 |
 | cl | 0-47 | raw HRRR; lead 0 replaced by the METAR blend | — | — | cloud_obs_blend.py, not in writeback |
 | cm | 0-47 | HRRR cascade + Lc shift (see finding 1); lead 0 METAR blend | — | — | cloud_saturation_correction.py, not in writeback |
