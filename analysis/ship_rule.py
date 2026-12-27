@@ -81,6 +81,7 @@ SERVE_CHANGES = (
     ("h", ("0-5",), "2026-12-24T15:45", "v0.7.233 h 2-5h mix reverted (serve_h_short off)"),
     ("h", ("6-11", "12-23", "24-47"), "2026-12-26T08:37", "v0.7.238 h residual model on hmix (serve_h_gbm)"),
     ("sr", ("24-47",), "2026-12-27T09:57", "v0.7.240 sr residual model on the tblend, daylight (serve_sr_gbm)"),
+    ("sr", ("24-47",), "2026-12-27T11:27", "v0.7.241 sr residual also on sun-up hours the tblend serves as 0"),
     # 12-13 v0.7.203: the 10-day card days 2-5 highs / 2-4 lows (not an hourly field; graded from GCS multiday_log.json).
 )
 _BAND_HI = {"0-5": 6, "6-11": 12, "12-23": 24, "24-47": 48}

@@ -226,3 +226,4 @@
 12-26 PM7: v0.7.239 rain line (next 24h) live. pp calibration read: keep, 6 wet days, watch moved to 01-10. HANDOFF.md rewritten.
 12-27: h_resid_gbm.json published by the 04:30 refit (confirmed). sr 24-47 residual built as v0.7.240 (+10.6% [7.4,13.6]); after deploy: SERVE_CHANGES row + OPEN_WATCHES revert read ~01-10, confirm the refit publishes sr_resid_gbm.json. Same rule passes at 2-23h (+7%). card_hi d7 mean with weather.gov: +4.5% on 6 d, no ship, re-read 01-10. NEXT: 12-28 t_gbm keep/revert.
 12-27 PM: v0.7.240 LIVE 09:57 ET, verified in log and app; revert read 01-10. 12-28: confirm sr_resid_gbm.json refit; t_gbm keep/revert.
+12-27 PM2: v0.7.241 LIVE 11:27 ET: sr residual also covers sun-up hours served 0 (+42% there). Revert read 01-10.
