@@ -20,6 +20,7 @@ from analysis.ship_rule import FIT_GAP_DAYS, day_block_gain, holdout_start, reco
 from analysis._truth import wind_open
 from analysis.truth_compare import _urma, _utc_hour
 from analysis.urma_blend_wf import LOG
+from weather_collector.processors.sr_resid_gbm import daylight
 
 BANDS = [("2-5", 2, 6), ("6-11", 6, 12), ("12-23", 12, 24), ("24-47", 24, 48)]
 MIN_DAYS, REFIT, SHRINK = 21, 5, (1.0, 0.5)
@@ -62,8 +63,8 @@ def load(field, log=None, store=None):
             sv = r.get("forecast_" + {"tgbm": "urmab", "hgbm": "hmix", "sgbm": "tblend"}.get(ap, ap)) if ap else None   # residual-served rows: base = what served before it
             if sv is None:
                 sv = r.get("forecast")
-            if field == "sr" and not sv:
-                continue   # night: the served rule never adjusts a 0 (sr_resid_gbm)
+            if field == "sr" and not daylight(vt, sv):
+                continue   # night: never fit or served (sr_resid_gbm)
             y = tr.get(hr) if var else r.get(store)
             if b is None or hr is None or sv is None or y is None or (field in ("ws", "wg") and not wind_open(r)):
                 continue

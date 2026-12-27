@@ -72,7 +72,7 @@ def fit_h():
 
 
 def fit_sr():
-    """Solar residual (v0.7.240): daylight rows only (resid_gbm_wf.load drops served 0), truth is the logged station solar."""
+    """Solar residual (v0.7.240): daylight rows only (sr_resid_gbm.daylight, applied in resid_gbm_wf.load), truth is the logged station solar."""
     return _fit(w.load("sr", _log()), OUT.with_name("sr_resid_gbm.json"),
                 note="residual = observed sr - served sr, daylight; served sr + shrink * predict(features). refitter/t_resid_gbm_fit.fit_sr")
 

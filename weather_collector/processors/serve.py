@@ -174,8 +174,8 @@ def fallbacks(hours, doc=None):
         for field in EXPECTED:
             if field == "pa" and lead_h >= PA_HORIZON_LEAD and entry.get("pa_raw_nbm") is None:
                 continue
-            if field == "sr" and not entry.get("sr_pre_sgbm", entry.get("sr")):
-                continue   # night: the residual never runs on a 0
+            if field == "sr" and (entry.get("sr") is None or not sr_resid_gbm.daylight(entry.get("v"), entry["sr"])):
+                continue   # night: the residual never runs
             tags = expected_tags(field, lead_h, doc)
             if tags is not None and entry.get(f"{field}_applied") not in tags:
                 out[field] = out.get(field, 0) + 1

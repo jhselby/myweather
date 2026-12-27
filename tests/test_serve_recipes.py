@@ -352,14 +352,24 @@ def test_sr_gbm_serves_daylight_24_47_only(docs):
     assert "sr_gbm" in serve.apply(e, 36)
     assert (e["sr_applied"], e["sr_pre_sgbm"], e["sr_selector_source"]) == ("sgbm", 200, "tblend")
     assert e["sr"] == e["sr_sgbm"] >= 0 and abs(e["sr"] - 200) <= m.MAX_ADJ
-    for lead, sr in ((12, 200), (36, 0)):
+    for lead, sr in ((12, 200), (24, 0)):      # nearer than 24 h; midnight
         e = _sr_entry(lead, sr)
         serve.apply(e, lead)
         assert (e["sr"], e["sr_applied"]) == (sr, "tblend") and "sr_sgbm" not in e
-    night, day = _sr_entry(36, 0), _sr_entry(36)
+    night, day = _sr_entry(24, 0), _sr_entry(36)
     on = {"serve": True, "serve_sr_gbm": True}
     assert "sr" not in serve.fallbacks([{}] * 36 + [night], on)      # night is not a fallback
     assert serve.fallbacks([{}] * 36 + [day], on)["sr"] == 1          # daylight hour still on the tblend is
+
+
+def test_sr_gbm_reaches_overcast_daylight_zeros(docs):
+    """v0.7.241: a noon hour the blend serves as 0 is still corrected, never below 0; daylight follows the sun."""
+    from weather_collector.processors import sr_resid_gbm as m
+    e = _sr_entry(36, 0)      # 12:00
+    serve.apply(e, 36)
+    assert (e["sr_applied"], e["sr_pre_sgbm"]) == ("sgbm", 0) and e["sr"] >= 0
+    assert [m.daylight(f"2026-12-15T{h:02d}:00", 0) for h in (6, 8, 15, 17)] == [False, True, True, False]
+    assert m.daylight("2026-06-20T05:00", 0) is False and m.daylight("2026-06-20T06:00", 0) is True
 
 
 def test_sr_gbm_does_not_move_t_and_h(docs, monkeypatch):

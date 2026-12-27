@@ -1,8 +1,9 @@
 <details open>
-<summary><strong>v0.7.240 • December 27, 2026 (sunshine correction model)</strong></summary>
+<summary><strong>v0.7.240–v0.7.241 • December 27, 2026 (sunshine correction model)</strong></summary>
 
 - Sunshine strength 24 to 47 hours out now gets a small correction from a model trained on the local station's solar sensor, refit nightly.
 - In testing it cut the error about 10 percent over 54 days. Daylight hours only, with its own off switch.
+- Heavily overcast daylight hours that used to read 0 now get the correction too; error on those hours fell about 40 percent in testing.
 
 </details>
 
