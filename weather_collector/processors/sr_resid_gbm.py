@@ -1,0 +1,56 @@
+"""Solar residual model (v0.7.240): served sr (field tblend) + 0.5 * a small gradient-boosted model's predicted error, 24-47 h.
+
+Same model, features and tree format as t_resid_gbm, with sr in place of t. Fit daily by the cloud refitter
+(refitter/t_resid_gbm_fit.fit_sr; runtime_tables/sr_resid_gbm.json) on daylight hours only, truth = logged station solar (total sunlight).
+Walk-forward vs served (ledger sr_resid_rule_12_27, 54 days): 24-47 +10.6% [+7.4,+13.6], 42/54 days. Same rule at 2-5 / 6-11 / 12-23 h:
++6.8 / +7.2 / +7.0%, every CI above 0; not served there yet (LEADS).
+Serves only where the replaced value is above 0, so a night hour never gets sunlight. Runs last: the t and h residual models read the
+unadjusted sr, and forecast_error_log logs state_fc.solar_wm2 from sr_pre_sgbm so their refits keep seeing what they are served.
+Kill switch: {"serve_sr_gbm": false} in urma_blend_serve.json. Fails closed: any missing input, unreadable or stale table leaves tblend serving.
+"""
+import logging
+from pathlib import Path
+
+from . import t_resid_gbm as g
+from . import urma_blend_shadow as u
+
+TABLE = "sr_resid_gbm.json"
+TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / TABLE
+LEADS = (24, 47)
+MAX_ADJ = 150.0   # W/m2, safety clamp on the applied correction
+
+
+def _table():
+    try:
+        from .. import runtime_tables
+        return runtime_tables.get(TABLE, TABLE_PATH, g.validate_table)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  sr_resid_gbm: table unreadable ({e})")
+        return None
+
+
+def _switch():
+    try:
+        from .. import runtime_tables
+        doc = runtime_tables.get(u.SERVE_TABLE, u.SERVE_PATH, u._valid_serve)
+    except Exception as e:  # noqa: BLE001
+        logging.warning(f"  ⚠  sr_resid_gbm: serve switch unreadable ({e}); not serving")
+        return False
+    return bool(doc and doc.get("serve") and doc.get("serve_sr_gbm") is True)
+
+
+def apply(entry, lead_h):
+    """Serve tblend + shrink * residual on daylight hours at 24-47 h. Keeps the replaced value as sr_pre_sgbm. True when it fired."""
+    if not (LEADS[0] <= lead_h <= LEADS[1]) or not entry.get("sr") or entry.get("sr_applied") != "tblend" or not entry.get("v"):
+        return False
+    if not _switch():
+        return False
+    doc = _table()
+    if not doc or g._stale(doc):
+        return False
+    adj = doc["shrink"] * g.predict(doc, g.features(entry, lead_h, doc, "sr"))
+    adj = max(-MAX_ADJ, min(MAX_ADJ, adj))
+    entry["sr_pre_sgbm"] = entry["sr"]
+    entry["sr_sgbm"] = entry["sr"] = int(round(max(0.0, entry["sr"] + adj)))
+    entry["sr_applied"] = "sgbm"
+    return True

@@ -35,6 +35,7 @@ from `urma_blend_shadow_curated.json` (refit daily; stale > 4 d → not stamped)
 | cl | 0-47 | raw HRRR; lead 0 replaced by the METAR blend | — | — | cloud_obs_blend.py, not in writeback |
 | cm | 0-47 | HRRR cascade + Lc shift (see finding 1); lead 0 METAR blend | — | — | cloud_saturation_correction.py, not in writeback |
 | ch | 0-47 | raw HRRR | selector / cascade | serve_ch | urma_blend_shadow.py:232 |
+| sr | 24-47 | the 0-47 row's value + 0.5 × residual model, daylight hours only (sr_resid_gbm.json, refit nightly, off when > 4 d old; clamp ±150 W/m²; v0.7.240) | the 0-47 row | serve_sr_gbm | sr_resid_gbm.py |
 | sr | 0-47 | field tblend (HRRR sr_l5 + NBM, weights by valid-hour block) | selector → cascade | — | forecast_snapshot.py:1231 |
 | pressure | 0-47 | HRRR cascade (L3 ≤ ~17 h, raw after) | — | — | not in writeback |
 

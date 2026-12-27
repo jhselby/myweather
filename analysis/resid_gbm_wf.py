@@ -59,9 +59,11 @@ def load(field, log=None, store=None):
             vt, lead, ap = r.get("valid_time") or "", r.get("lead_h"), r.get("applied_layer")
             b = next((n for n, lo, hi in BANDS if lead is not None and lo <= lead < hi), None)
             hr = _utc_hour(vt)
-            sv = r.get("forecast_" + {"tgbm": "urmab", "hgbm": "hmix"}.get(ap, ap)) if ap else None   # residual-served rows: base = what served before it
+            sv = r.get("forecast_" + {"tgbm": "urmab", "hgbm": "hmix", "sgbm": "tblend"}.get(ap, ap)) if ap else None   # residual-served rows: base = what served before it
             if sv is None:
                 sv = r.get("forecast")
+            if field == "sr" and not sv:
+                continue   # night: the served rule never adjusts a 0 (sr_resid_gbm)
             y = tr.get(hr) if var else r.get(store)
             if b is None or hr is None or sv is None or y is None or (field in ("ws", "wg") and not wind_open(r)):
                 continue

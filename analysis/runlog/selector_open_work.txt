@@ -224,3 +224,4 @@
 12-26 PM5: dp station check done and added to the digest gate 1 table (served beats weather.gov and raw NBM on stations too since change). No serve change.
 12-26 PM6: wd residual no ship. t 2-5h residual passes (9 d since change: URMA +12.0% [+4.2,+18.9], logged obs +10.9%): build on 12-28 ONLY if t_gbm is kept; needs tgbm base = l2amp below 6h in resid_gbm_wf.load.
 12-26 PM7: v0.7.239 rain line (next 24h) live. pp calibration read: keep, 6 wet days, watch moved to 01-10. HANDOFF.md rewritten.
+12-27: h_resid_gbm.json published by the 04:30 refit (confirmed). sr 24-47 residual built as v0.7.240 (+10.6% [7.4,13.6]); after deploy: SERVE_CHANGES row + OPEN_WATCHES revert read ~01-10, confirm the refit publishes sr_resid_gbm.json. Same rule passes at 2-23h (+7%). card_hi d7 mean with weather.gov: +4.5% on 6 d, no ship, re-read 01-10. NEXT: 12-28 t_gbm keep/revert.

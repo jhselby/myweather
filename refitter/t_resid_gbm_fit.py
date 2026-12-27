@@ -71,10 +71,17 @@ def fit_h():
                 note="residual = Mesonet h - served h; served h + shrink * predict(features). refitter/t_resid_gbm_fit.fit_h")
 
 
+def fit_sr():
+    """Solar residual (v0.7.240): daylight rows only (resid_gbm_wf.load drops served 0), truth is the logged station solar."""
+    return _fit(w.load("sr", _log()), OUT.with_name("sr_resid_gbm.json"),
+                note="residual = observed sr - served sr, daylight; served sr + shrink * predict(features). refitter/t_resid_gbm_fit.fit_sr")
+
+
 def _fit(rows, out, **kw):
     today = datetime.now().strftime("%Y-%m-%d")
     rows = [r for r in rows if r[0] < today]
     X = np.array([r[4] for r in rows], dtype=float)
+    X[:, np.isnan(X).all(axis=0)] = 0.0   # a source the field never carries (sr has no weather.gov) would crash the binning
     Y = np.array([r[2] for r in rows]); S = np.array([r[3] for r in rows])
     m = HistGradientBoostingRegressor(max_depth=3, max_iter=150, learning_rate=0.05, min_samples_leaf=300,
                                       l2_regularization=5.0, random_state=0).fit(X, Y - S)
@@ -92,3 +99,4 @@ def _fit(rows, out, **kw):
 if __name__ == "__main__":
     fit()
     fit_h()
+    fit_sr()

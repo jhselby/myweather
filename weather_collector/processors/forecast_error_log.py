@@ -114,6 +114,9 @@ def _pairs_for_obs(obs_entry, obs_hour_iso, snapshots):
             v = target_hour.get(src)
             if v is not None:
                 state_fc[key] = v
+        # v0.7.240: the residual models are served the solar value from before sr_resid_gbm, so log that one.
+        if target_hour.get("sr_pre_sgbm") is not None:
+            state_fc["solar_wm2"] = target_hour["sr_pre_sgbm"]
         pt = snap.get("pressure_trend_hpa_3h")
         if pt is not None:
             state_fc["pressure_trend_hpa_3h"] = pt
@@ -219,7 +222,7 @@ def _pairs_for_obs(obs_entry, obs_hour_iso, snapshots):
                 # path off the top-level error_sin/error_cos. Doing it for
                 # every layer keeps the door open for L4_NBM etc without
                 # revisiting this branch.
-                for lyr in ("l1", "l2", "l3", "l4", "l5", "l6", "chp", "clp", "wdp", "l1r", "nws", "ecmwf", "raw_nbm", "l2_nbm", "l3_nbm", "l4_nbm", "l5_nbm", "l6_nbm", "chp_nbm", "wdp_nbm", "urmab", "ppmix", "wdmix", "hmix", "ccmix", "wgnbm", "pamix", "ppseam", "ppecmwf", "tgbm", "hgbm", "l2amp", "ppcal", "ens", "ens_e", "ens_g", "gem"):
+                for lyr in ("l1", "l2", "l3", "l4", "l5", "l6", "chp", "clp", "wdp", "l1r", "nws", "ecmwf", "raw_nbm", "l2_nbm", "l3_nbm", "l4_nbm", "l5_nbm", "l6_nbm", "chp_nbm", "wdp_nbm", "urmab", "ppmix", "wdmix", "hmix", "ccmix", "wgnbm", "pamix", "ppseam", "ppecmwf", "tgbm", "hgbm", "sgbm", "l2amp", "ppcal", "ens", "ens_e", "ens_g", "gem"):
                     v = target_hour.get(f"{short}_{lyr}")
                     if v is not None:
                         vf = float(v)
@@ -297,7 +300,7 @@ def _pairs_for_obs(obs_entry, obs_hour_iso, snapshots):
             # These stay flat vs l6 whenever the specialist gate is disabled
             # or skips the cell. Iterating the full list is safe because
             # target_hour.get returns None for absent keys.
-            for lyr in ("l1", "l2", "l3", "l4", "l5", "l6", "chp", "clp", "wdp", "l1r", "nws", "ecmwf", "raw_nbm", "l2_nbm", "l3_nbm", "l4_nbm", "l5_nbm", "l6_nbm", "chp_nbm", "wdp_nbm", "urmab", "ppmix", "wdmix", "hmix", "ccmix", "wgnbm", "pamix", "ppseam", "ppecmwf", "tgbm", "hgbm", "l2amp", "ppcal", "ens", "ens_e", "ens_g", "gem"):
+            for lyr in ("l1", "l2", "l3", "l4", "l5", "l6", "chp", "clp", "wdp", "l1r", "nws", "ecmwf", "raw_nbm", "l2_nbm", "l3_nbm", "l4_nbm", "l5_nbm", "l6_nbm", "chp_nbm", "wdp_nbm", "urmab", "ppmix", "wdmix", "hmix", "ccmix", "wgnbm", "pamix", "ppseam", "ppecmwf", "tgbm", "hgbm", "sgbm", "l2amp", "ppcal", "ens", "ens_e", "ens_g", "gem"):
                 v = target_hour.get(f"{short}_{lyr}")
                 if v is not None:
                     pair[f"forecast_{lyr}"] = round(float(v), 3)

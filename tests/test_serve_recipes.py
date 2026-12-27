@@ -23,7 +23,7 @@ URMA = {"fitted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M"),
 
 
 # the 12-15 fixture tick predates v0.7.217 (cc mean), so it is checked with that switch off
-PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False, serve_h_gbm=False)   # tick fixtures from before v0.7.222 (t residual)
+PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False, serve_h_gbm=False, serve_sr_gbm=False)   # tick fixtures from before v0.7.222 (t residual)
 
 
 from weather_collector.processors import t_resid_gbm as _tg
@@ -34,7 +34,7 @@ HGBM = dict(TGBM)   # same tree format; the humidity test only needs a valid, fr
 @pytest.fixture
 def docs(monkeypatch):
     def get(name, *a, **k):
-        return URMA if name == u.TABLE_NAME else TGBM if name == _tg.TABLE else HGBM if name == "h_resid_gbm.json" else BUNDLED
+        return URMA if name == u.TABLE_NAME else TGBM if name == _tg.TABLE else HGBM if name in ("h_resid_gbm.json", "sr_resid_gbm.json") else BUNDLED
     monkeypatch.setattr(runtime_tables, "get", get)
 
 
@@ -339,3 +339,44 @@ def test_card_mean_with_nws_missing_nws_keeps_candidate():
     serve = {"2026-12-23": {"hi": 40.0}}
     mean_with_nws(serve, {}, date(2026, 12, 21))
     assert serve == {"2026-12-23": {"hi": 40.0}}
+
+
+def _sr_entry(lead, sr=200):
+    return dict(_entry(lead), sr=sr, sr_l1=180, sr_raw_nbm=220, sr_applied="tblend", sr_selector_source="tblend")
+
+
+def test_sr_gbm_serves_daylight_24_47_only(docs):
+    """v0.7.240: residual on the sr tblend at 24-47 h; nearer hours and night are untouched; writeback source stays tblend."""
+    from weather_collector.processors import sr_resid_gbm as m
+    e = _sr_entry(36)
+    assert "sr_gbm" in serve.apply(e, 36)
+    assert (e["sr_applied"], e["sr_pre_sgbm"], e["sr_selector_source"]) == ("sgbm", 200, "tblend")
+    assert e["sr"] == e["sr_sgbm"] >= 0 and abs(e["sr"] - 200) <= m.MAX_ADJ
+    for lead, sr in ((12, 200), (36, 0)):
+        e = _sr_entry(lead, sr)
+        serve.apply(e, lead)
+        assert (e["sr"], e["sr_applied"]) == (sr, "tblend") and "sr_sgbm" not in e
+    night, day = _sr_entry(36, 0), _sr_entry(36)
+    on = {"serve": True, "serve_sr_gbm": True}
+    assert "sr" not in serve.fallbacks([{}] * 36 + [night], on)      # night is not a fallback
+    assert serve.fallbacks([{}] * 36 + [day], on)["sr"] == 1          # daylight hour still on the tblend is
+
+
+def test_sr_gbm_does_not_move_t_and_h(docs, monkeypatch):
+    """t and h residual models read the unadjusted sr."""
+    a = _sr_entry(36); serve.apply(a, 36)
+    monkeypatch.setitem(BUNDLED, "serve_sr_gbm", False)
+    b = _sr_entry(36); serve.apply(b, 36)
+    assert (a["t"], a["h"]) == (b["t"], b["h"]) and b["sr"] == 200 and b["sr_applied"] == "tblend"
+
+
+def test_sr_gbm_bundled_table_valid():
+    from weather_collector.processors import sr_resid_gbm as m, t_resid_gbm as g
+    assert g.validate_table(json.loads(m.TABLE_PATH.read_text())) is None
+
+
+def test_pair_log_state_keeps_unadjusted_sr():
+    """state_fc.solar_wm2 (a t/h residual feature) is the value from before the sr residual."""
+    import inspect
+    from weather_collector.processors import forecast_error_log as f
+    assert 'state_fc["solar_wm2"] = target_hour["sr_pre_sgbm"]' in inspect.getsource(f)

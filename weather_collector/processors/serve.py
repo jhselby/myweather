@@ -18,6 +18,7 @@ import logging
 
 from ..utils import magnus_dew_point_f
 from . import h_resid_gbm
+from . import sr_resid_gbm
 from . import t_resid_gbm
 from . import urma_blend_shadow as u
 
@@ -57,6 +58,7 @@ RECIPES = (
     ("t_l2amp", u.apply_t_l2amp),  # 2-5h only when t_urmab did not serve
     ("t_gbm", t_resid_gbm.apply),  # 6-47h residual on t_urmab; last, so every feature field is final (v0.7.222)
     ("h_gbm", h_resid_gbm.apply),  # 6-47h residual on h_hmix; same features (v0.7.238)
+    ("sr_gbm", sr_resid_gbm.apply),  # 24-47h daylight residual on the sr tblend; after t_gbm and h_gbm, which read sr (v0.7.240)
 )
 
 
@@ -99,6 +101,7 @@ EXPECTED = {
     "pa": [(0, 47, ("serve_pa",), {"pamix"})],
     "cc": [(24, 47, ("serve_cc_long",), {"ccmix"})],
     "ch": [(0, 47, ("serve_ch",), {"hrrr_sat"})],
+    "sr": [(24, 47, ("serve", "serve_sr_gbm"), {"sgbm"})],   # daylight hours only (fallbacks skips night)
 }
 
 
@@ -171,6 +174,8 @@ def fallbacks(hours, doc=None):
         for field in EXPECTED:
             if field == "pa" and lead_h >= PA_HORIZON_LEAD and entry.get("pa_raw_nbm") is None:
                 continue
+            if field == "sr" and not entry.get("sr_pre_sgbm", entry.get("sr")):
+                continue   # night: the residual never runs on a 0
             tags = expected_tags(field, lead_h, doc)
             if tags is not None and entry.get(f"{field}_applied") not in tags:
                 out[field] = out.get(field, 0) + 1

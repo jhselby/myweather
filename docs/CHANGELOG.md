@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.240 • December 27, 2026 (sunshine correction model)</strong></summary>
+
+- Sunshine strength 24 to 47 hours out now gets a small correction from a model trained on the local station's solar sensor, refit nightly.
+- In testing it cut the error about 10 percent over 54 days. Daylight hours only, with its own off switch.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.239 • December 26, 2026 (rain chance looks ahead)</strong></summary>
 
 - The Precip line and the rain-type rows now cover the next 24 hours, not the whole calendar day, so they stop showing rain that has already ended.
