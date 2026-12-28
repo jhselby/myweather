@@ -1,6 +1,6 @@
 """Daily fit of per-model multi-day temperature bias (v0.7.203): for each model x days-ahead (1-7) x high/low, the mean error
-vs URMA over the trailing window the walk-forward backtest used (analysis/multiday_backtest.py): for a target day D = today + n,
-fit periods dated D-16 .. D-(n+1), i.e. today+n-16 .. today-1.
+vs URMA over the last WINDOW days (today-30 .. today-1) at every days-ahead. Until v0.7.245 the window was today+n-16 .. today-1, only
+9 days at day 7; 30 days beats it by +8..+9% at days 2-6 on the backtest and the live log agrees (ledger card_own_weight_12_28).
 
 Highs = max 06-17 ET, lows = min 18 ET .. 05 ET next day (the 10-day card's periods). Forecasts: Open-Meteo previous-runs API,
 temperature_2m_previous_dayN. Writes weather_collector/data/multiday_bias_curated.json (the refitter publishes it to
@@ -21,7 +21,8 @@ if str(ROOT) not in sys.path:
 from weather_collector.processors.multiday import LAT, LEADS, LON, MODELS, periods, validate_table  # noqa: E402
 
 OUT_PATH = ROOT / "weather_collector" / "data" / "multiday_bias_curated.json"
-PULL_DAYS = 24
+WINDOW = 30
+PULL_DAYS = WINDOW + 2
 MIN_PERIODS = 5
 
 
@@ -47,7 +48,7 @@ def build(fc, truth, today):
     bias, n_rows = {}, 0
     for m, by_n in fc.items():
         for n, per in by_n.items():
-            lo_d, hi_d = (today + timedelta(days=n - 16)).isoformat(), (today - timedelta(days=1)).isoformat()
+            lo_d, hi_d = (today - timedelta(days=WINDOW)).isoformat(), (today - timedelta(days=1)).isoformat()
             for kind in ("hi", "lo"):
                 errs = [v - truth[k] for k, v in per.items() if k[1] == kind and k in truth and lo_d <= k[0] <= hi_d]
                 if len(errs) >= MIN_PERIODS:
@@ -60,7 +61,11 @@ def build(fc, truth, today):
 def fit():
     from analysis import urma_blend_table_fit as u
     today = datetime.now(timezone.utc).astimezone(__import__("zoneinfo").ZoneInfo("America/New_York")).date()
-    U = u.load_truth()   # {UTC 'YYYY-MM-DDTHH': F}
+    if u._cloud():   # the 25-day store is shorter than WINDOW
+        from weather_collector.gcs_io import load_json
+        U = {k: u._idw_f(nb) for k, nb in (load_json(u.GCS_STORE_T_LONG) or {}).items()}
+    else:
+        U = u.load_truth()   # {UTC 'YYYY-MM-DDTHH': F}
     ut = sorted(U)
     truth = periods([f"{h}:00" for h in ut], [U[h] for h in ut])
     fc = pull((today - timedelta(days=PULL_DAYS)).isoformat(), (today - timedelta(days=1)).isoformat())

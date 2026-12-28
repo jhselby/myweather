@@ -1,5 +1,5 @@
 {
- "version": "v0.7.244",
+ "version": "v0.7.245",
  "components": [
   {
    "name": "HRRR cascade",
@@ -538,10 +538,10 @@
  ],
  "releases": [
   {
-   "version": "v0.7.242\u2013v0.7.244",
+   "version": "v0.7.242\u2013v0.7.245",
    "date": "December 28, 2026",
    "iso": "2026-12-28",
-   "title": "temperature and wind gust corrections"
+   "title": "temperature, wind gust and 10-day card"
   },
   {
    "version": "v0.7.240\u2013v0.7.241",

@@ -7,7 +7,8 @@ day 1, where real weather.gov is in the pair log, beats weather.gov by +32.6% (h
 So the card serves the debiased mean for highs on days 2-5 and lows on days 2-4 (today and tomorrow keep our corrected hourly).
 Biases: runtime table multiday_bias_curated.json (analysis/multiday_bias_fit.py, cloud refitter daily).
 Kill switch: {"serve_multiday": false} in urma_blend_serve.json. v0.7.224: those cells are averaged with weather.gov
-(mean_with_nws, kill switch serve_card_nws_mean).
+(mean_with_nws, kill switch serve_card_nws_mean). v0.7.245: weather.gov weight cut to 1/4 for highs and 0 for lows (NWS_WEIGHT,
+switch serve_card_own_weight), bias window 30 days for every lead.
 
 The card is logged hourly to GCS multiday_log.json (served, weather.gov, candidate, each model) so days 2-9 can be graded
 against real weather.gov, which is not archived anywhere else.
@@ -27,6 +28,10 @@ LEADS = range(1, 8)
 SERVE_HI_DAYS = (2, 3, 4, 5, 6)
 SERVE_LO_DAYS = (2, 3, 4, 5, 6)
 SERVE_NBM_DAYS = (7, 8, 9)   # v0.7.204: raw NBM high/low (the card used raw ECMWF daily here)
+# v0.7.245 (12-28): weather.gov's share of days 2-6. Lows: five-model alone vs the half-and-half mean +30.5% [+10.8,+42.9] 10/12 d on the live
+# log (weather.gov lows MAE 4.3 F vs 1.8), +12.1% [+4.2,+19.1] on 52 backtest days. Highs: 1/4 share +9.1% [-2.9,+18.7] live, +7.9% [+4.9,+11.1]
+# on 53 backtest days (NBM standing in for weather.gov). Ledger card_own_weight_12_28.
+NWS_WEIGHT = {"hi": 0.25, "lo": 0.0}
 MIN_MODELS = 3
 TABLE = "multiday_bias_curated.json"
 TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / TABLE
@@ -202,6 +207,7 @@ def mean_with_nws(serve, nws_t, today):
     +12.0%; lows d2-4 mean vs weather.gov +46.0% [+42.2, +58.4], vs five-model +11.7%. The five-model serve was shipped on a
     backtest against NBM (weather.gov is not archived). Kill switch serve_card_nws_mean; the log keeps both inputs."""
     from datetime import date
+    weight = NWS_WEIGHT if _serve_flag("serve_card_own_weight") else {"hi": 0.5, "lo": 0.5}
     for d, s in serve.items():
         try:
             ahead = (date.fromisoformat(d) - today).days
@@ -209,7 +215,7 @@ def mean_with_nws(serve, nws_t, today):
             continue
         for k, days in (("hi", SERVE_HI_DAYS), ("lo", SERVE_LO_DAYS)):
             if ahead in days and s.get(k) is not None and nws_t.get((d, k)) is not None:
-                s[k] = round((s[k] + nws_t[(d, k)]) / 2, 1)
+                s[k] = round((1 - weight[k]) * s[k] + weight[k] * nws_t[(d, k)], 1)
 
 
 def finalize(weather_data, hourly_7day, nws_gridpoints):

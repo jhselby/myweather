@@ -331,10 +331,22 @@ def test_h_gbm_off_leaves_hmix(docs, monkeypatch):
     assert (e["h"], e["h_applied"]) == (75, "hmix") and "h_hgbm" not in e
 
 
-def test_card_mean_with_nws_only_served_cells():
-    """v0.7.230: card highs and lows d2-6 average with weather.gov; d1 lows (tomorrow night blend) and d7+ (NBM) untouched."""
+def test_card_own_weight_cuts_weather_gov_share(monkeypatch):
+    """v0.7.245: weather.gov keeps 1/4 of the high and none of the low on days 2-6."""
     from datetime import date
+    from weather_collector.processors import multiday as M
+    monkeypatch.setattr(M, "_serve_flag", lambda key: True)
+    serve = {"2026-12-23": {"hi": 40.0, "lo": 30.0}, "2026-12-28": {"hi": 60.0, "lo": 50.0}}
+    M.mean_with_nws(serve, {(d, k): v + 4 for d, e in serve.items() for k, v in e.items()}, date(2026, 12, 21))
+    assert serve == {"2026-12-23": {"hi": 41.0, "lo": 30.0}, "2026-12-28": {"hi": 60.0, "lo": 50.0}}
+
+
+def test_card_mean_with_nws_only_served_cells(monkeypatch):
+    """v0.7.230, serve_card_own_weight off: card highs and lows d2-6 average with weather.gov; d1 lows (tomorrow night blend) and d7+ (NBM) untouched."""
+    from datetime import date
+    from weather_collector.processors import multiday as M
     from weather_collector.processors.multiday import mean_with_nws
+    monkeypatch.setattr(M, "_serve_flag", lambda key: False)
     today = date(2026, 12, 21)
     serve = {"2026-12-22": {"lo": 30.0}, "2026-12-23": {"hi": 40.0, "lo": 30.0}, "2026-12-26": {"hi": 50.0, "lo": 40.0},
              "2026-12-28": {"hi": 60.0, "lo": 50.0}}
