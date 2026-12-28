@@ -23,6 +23,7 @@ from `urma_blend_shadow_curated.json` (refit daily; stale > 4 d → not stamped)
 | h | 6-47 | the 2-47 row's value + 0.5 × residual model (h_resid_gbm.json, refit nightly, off when > 4 d old; clamp ±15; v0.7.238) | the 2-47 row | serve_h_gbm | h_resid_gbm.py |
 | h | 2-47 | mean(field tblend h, weather.gov h), only on hours whose dp is dp_urmab | h rebuilt from (t, dp) after the snapshot (`recompute_derived_moisture_arrays`) | serve_h_short (2-5, off since v0.7.233) / serve_h | urma_blend_shadow.py:546 |
 | ws | 0-47 | ws_urmab (HRRR/NBM/ECMWF weights, no bias) | 6-23 h: raw NBM (`apply_ws`); 0-5 and 24-47 h: field tblend | serve_ws_short / _mid / _12 / _long (+ serve_ws) | urma_blend_shadow.py:272-414 |
+| wg | 2-47 | 0-47 row + 0.5 × residual model, open wind directions only, floored at ws (wg_resid_gbm.json, refit nightly; clamp ±10 mph; v0.7.243) | 0-47 row | serve_wg_gbm | wg_resid_gbm.py |
 | wg | 0-47 | max(raw NBM gust, served ws) | field tblend | serve_wg | urma_blend_shadow.py:580 |
 | wd | 0-47 | circular mean(weather.gov, raw NBM, ECMWF); the ones present (ECMWF under serve_wd_ecmwf, v0.7.218) | selector (wdp / L3_NBM) | serve_wd_short (0-1) / serve_wd / serve_wd_ecmwf | urma_blend_shadow.py:499 |
 | pp | 0-11 | Platt(raw HRRR pp), (a, b) per band in the serve doc | raw HRRR pp | serve_pp_cal | urma_blend_shadow.py:649 |

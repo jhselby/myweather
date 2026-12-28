@@ -61,6 +61,7 @@ KEEP_DAYS = 25
 # A separate store so this fit's 25-day window (and so served t/dp/ws) is untouched. Backfilled once from the Mac's urma_cell.jsonl.
 GCS_STORE_T_LONG = "urma_truth_t_long.json"
 KEEP_LONG_DAYS = 200
+GCS_STORE_GUST_LONG = "urma_truth_gust_long.json"   # v0.7.243: same, for the gust residual refit
 
 
 def _cloud():
@@ -158,6 +159,8 @@ def _update_aux(var, store):
             t += timedelta(hours=1)
         if new:
             _save_cloud(new, store)
+            if var == "GUST":
+                _save_cloud(new, GCS_STORE_GUST_LONG, KEEP_LONG_DAYS)
         print(f"  URMA {var}: fetched {n} new hours")
     except Exception as e:  # noqa: BLE001
         print(f"  URMA {var} update failed ({type(e).__name__}: {e})")

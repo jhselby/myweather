@@ -1,6 +1,7 @@
 <details open>
-<summary><strong>v0.7.242 • December 28, 2026 (temperature, 2 to 5 hours out)</strong></summary>
+<summary><strong>v0.7.242–v0.7.243 • December 28, 2026 (temperature and wind gust corrections)</strong></summary>
 
+- Wind gusts 2 to 47 hours out now get a small model correction on top of the national blend, with its own off switch. In testing it cut the error about 10 percent over 11 days. Winds from the northeast through south are unchanged.
 - Temperature 2 to 5 hours out now gets the same small model correction that longer range already had, with its own off switch.
 - In testing it cut the error about 12 percent over 11 days.
 

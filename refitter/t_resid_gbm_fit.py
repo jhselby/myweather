@@ -77,6 +77,13 @@ def fit_sr():
                 note="residual = observed sr - served sr, daylight; served sr + shrink * predict(features). refitter/t_resid_gbm_fit.fit_sr")
 
 
+def fit_wg():
+    """Gust residual (v0.7.243): URMA gust truth, open wind directions only (resid_gbm_wf.load)."""
+    from analysis.urma_blend_table_fit import GCS_STORE_GUST_LONG   # cloud: long gust truth, as for t
+    return _fit(w.load("wg", _log(), GCS_STORE_GUST_LONG if os.environ.get("MYWEATHER_CACHE_MODE") == "gcs" else None),
+                OUT.with_name("wg_resid_gbm.json"), note="residual = URMA gust - served wg; served wg + shrink * predict(features). refitter/t_resid_gbm_fit.fit_wg")
+
+
 def _fit(rows, out, **kw):
     today = datetime.now().strftime("%Y-%m-%d")
     rows = [r for r in rows if r[0] < today]
@@ -100,3 +107,4 @@ if __name__ == "__main__":
     fit()
     fit_h()
     fit_sr()
+    fit_wg()

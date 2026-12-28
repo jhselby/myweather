@@ -23,7 +23,7 @@ URMA = {"fitted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M"),
 
 
 # the 12-15 fixture tick predates v0.7.217 (cc mean), so it is checked with that switch off
-PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False, serve_t_gbm_short=False, serve_h_gbm=False, serve_sr_gbm=False)   # tick fixtures from before v0.7.222 (t residual)
+PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False, serve_t_gbm_short=False, serve_h_gbm=False, serve_sr_gbm=False, serve_wg_gbm=False)   # tick fixtures from before v0.7.222 (t residual)
 
 
 from weather_collector.processors import t_resid_gbm as _tg
@@ -34,7 +34,7 @@ HGBM = dict(TGBM)   # same tree format; the humidity test only needs a valid, fr
 @pytest.fixture
 def docs(monkeypatch):
     def get(name, *a, **k):
-        return URMA if name == u.TABLE_NAME else TGBM if name == _tg.TABLE else HGBM if name in ("h_resid_gbm.json", "sr_resid_gbm.json") else BUNDLED
+        return URMA if name == u.TABLE_NAME else TGBM if name == _tg.TABLE else HGBM if name in ("h_resid_gbm.json", "sr_resid_gbm.json", "wg_resid_gbm.json") else BUNDLED
     monkeypatch.setattr(runtime_tables, "get", get)
 
 
@@ -90,7 +90,10 @@ def test_every_hour_matches_the_map(docs, lead):
     else:   # mean, then the v0.7.238 residual on top
         assert (e["h_applied"], e["h_pre_hgbm"]) == ("hgbm", 75) and abs(e["h"] - 75) <= 15
     assert (e["ws"], e["ws_applied"]) == (_urmab("ws", 0.0), "urmab")
-    assert (e["wg"], e["wg_applied"]) == (max(22.0, e["ws"]), "wgnbm")
+    if lead < 2:   # _entry wind is from 0 deg (open)
+        assert (e["wg"], e["wg_applied"]) == (max(22.0, e["ws"]), "wgnbm")
+    else:   # raw NBM, then the v0.7.243 residual on top
+        assert (e["wg_applied"], e["wg_pre_ggbm"]) == ("ggbm", max(22.0, e["ws"])) and e["wg"] >= e["ws"]
     assert (e["wd"], e["wd_applied"]) == (0, "wdmix")          # circular mean of 350 and 10
     assert (e["ch"], e["ch_applied"]) == (90, "hrrr_sat")
     assert (e["pa"], e["pa_applied"]) == ((0.2, "pamix") if lead < 6 else (0.25, "pamix"))
@@ -162,7 +165,7 @@ def test_gust_floored_at_final_wind_speed(docs):
     e = _entry(30)
     e["wg_raw_nbm"] = 5.0                                        # below every wind speed the recipes could serve
     serve.apply(e, 30)
-    assert e["ws_applied"] == "urmab" and e["wg"] == e["ws"] == _urmab("ws", 0.0)
+    assert e["ws_applied"] == "urmab" and e["wg_pre_ggbm"] == e["ws"] == _urmab("ws", 0.0) and e["wg"] >= e["ws"]   # floored, then the residual
 
 
 def test_fallback_tally_per_day_and_pruned():
@@ -398,3 +401,13 @@ def test_pair_log_state_keeps_unadjusted_sr():
     import inspect
     from weather_collector.processors import forecast_error_log as f
     assert 'state_fc["solar_wm2"] = target_hour["sr_pre_sgbm"]' in inspect.getsource(f)
+
+
+def test_wg_gbm_skips_sheltered_wind_and_off_switch(docs, monkeypatch):
+    from analysis import _truth
+    from weather_collector.processors import wg_resid_gbm as m
+    assert (m.SHELTERED_FROM, m.SHELTERED_TO) == (_truth.SHELTERED_FROM, _truth.SHELTERED_TO)
+    e = {"v": "2026-12-15T12:00", "wg": 20.0, "wg_applied": "wgnbm", "wd": 90, "ws": 8.0}
+    assert m.apply(e, 12) is False and e["wg"] == 20.0
+    monkeypatch.setitem(BUNDLED, "serve_wg_gbm", False)
+    assert m.apply(dict(e, wd=300), 12) is False

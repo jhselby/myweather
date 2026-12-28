@@ -315,6 +315,13 @@ TABLES = [
         "guard": _rows_guard(_tgbm_structure, "n_rows_kept", 40_000),
         "summary": lambda new, prev: f"{len(new.get('trees') or [])} trees, {new.get('n_rows_kept'):,} rows through {new.get('fit_through')}",
     },
+    {   # wg residual GBM (v0.7.243, 2-47 h on top of raw NBM gust). Cloud pair log, long URMA gust truth; same checks.
+        "name": "wg_resid_gbm.json",
+        "out": "weather_collector/data/wg_resid_gbm.json",
+        "steps": [{"module": "refitter.t_resid_gbm_fit", "call": "fit_wg"}],
+        "guard": _rows_guard(_tgbm_structure, "n_rows_kept", 40_000),
+        "summary": lambda new, prev: f"{len(new.get('trees') or [])} trees, {new.get('n_rows_kept'):,} rows through {new.get('fit_through')}",
+    },
     {   # sr residual GBM (v0.7.240, 24-47 h daylight on top of the field tblend). Cloud pair log, station solar truth; same checks as above.
         "name": "sr_resid_gbm.json",
         "out": "weather_collector/data/sr_resid_gbm.json",

@@ -21,6 +21,7 @@ from . import h_resid_gbm
 from . import sr_resid_gbm
 from . import t_resid_gbm
 from . import urma_blend_shadow as u
+from . import wg_resid_gbm
 
 
 def _t_urmab(entry, lead_h):
@@ -58,6 +59,7 @@ RECIPES = (
     ("t_l2amp", u.apply_t_l2amp),  # 2-5h only when t_urmab did not serve
     ("t_gbm", t_resid_gbm.apply),  # residual on t_urmab (6-47h) / t_l2amp (2-5h); last, so every feature field is final (v0.7.222)
     ("h_gbm", h_resid_gbm.apply),  # 6-47h residual on h_hmix; same features (v0.7.238)
+    ("wg_gbm", wg_resid_gbm.apply),  # 2-47h residual on raw-NBM gust, open wind directions only (v0.7.243)
     ("sr_gbm", sr_resid_gbm.apply),  # 24-47h daylight residual on the sr tblend; after t_gbm and h_gbm, which read sr (v0.7.240)
 )
 
@@ -91,7 +93,8 @@ EXPECTED = {
            (6, 11, ("serve_ws_mid",), {"urmab"}),
            (12, 23, ("serve_ws_12",), {"urmab"}),
            (24, 47, ("serve_ws_long",), {"urmab"})],
-    "wg": [(0, 47, ("serve_wg",), {"wgnbm"})],
+    "wg": [(2, 47, ("serve_wg", "serve", "serve_wg_gbm"), {"ggbm"}),   # open directions only (fallbacks skips sheltered)
+           (0, 47, ("serve_wg",), {"wgnbm"})],
     "wd": [(0, 1, ("serve_wd_short",), {"wdmix"}),
            (2, 47, ("serve_wd",), {"wdmix"})],
     "pp": [(0, 11, ("serve_pp_cal",), {"ppcal"}),
@@ -177,6 +180,8 @@ def fallbacks(hours, doc=None):
                 continue
             if field == "sr" and (entry.get("sr") is None or not sr_resid_gbm.daylight(entry.get("v"), entry["sr"])):
                 continue   # night: the residual never runs
+            if field == "wg" and entry.get("wg_applied") == "wgnbm" and not wg_resid_gbm.open_direction(entry.get("wd")):
+                continue   # sheltered wind: the residual never runs
             tags = expected_tags(field, lead_h, doc)
             if tags is not None and entry.get(f"{field}_applied") not in tags:
                 out[field] = out.get(field, 0) + 1
