@@ -1,5 +1,5 @@
 {
- "version": "v0.7.245",
+ "version": "v0.7.246",
  "components": [
   {
    "name": "HRRR cascade",
@@ -70,6 +70,8 @@
   "h_resid_gbm.json",
   "wg_resid_gbm.json",
   "t_nudge.json",
+  "t_near_resid_gbm.json",
+  "h_near_resid_gbm.json",
   "sr_resid_gbm.json"
  ],
  "changes": [
@@ -538,10 +540,10 @@
  ],
  "releases": [
   {
-   "version": "v0.7.242\u2013v0.7.245",
+   "version": "v0.7.242\u2013v0.7.246",
    "date": "December 28, 2026",
    "iso": "2026-12-28",
-   "title": "temperature, wind gust and 10-day card"
+   "title": "temperature, humidity, wind gust and 10-day card"
   },
   {
    "version": "v0.7.240\u2013v0.7.241",

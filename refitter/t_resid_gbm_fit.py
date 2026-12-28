@@ -85,6 +85,21 @@ def fit_wg():
                 OUT.with_name("wg_resid_gbm.json"), note="residual = URMA gust - served wg; served wg + shrink * predict(features). refitter/t_resid_gbm_fit.fit_wg")
 
 
+def fit_t_near():
+    """t at 1 h (v0.7.246): 0-5 h rows, URMA truth."""
+    from analysis import resid_gbm_short as n
+    from analysis.urma_blend_table_fit import GCS_STORE_T_LONG
+    return _fit(n.load("t", _log(), GCS_STORE_T_LONG if os.environ.get("MYWEATHER_CACHE_MODE") == "gcs" else None),
+                OUT.with_name("t_near_resid_gbm.json"), note="0-5 h rows; residual = URMA t - base. refitter/t_resid_gbm_fit.fit_t_near")
+
+
+def fit_h_near():
+    """h at 2-5 h (v0.7.246): 0-5 h rows, Mesonet truth."""
+    from analysis import resid_gbm_short as n
+    return _fit(n.load("h", _log()), OUT.with_name("h_near_resid_gbm.json"),
+                note="0-5 h rows; residual = Mesonet h - base. refitter/t_resid_gbm_fit.fit_h_near")
+
+
 def fit_nudge(days=14):
     """Trailing-`days` bias of GEM and ECMWF t at 2-5 h vs URMA, for t_nudge (v0.7.244). Writes t_nudge.json."""
     from analysis.truth_compare import _urma, _utc_hour
@@ -146,3 +161,5 @@ if __name__ == "__main__":
     fit_sr()
     fit_wg()
     fit_nudge()
+    fit_t_near()
+    fit_h_near()

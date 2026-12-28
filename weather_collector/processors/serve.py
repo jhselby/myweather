@@ -81,7 +81,8 @@ def apply(entry, lead_h):
 
 # field -> [(lead_lo, lead_hi inclusive, switches that must all be on, applied tags that count as the expected recipe)]
 EXPECTED = {
-    "t":  [(2, 5, ("serve", "serve_t_gbm_short", "serve_t_nudge"), {"tnud"}),
+    "t":  [(1, 1, ("serve", "serve_t_gbm_1h"), {"tgbm"}),
+           (2, 5, ("serve", "serve_t_gbm_short", "serve_t_nudge"), {"tnud"}),
            (2, 5, ("serve", "serve_t_gbm_short"), {"tgbm"}),
            (2, 5, ("serve", "serve_t_short"), {"urmab"}),
            (6, 47, ("serve", "serve_t_gbm"), {"tgbm"}),
@@ -90,6 +91,7 @@ EXPECTED = {
            (6, 23, ("serve_dp",), {"urmab"}),
            (24, 47, ("serve_dp_long",), {"urmab"})],
     "h":  [(2, 5, ("serve_h_short",), {"hmix"}),
+           (2, 5, ("serve", "serve_h_gbm_short"), {"hgbm"}),
            (6, 47, ("serve_h", "serve_h_gbm"), {"hgbm"}),
            (6, 47, ("serve_h",), {"hmix"})],
     "ws": [(0, 5, ("serve_ws_short",), {"urmab"}),

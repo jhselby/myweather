@@ -23,7 +23,7 @@ URMA = {"fitted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M"),
 
 
 # the 12-15 fixture tick predates v0.7.217 (cc mean), so it is checked with that switch off
-PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False, serve_t_gbm_short=False, serve_h_gbm=False, serve_sr_gbm=False, serve_wg_gbm=False, serve_t_nudge=False)   # tick fixtures from before v0.7.222 (t residual)
+PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False, serve_t_gbm_short=False, serve_h_gbm=False, serve_sr_gbm=False, serve_wg_gbm=False, serve_t_nudge=False, serve_t_gbm_1h=False, serve_h_gbm_short=False)   # tick fixtures from before v0.7.222 (t residual)
 
 
 from weather_collector.processors import t_resid_gbm as _tg
@@ -35,7 +35,7 @@ HGBM = dict(TGBM)   # same tree format; the humidity test only needs a valid, fr
 @pytest.fixture
 def docs(monkeypatch):
     def get(name, *a, **k):
-        return URMA if name == u.TABLE_NAME else NUDGE if name == "t_nudge.json" else TGBM if name == _tg.TABLE else HGBM if name in ("h_resid_gbm.json", "sr_resid_gbm.json", "wg_resid_gbm.json") else BUNDLED
+        return URMA if name == u.TABLE_NAME else NUDGE if name == "t_nudge.json" else TGBM if name == _tg.TABLE else HGBM if name in ("t_near_resid_gbm.json", "h_near_resid_gbm.json", "h_resid_gbm.json", "sr_resid_gbm.json", "wg_resid_gbm.json") else BUNDLED
     monkeypatch.setattr(runtime_tables, "get", get)
 
 
@@ -44,7 +44,7 @@ def _entry(lead):
     for f, (hr, nb, ec) in {"t": (50.0, 48.0, 46.0), "ws": (10.0, 12.0, 8.0), "wg": (18.0, 22.0, 15.0),
                             "dp": (40.0, 41.0, 39.0)}.items():
         e.update({f: hr + 0.5, f"{f}_l1": hr, f"{f}_raw_nbm": nb, f"{f}_ecmwf": ec, f"{f}_selector_source": "tblend"})
-    e.update({"t_l2": 50.8, "h": 80, "h_nws": 70, "h_tblend_scope_shadow": "field",
+    e.update({"t_l2": 50.8, "t_applied": "tblend", "h_applied": "tblend", "h": 80, "h_nws": 70, "h_tblend_scope_shadow": "field",
               "ch": 30, "ch_l1": 90, "ch_applied": "l6", "ch_l6": 30, "ch_selector_source": "hrrr",
               "wd": 200, "wd_nws": 350, "wd_raw_nbm": 10,
               "pp": 20, "pp_nws": 60, "pp_raw_nbm": 40, "pa": 0.10, "pa_raw_nbm": 0.20, "pa_nws": 0.30,
@@ -76,8 +76,10 @@ def test_every_hour_matches_the_map(docs, lead):
     assert not [n for n in fired if n.startswith("!")]
 
     # t: 0-1h keeps the cascade/field blend; 2-5h L2-anchored (serve_t_short off, v0.7.215); 6-47h t_urmab
-    if lead < 2:
-        assert e["t"] == 50.5 and e.get("t_applied") is None
+    if lead == 0:
+        assert (e["t"], e["t_applied"]) == (50.5, "tblend")
+    elif lead == 1:   # tblend, then the near-term residual (v0.7.246)
+        assert (e["t_applied"], e["t_pre_tgbm"]) == ("tgbm", 50.5)
     elif lead < 6 and not BUNDLED.get("serve_t_short"):
         assert (e["t_applied"], e["t_pre_tgbm"]) == ("tnud", 51.3)   # l2amp, the residual (v0.7.242), then the nudge (v0.7.244)
         assert abs(e["t_tgbm"] - e["t_pre_tgbm"]) <= 6.0 and e["t_pre_tnud"] == e["t_tgbm"]
@@ -87,8 +89,10 @@ def test_every_hour_matches_the_map(docs, lead):
         assert 0 < abs(e["t"] - e["t_pre_tgbm"]) <= 6.0 and e["t_tgbm"] == e["t"]
     assert (e["dp"], e["dp_applied"]) == (_urmab("dp"), "urmab")
     # h: mean(served, weather.gov) from 2h on dp-independent hours
-    if lead < 6:
-        assert (e["h"], e.get("h_applied")) == (80, None)
+    if lead < 2:
+        assert (e["h"], e["h_applied"]) == (80, "tblend")
+    elif lead < 6:   # near-term residual (v0.7.246)
+        assert (e["h_applied"], e["h_pre_hgbm"]) == ("hgbm", 80)
     else:   # mean, then the v0.7.238 residual on top
         assert (e["h_applied"], e["h_pre_hgbm"]) == ("hgbm", 75) and abs(e["h"] - 75) <= 15
     assert (e["ws"], e["ws_applied"]) == (_urmab("ws", 0.0), "urmab")
@@ -143,7 +147,7 @@ def test_stale_urma_table_shows_as_fallback(monkeypatch):
         serve.apply(e, lead)
         hours.append(e)
     fb = serve.fallbacks(hours, BUNDLED)
-    assert fb["t"] == 45 and fb["dp"] == 47 and fb["ws"] == 47   # lead 47 not counted; t 2-47h expects tgbm (no residual table in this stub)
+    assert fb["t"] == 46 and fb["dp"] == 47 and fb["ws"] == 47   # lead 47 not counted; t 1-47h expects tgbm (no residual table in this stub)
     assert hours[3]["t_applied"] == "l2amp"                      # 2-5h falls back to the amplified L2
     assert hours[8]["ws_applied"] == "raw_nbm"                   # 6-23h falls back to raw NBM
     assert "h" in fb                                             # h mean needs the independent dp
@@ -444,3 +448,27 @@ def test_t_nudge_bundled_table_valid():
     from weather_collector.processors import t_nudge as m
     assert m.validate_table(json.loads(m.TABLE_PATH.read_text())) is None
     assert m.validate_table({"bias": {"gem": 40}, "fit_through": "2026-12-27"}) is not None
+
+
+def test_near_term_residuals_t_1h_and_h_2_5h(docs, monkeypatch):
+    """v0.7.246: t at 1 h and h at 2-5 h get their own residual on the field tblend; 0 h is untouched; each has a switch."""
+    def e0(lead):
+        return dict(_entry(lead), t_applied="tblend", h_applied="tblend")
+    e = e0(1); serve.apply(e, 1)
+    assert (e["t_applied"], e["t_pre_tgbm"], e["t_selector_source"], e["h_applied"]) == ("tgbm", 50.5, "tblend", "tblend")
+    e = e0(0); serve.apply(e, 0)
+    assert (e["t"], e["t_applied"], e["h_applied"]) == (50.5, "tblend", "tblend")
+    e = e0(4); serve.apply(e, 4)
+    assert (e["h_applied"], e["h_pre_hgbm"]) == ("hgbm", 80) and 0 <= e["h"] <= 100
+    monkeypatch.setitem(BUNDLED, "serve_t_gbm_1h", False)
+    monkeypatch.setitem(BUNDLED, "serve_h_gbm_short", False)
+    e = e0(1); serve.apply(e, 1)
+    assert (e["t"], e["t_applied"]) == (50.5, "tblend")
+    e = e0(4); serve.apply(e, 4)
+    assert (e["h"], e["h_applied"]) == (80, "tblend")
+
+
+def test_near_term_bundled_tables_valid():
+    from weather_collector.processors import t_resid_gbm as g
+    for n in ("t_near_resid_gbm.json", "h_near_resid_gbm.json"):
+        assert g.validate_table(json.loads(g.TABLE_PATH.with_name(n).read_text())) is None

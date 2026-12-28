@@ -330,6 +330,20 @@ TABLES = [
         "guard": _rows_guard(_nudge_structure, "n_rows_kept", 800),
         "summary": lambda new, prev: f"bias {new.get('bias')}, {new.get('n_rows_kept'):,} rows through {new.get('fit_through')}",
     },
+    {   # t at 1 h (v0.7.246): residual model fit on 0-5 h rows.
+        "name": "t_near_resid_gbm.json",
+        "out": "weather_collector/data/t_near_resid_gbm.json",
+        "steps": [{"module": "refitter.t_resid_gbm_fit", "call": "fit_t_near"}],
+        "guard": _rows_guard(_tgbm_structure, "n_rows_kept", 4_000),
+        "summary": lambda new, prev: f"{len(new.get('trees') or [])} trees, {new.get('n_rows_kept'):,} rows through {new.get('fit_through')}",
+    },
+    {   # h at 2-5 h (v0.7.246): residual model fit on 0-5 h rows.
+        "name": "h_near_resid_gbm.json",
+        "out": "weather_collector/data/h_near_resid_gbm.json",
+        "steps": [{"module": "refitter.t_resid_gbm_fit", "call": "fit_h_near"}],
+        "guard": _rows_guard(_tgbm_structure, "n_rows_kept", 4_000),
+        "summary": lambda new, prev: f"{len(new.get('trees') or [])} trees, {new.get('n_rows_kept'):,} rows through {new.get('fit_through')}",
+    },
     {   # sr residual GBM (v0.7.240, 24-47 h daylight on top of the field tblend). Cloud pair log, station solar truth; same checks as above.
         "name": "sr_resid_gbm.json",
         "out": "weather_collector/data/sr_resid_gbm.json",

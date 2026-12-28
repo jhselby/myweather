@@ -1,5 +1,7 @@
 """t residual model (v0.7.222): served t (t_urmab) + 0.5 * a small gradient-boosted model's predicted error, 6-47 h;
-since v0.7.242 also 2-5 h on t_l2amp (serve_t_gbm_short).
+since v0.7.242 also 2-5 h on t_l2amp (serve_t_gbm_short); since v0.7.246 1 h on the tblend with a model fit on 0-5 h
+(serve_t_gbm_1h; analysis/resid_gbm_short: URMA +14.1% [+11.7,+16.8] 53/55 d, stations +8.7% [+5.7,+11.5] 41/55 d).
+The current hour (0 h) is anchored to the stations and left alone.
 
 Fit daily by the cloud refitter (refitter/t_resid_gbm_fit.py, v0.7.225; runtime_tables/t_resid_gbm.json) on URMA truth (walk-forward vs served, days after the last serve change: 6-11 +10.1% [+4.1,+15.6],
 12-23 +9.2% [+3.2,+14.4], 24-47 +7.1% [+1.4,+11.9]; vs logged station observations about half that, CIs span 0: ledger
@@ -19,6 +21,8 @@ from . import urma_blend_shadow as u
 TABLE = "t_resid_gbm.json"
 TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / TABLE
 LEADS = (6, 47)
+NEAR_LEAD = 1            # on the field tblend; own table (fit on 0-5 h) and switch serve_t_gbm_1h (v0.7.246)
+NEAR_TABLE = "t_near_resid_gbm.json"
 SHORT_LEADS = (2, 5)   # on t_l2amp; own switch serve_t_gbm_short
 MAX_ADJ = 6.0          # °F, safety clamp on the applied correction
 MAX_AGE_DAYS = 4       # fit_through older than this stops serving (refit daily in the cloud since v0.7.225; was 45 d by hand)
@@ -48,10 +52,10 @@ def validate_table(doc):
     return None
 
 
-def _table():
+def _table(name=TABLE):
     try:
         from .. import runtime_tables
-        return runtime_tables.get(TABLE, TABLE_PATH, validate_table)
+        return runtime_tables.get(name, TABLE_PATH.with_name(name), validate_table)
     except Exception as e:  # noqa: BLE001
         logging.warning(f"  ⚠  t_resid_gbm: table unreadable ({e})")
         return None
@@ -110,7 +114,10 @@ def predict(doc, x):
 
 def apply(entry, lead_h):
     """Serve base + shrink * residual: t_urmab at 6-47 h, t_l2amp at 2-5 h. Keeps the base as t_pre_tgbm. True when it fired."""
-    if SHORT_LEADS[0] <= lead_h <= SHORT_LEADS[1]:
+    table = TABLE
+    if lead_h == NEAR_LEAD:
+        base, key, table = "tblend", "serve_t_gbm_1h", NEAR_TABLE
+    elif SHORT_LEADS[0] <= lead_h <= SHORT_LEADS[1]:
         base, key = "l2amp", "serve_t_gbm_short"
     elif LEADS[0] <= lead_h <= LEADS[1]:
         base, key = "urmab", "serve_t_gbm"
@@ -120,7 +127,7 @@ def apply(entry, lead_h):
         return False
     if not _switch(key):
         return False
-    doc = _table()
+    doc = _table(table)
     if not doc:
         return False
     if _stale(doc):
@@ -133,5 +140,6 @@ def apply(entry, lead_h):
     entry["t_pre_tgbm"] = entry["t"]
     entry["t_tgbm"] = entry["t"] = round(entry["t"] + adj, 1)
     entry["t_applied"] = "tgbm"
-    entry["t_selector_source"] = "urmab"   # l2amp also reports urmab here
+    if base != "tblend":   # l2amp also reports urmab; tblend keeps its own source
+        entry["t_selector_source"] = "urmab"
     return True

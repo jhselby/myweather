@@ -234,3 +234,4 @@
 12-28 PM4: v0.7.244 LIVE 09:07 ET, verified, 0 fallbacks. 12-29: confirm the 04:30 refit published wg_resid_gbm.json AND t_nudge.json. NOW: 10-day card (gate 3).
 12-28 PM5: v0.7.245 10-day card d2-6 deploying on Joe's go, read 01-08: weather.gov share 1/2 -> 1/4 (hi) / 0 (lo), bias window 30 d. Live log lows +30.5% [10.8,42.9], highs +9.1% [-2.9,18.7]; backtest +12.1 / +7.9%. Card rain chance: averaging with weather.gov hurts, no ship.
 12-28 PM6: v0.7.245 LIVE 09:27 ET. 12-29: confirm the refit published multiday_bias_curated.json with the 30 d window.
+12-28 PM7: v0.7.246 near-term models (t 1h, h 2-5h) BUILT + release prepped, uncommitted, awaiting go. 55 d / 40 d backtests, both truths pass.
