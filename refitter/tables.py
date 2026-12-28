@@ -35,6 +35,7 @@ from weather_collector.processors.cove_value import validate_table as _cove_stru
 from weather_collector.processors.wind_cal import validate_table as _wind_cal_structure
 from weather_collector.processors.multiday import validate_table as _multiday_structure
 from weather_collector.processors.t_resid_gbm import validate_table as _tgbm_structure
+from weather_collector.processors.t_nudge import validate_table as _nudge_structure
 
 MIN_ROWS_RATIO = 0.5   # refuse a fit that saw < half the rows of the previous one
 
@@ -321,6 +322,13 @@ TABLES = [
         "steps": [{"module": "refitter.t_resid_gbm_fit", "call": "fit_wg"}],
         "guard": _rows_guard(_tgbm_structure, "n_rows_kept", 40_000),
         "summary": lambda new, prev: f"{len(new.get('trees') or [])} trees, {new.get('n_rows_kept'):,} rows through {new.get('fit_through')}",
+    },
+    {   # GEM / ECMWF trailing bias for the 2-5 h temperature nudge (v0.7.244).
+        "name": "t_nudge.json",
+        "out": "weather_collector/data/t_nudge.json",
+        "steps": [{"module": "refitter.t_resid_gbm_fit", "call": "fit_nudge"}],
+        "guard": _rows_guard(_nudge_structure, "n_rows_kept", 800),
+        "summary": lambda new, prev: f"bias {new.get('bias')}, {new.get('n_rows_kept'):,} rows through {new.get('fit_through')}",
     },
     {   # sr residual GBM (v0.7.240, 24-47 h daylight on top of the field tblend). Cloud pair log, station solar truth; same checks as above.
         "name": "sr_resid_gbm.json",

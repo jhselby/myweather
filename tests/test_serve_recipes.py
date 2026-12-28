@@ -23,18 +23,19 @@ URMA = {"fitted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M"),
 
 
 # the 12-15 fixture tick predates v0.7.217 (cc mean), so it is checked with that switch off
-PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False, serve_t_gbm_short=False, serve_h_gbm=False, serve_sr_gbm=False, serve_wg_gbm=False)   # tick fixtures from before v0.7.222 (t residual)
+PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False, serve_t_gbm_short=False, serve_h_gbm=False, serve_sr_gbm=False, serve_wg_gbm=False, serve_t_nudge=False)   # tick fixtures from before v0.7.222 (t residual)
 
 
 from weather_collector.processors import t_resid_gbm as _tg
 TGBM = dict(json.loads(_tg.TABLE_PATH.read_text()), fit_through=datetime.now(timezone.utc).strftime("%Y-%m-%d"))   # fresh, as refit daily
+NUDGE = {"bias": {"gem": -1.0, "ecmwf": 1.0}, "fit_through": TGBM["fit_through"]}
 HGBM = dict(TGBM)   # same tree format; the humidity test only needs a valid, fresh table
 
 
 @pytest.fixture
 def docs(monkeypatch):
     def get(name, *a, **k):
-        return URMA if name == u.TABLE_NAME else TGBM if name == _tg.TABLE else HGBM if name in ("h_resid_gbm.json", "sr_resid_gbm.json", "wg_resid_gbm.json") else BUNDLED
+        return URMA if name == u.TABLE_NAME else NUDGE if name == "t_nudge.json" else TGBM if name == _tg.TABLE else HGBM if name in ("h_resid_gbm.json", "sr_resid_gbm.json", "wg_resid_gbm.json") else BUNDLED
     monkeypatch.setattr(runtime_tables, "get", get)
 
 
@@ -78,8 +79,9 @@ def test_every_hour_matches_the_map(docs, lead):
     if lead < 2:
         assert e["t"] == 50.5 and e.get("t_applied") is None
     elif lead < 6 and not BUNDLED.get("serve_t_short"):
-        assert (e["t_applied"], e["t_pre_tgbm"]) == ("tgbm", 51.3)   # l2amp, then the residual (v0.7.242)
-        assert abs(e["t"] - e["t_pre_tgbm"]) <= 6.0 and e["t_tgbm"] == e["t"]
+        assert (e["t_applied"], e["t_pre_tgbm"]) == ("tnud", 51.3)   # l2amp, the residual (v0.7.242), then the nudge (v0.7.244)
+        assert abs(e["t_tgbm"] - e["t_pre_tgbm"]) <= 6.0 and e["t_pre_tnud"] == e["t_tgbm"]
+        assert e["t"] == round(e["t_tgbm"] + 0.3 * (45.0 - e["t_tgbm"]), 1)   # ECMWF only: 46 - 1
     else:   # 6-47h: t_urmab, then the v0.7.222 residual on top (kept as t_pre_tgbm, clamped to +-6 F)
         assert (e["t_applied"], e["t_pre_tgbm"]) == ("tgbm", _urmab("t"))
         assert 0 < abs(e["t"] - e["t_pre_tgbm"]) <= 6.0 and e["t_tgbm"] == e["t"]
@@ -411,3 +413,22 @@ def test_wg_gbm_skips_sheltered_wind_and_off_switch(docs, monkeypatch):
     assert m.apply(e, 12) is False and e["wg"] == 20.0
     monkeypatch.setitem(BUNDLED, "serve_wg_gbm", False)
     assert m.apply(dict(e, wd=300), 12) is False
+
+
+def test_t_nudge_sources_floor_and_switch(docs, monkeypatch):
+    from weather_collector.processors import t_nudge as m
+    base = {"t": 50.0, "t_applied": "tgbm", "t_gem": 43.0, "t_ecmwf": 47.0}
+    e = dict(base)
+    assert m.apply(e, 3) and e["t"] == 48.5 and (e["t_applied"], e["t_pre_tnud"]) == ("tnud", 50.0)   # mean(44, 46) = 45
+    e = dict(base, dp=49.5)
+    assert m.apply(e, 3) and e["t"] == 49.5                       # never below dew point
+    assert not m.apply(dict(base), 6) and not m.apply(dict(base, t_applied="l2amp"), 3)
+    assert not m.apply({"t": 50.0, "t_applied": "tgbm"}, 3)       # no source
+    monkeypatch.setitem(BUNDLED, "serve_t_nudge", False)
+    assert not m.apply(dict(base), 3)
+
+
+def test_t_nudge_bundled_table_valid():
+    from weather_collector.processors import t_nudge as m
+    assert m.validate_table(json.loads(m.TABLE_PATH.read_text())) is None
+    assert m.validate_table({"bias": {"gem": 40}, "fit_through": "2026-12-27"}) is not None

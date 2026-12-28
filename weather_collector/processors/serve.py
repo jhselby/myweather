@@ -19,6 +19,7 @@ import logging
 from ..utils import magnus_dew_point_f
 from . import h_resid_gbm
 from . import sr_resid_gbm
+from . import t_nudge
 from . import t_resid_gbm
 from . import urma_blend_shadow as u
 from . import wg_resid_gbm
@@ -61,6 +62,7 @@ RECIPES = (
     ("h_gbm", h_resid_gbm.apply),  # 6-47h residual on h_hmix; same features (v0.7.238)
     ("wg_gbm", wg_resid_gbm.apply),  # 2-47h residual on raw-NBM gust, open wind directions only (v0.7.243)
     ("sr_gbm", sr_resid_gbm.apply),  # 24-47h daylight residual on the sr tblend; after t_gbm and h_gbm, which read sr (v0.7.240)
+    ("t_nudge", t_nudge.apply),  # 2-5h toward debiased mean(GEM, ECMWF); last, the models above read the t they were fit on (v0.7.244)
 )
 
 
@@ -79,7 +81,8 @@ def apply(entry, lead_h):
 
 # field -> [(lead_lo, lead_hi inclusive, switches that must all be on, applied tags that count as the expected recipe)]
 EXPECTED = {
-    "t":  [(2, 5, ("serve", "serve_t_gbm_short"), {"tgbm"}),
+    "t":  [(2, 5, ("serve", "serve_t_gbm_short", "serve_t_nudge"), {"tnud"}),
+           (2, 5, ("serve", "serve_t_gbm_short"), {"tgbm"}),
            (2, 5, ("serve", "serve_t_short"), {"urmab"}),
            (6, 47, ("serve", "serve_t_gbm"), {"tgbm"}),
            (6, 47, ("serve",), {"urmab"})],

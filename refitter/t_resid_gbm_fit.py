@@ -13,6 +13,7 @@ learns on top of its own correction.
 """
 import json
 import os
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -84,6 +85,42 @@ def fit_wg():
                 OUT.with_name("wg_resid_gbm.json"), note="residual = URMA gust - served wg; served wg + shrink * predict(features). refitter/t_resid_gbm_fit.fit_wg")
 
 
+def fit_nudge(days=14):
+    """Trailing-`days` bias of GEM and ECMWF t at 2-5 h vs URMA, for t_nudge (v0.7.244). Writes t_nudge.json."""
+    from analysis.truth_compare import _urma, _utc_hour
+    from analysis.urma_blend_table_fit import GCS_STORE_T_LONG
+    tr = _urma("TMP", GCS_STORE_T_LONG if os.environ.get("MYWEATHER_CACHE_MODE") == "gcs" else "urma_truth_t.json")
+    today = datetime.now().strftime("%Y-%m-%d")
+    err = {"gem": {}, "ecmwf": {}}
+    rx = re.compile(r'"field": ?"t"')
+    with open(_log() or w.LOG) as fh:
+        for line in fh:
+            if not rx.search(line):
+                continue
+            r = json.loads(line)
+            vt, lead = r.get("valid_time") or "", r.get("lead_h")
+            if lead is None or not 2 <= lead < 6 or vt[:10] >= today:
+                continue
+            y = tr.get(_utc_hour(vt))
+            for k in err:
+                v = r.get(f"forecast_{k}")
+                if y is not None and v is not None:
+                    err[k].setdefault(vt[:10], []).append(v - y)
+    bias, n, last = {}, 0, []
+    for k, per in err.items():
+        ds = sorted(per)[-days:]
+        e = [x for d in ds for x in per[d]]
+        bias[k] = round(sum(e) / len(e), 2) if len(ds) >= 7 else None
+        n += len(e)
+        last += ds[-1:]
+    if not last:
+        raise RuntimeError("no GEM or ECMWF rows with truth")
+    doc = {"bias": bias, "window_days": days, "fit_through": min(last), "n_rows_kept": n, "fitted_at": datetime.now().strftime("%Y-%m-%dT%H:%M")}
+    OUT.with_name("t_nudge.json").write_text(json.dumps(doc))
+    print(f"wrote t_nudge.json {doc}", flush=True)
+    return doc
+
+
 def _fit(rows, out, **kw):
     today = datetime.now().strftime("%Y-%m-%d")
     rows = [r for r in rows if r[0] < today]
@@ -108,3 +145,4 @@ if __name__ == "__main__":
     fit_h()
     fit_sr()
     fit_wg()
+    fit_nudge()

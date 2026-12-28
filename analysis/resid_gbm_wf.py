@@ -60,7 +60,7 @@ def load(field, log=None, store=None):
             vt, lead, ap = r.get("valid_time") or "", r.get("lead_h"), r.get("applied_layer")
             b = next((n for n, lo, hi in BANDS if lead is not None and lo <= lead < hi), None)
             hr = _utc_hour(vt)
-            under = {"tgbm": "l2amp" if lead is not None and lead < 6 else "urmab", "hgbm": "hmix", "sgbm": "tblend", "ggbm": "wgnbm"}
+            under = {"tnud": "l2amp", "tgbm": "l2amp" if lead is not None and lead < 6 else "urmab", "hgbm": "hmix", "sgbm": "tblend", "ggbm": "wgnbm"}
             sv = r.get("forecast_" + under.get(ap, ap)) if ap else None   # residual-served rows: base = what served before it
             if sv is None:
                 sv = r.get("forecast")
