@@ -84,6 +84,7 @@ SERVE_CHANGES = (
     ("sr", ("24-47",), "2026-12-27T11:27", "v0.7.241 sr residual also on sun-up hours the tblend serves as 0"),
     ("t", ("0-5",), "2026-12-28T07:41", "v0.7.242 t residual model on l2amp at 2-5h (serve_t_gbm_short)"),
     ("wg", ("0-5", "6-11", "12-23", "24-47"), "2026-12-28T08:23", "v0.7.243 wg residual model on raw NBM at 2-47h, open directions (serve_wg_gbm)"),
+    ("t", ("0-5",), "2026-12-28T09:02", "v0.7.244 t 2-5h moved 30% toward debiased mean(GEM, ECMWF) (serve_t_nudge)"),
     # 12-13 v0.7.203: the 10-day card days 2-5 highs / 2-4 lows (not an hourly field; graded from GCS multiday_log.json).
 )
 _BAND_HI = {"0-5": 6, "6-11": 12, "12-23": 24, "24-47": 48}
