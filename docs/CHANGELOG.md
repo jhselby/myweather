@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.242 • December 28, 2026 (temperature, 2 to 5 hours out)</strong></summary>
+
+- Temperature 2 to 5 hours out now gets the same small model correction that longer range already had, with its own off switch.
+- In testing it cut the error about 12 percent over 11 days.
+
+</details>
+
+<details open>
 <summary><strong>v0.7.240–v0.7.241 • December 27, 2026 (sunshine correction model)</strong></summary>
 
 - Sunshine strength 24 to 47 hours out now gets a small correction from a model trained on the local station's solar sensor, refit nightly.

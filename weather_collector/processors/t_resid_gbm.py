@@ -1,4 +1,5 @@
-"""t residual model (v0.7.222): served t (t_urmab) + 0.5 * a small gradient-boosted model's predicted error, 6-47 h.
+"""t residual model (v0.7.222): served t (t_urmab) + 0.5 * a small gradient-boosted model's predicted error, 6-47 h;
+since v0.7.242 also 2-5 h on t_l2amp (serve_t_gbm_short).
 
 Fit daily by the cloud refitter (refitter/t_resid_gbm_fit.py, v0.7.225; runtime_tables/t_resid_gbm.json) on URMA truth (walk-forward vs served, days after the last serve change: 6-11 +10.1% [+4.1,+15.6],
 12-23 +9.2% [+3.2,+14.4], 24-47 +7.1% [+1.4,+11.9]; vs logged station observations about half that, CIs span 0: ledger
@@ -18,6 +19,7 @@ from . import urma_blend_shadow as u
 TABLE = "t_resid_gbm.json"
 TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / TABLE
 LEADS = (6, 47)
+SHORT_LEADS = (2, 5)   # on t_l2amp; own switch serve_t_gbm_short
 MAX_ADJ = 6.0          # °F, safety clamp on the applied correction
 MAX_AGE_DAYS = 4       # fit_through older than this stops serving (refit daily in the cloud since v0.7.225; was 45 d by hand)
 SNAP = {"pt": None}    # pressure trend (hPa/3h) of the current snapshot, set by forecast_snapshot before the hour loop
@@ -65,14 +67,14 @@ def _stale(doc, today=None):
     return (today - ft).days > MAX_AGE_DAYS
 
 
-def _switch():
+def _switch(key="serve_t_gbm"):
     try:
         from .. import runtime_tables
         doc = runtime_tables.get(u.SERVE_TABLE, u.SERVE_PATH, u._valid_serve)
     except Exception as e:  # noqa: BLE001
         logging.warning(f"  ⚠  t_resid_gbm: serve switch unreadable ({e}); not serving")
         return False
-    return bool(doc and doc.get("serve") and doc.get("serve_t_gbm") is True)
+    return bool(doc and doc.get("serve") and doc.get(key) is True)
 
 
 def _f(x):
@@ -107,10 +109,16 @@ def predict(doc, x):
 
 
 def apply(entry, lead_h):
-    """Serve t_urmab + shrink * residual at 6-47 h. Keeps the replaced value as t_pre_tgbm. True when it fired."""
-    if not (LEADS[0] <= lead_h <= LEADS[1]) or entry.get("t") is None or entry.get("t_applied") != "urmab" or not entry.get("v"):
+    """Serve base + shrink * residual: t_urmab at 6-47 h, t_l2amp at 2-5 h. Keeps the base as t_pre_tgbm. True when it fired."""
+    if SHORT_LEADS[0] <= lead_h <= SHORT_LEADS[1]:
+        base, key = "l2amp", "serve_t_gbm_short"
+    elif LEADS[0] <= lead_h <= LEADS[1]:
+        base, key = "urmab", "serve_t_gbm"
+    else:
         return False
-    if not _switch():
+    if entry.get("t") is None or entry.get("t_applied") != base or not entry.get("v"):
+        return False
+    if not _switch(key):
         return False
     doc = _table()
     if not doc:
@@ -125,5 +133,5 @@ def apply(entry, lead_h):
     entry["t_pre_tgbm"] = entry["t"]
     entry["t_tgbm"] = entry["t"] = round(entry["t"] + adj, 1)
     entry["t_applied"] = "tgbm"
-    entry["t_selector_source"] = "urmab"
+    entry["t_selector_source"] = "urmab"   # l2amp also reports urmab here
     return True

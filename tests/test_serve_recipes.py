@@ -23,7 +23,7 @@ URMA = {"fitted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M"),
 
 
 # the 12-15 fixture tick predates v0.7.217 (cc mean), so it is checked with that switch off
-PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False, serve_h_gbm=False, serve_sr_gbm=False)   # tick fixtures from before v0.7.222 (t residual)
+PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False, serve_t_gbm_short=False, serve_h_gbm=False, serve_sr_gbm=False)   # tick fixtures from before v0.7.222 (t residual)
 
 
 from weather_collector.processors import t_resid_gbm as _tg
@@ -78,7 +78,8 @@ def test_every_hour_matches_the_map(docs, lead):
     if lead < 2:
         assert e["t"] == 50.5 and e.get("t_applied") is None
     elif lead < 6 and not BUNDLED.get("serve_t_short"):
-        assert e["t_applied"] == "l2amp"
+        assert (e["t_applied"], e["t_pre_tgbm"]) == ("tgbm", 51.3)   # l2amp, then the residual (v0.7.242)
+        assert abs(e["t"] - e["t_pre_tgbm"]) <= 6.0 and e["t_tgbm"] == e["t"]
     else:   # 6-47h: t_urmab, then the v0.7.222 residual on top (kept as t_pre_tgbm, clamped to +-6 F)
         assert (e["t_applied"], e["t_pre_tgbm"]) == ("tgbm", _urmab("t"))
         assert 0 < abs(e["t"] - e["t_pre_tgbm"]) <= 6.0 and e["t_tgbm"] == e["t"]
@@ -137,7 +138,7 @@ def test_stale_urma_table_shows_as_fallback(monkeypatch):
         serve.apply(e, lead)
         hours.append(e)
     fb = serve.fallbacks(hours, BUNDLED)
-    assert fb["t"] == 41 and fb["dp"] == 47 and fb["ws"] == 47   # lead 47 not counted; t 2-5h expects l2amp while serve_t_short is off (45 when on)
+    assert fb["t"] == 45 and fb["dp"] == 47 and fb["ws"] == 47   # lead 47 not counted; t 2-47h expects tgbm (no residual table in this stub)
     assert hours[3]["t_applied"] == "l2amp"                      # 2-5h falls back to the amplified L2
     assert hours[8]["ws_applied"] == "raw_nbm"                   # 6-23h falls back to raw NBM
     assert "h" in fb                                             # h mean needs the independent dp
@@ -280,6 +281,13 @@ def test_t_gbm_off_leaves_t_urmab(docs, monkeypatch):
     e = _entry(12)
     serve.apply(e, 12)
     assert (e["t"], e["t_applied"]) == (_urmab("t"), "urmab") and "t_tgbm" not in e
+
+
+def test_t_gbm_short_off_leaves_l2amp(docs, monkeypatch):
+    monkeypatch.setitem(BUNDLED, "serve_t_gbm_short", False)
+    e = _entry(3)
+    serve.apply(e, 3)
+    assert (e["t"], e["t_applied"]) == (51.3, "l2amp") and "t_tgbm" not in e
 
 
 def test_t_gbm_pure_python_matches_sklearn_free_table():
