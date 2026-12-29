@@ -507,6 +507,11 @@ def recompute_derived_moisture_arrays(weather_data):
     ws  = hourly.get("wind_speed", [])
     dr  = hourly.get("direct_radiation", [])
 
+    # v0.7.247: dew point cannot exceed temperature (serve._dp_cap does the same to the logged snapshot).
+    for i in range(min(len(ct), len(cdp))):
+        if ct[i] is not None and cdp[i] is not None and cdp[i] > ct[i]:
+            cdp[i] = ct[i]
+
     ch_arr = hourly.get("corrected_humidity")
     ind = hourly.get("dp_independent")   # v0.7.140: dp served from the URMA blend; keep the humidity blend there
     if isinstance(ch_arr, list) and ct and cdp:

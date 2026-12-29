@@ -131,6 +131,7 @@
     if (_impact >= _wt.severe) windBand = "dangerous";
     else if (_impact >= _wt.significant) windBand = "windy";
     else if (_impact >= _wt.notable) windBand = "breezy";
+    else if (windGust >= 40) windBand = "breezy";   // storm gusts on a sheltered side: never "calm" (v0.7.247)
     else if (_impact >= _wt.noticeable) windBand = "light";
 
     // Wind for display — use the same corrected mph values as the wind card
@@ -1185,7 +1186,7 @@ function renderBriefing(data) {
   const bWindDir = cur.wind_direction;
   if (bWindDir != null && (bWindSpeed != null || bGustSpeed != null)) {
     const bImpact = Math.round(combinedWindImpact(bWindSpeed, bGustSpeed, bWindDir));
-    const bLevel = worryLevel(bImpact);
+    const bLevel = worryLevel(bImpact, bGustSpeed, true);
     const windRow = b.todayRows.find(r => r.label === 'Wind');
     if (windRow) {
       const gustPart = bGustSpeed != null ? `, gusts ${Math.round(bGustSpeed)}` : '';

@@ -196,7 +196,7 @@ function renderRightNow(data) {
     const windDirStr = windDir != null ? toCompass(windDir, false) : "";
     if (windDir != null && (windSpeed != null || gustValue != null)) {
       const combined = Math.round(combinedWindImpact(windSpeed, gustValue, windDir));
-      const level    = worryLevel(combined);
+      const level    = worryLevel(combined, gustValue, true);
       const wsBand   = window.c1Band ? c1Band(data, "ws", "0-5h") : "";
       const wgBand   = window.c1Band ? c1Band(data, "wg", "0-5h") : "";
       const spdStr   = windSpeed != null ? `${Math.round(windSpeed)} mph${wsBand}` : "--";

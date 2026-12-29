@@ -10,7 +10,7 @@ import logging
 import os
 import re
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytz
 import requests
@@ -212,13 +212,17 @@ def _build_weather_summary(weather_data):
     dirs = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"]
     wind_dir = dirs[round((wind_dir_deg or 0) / 22.5) % 16] if wind_dir_deg is not None else ""
 
-    from weather_collector.processors.wind_risk import get_exposure_factor, worry_score, worry_level
+    from weather_collector.processors.wind_risk import SHELTERED_LABEL, get_exposure_factor, impact_label, worry_score
     _ef = get_exposure_factor(int(wind_dir_deg) % 360) if wind_dir_deg is not None else 1.0
     _sus_score = worry_score(wind_speed, _ef)
     _gst_score = worry_score(wind_gusts, _ef)
     _combined = _sus_score if wind_speed < 15 else _gst_score
     wind_impact = round(_combined, 1)
-    wind_impact_label = worry_level(round(_combined))
+    _peak = _period_peak_gust(hourly)
+    _storm = _windstorm_now(weather_data, _peak)
+    wind_impact_label = impact_label(round(_combined), wind_gusts, _storm)
+    if wind_impact_label == SHELTERED_LABEL:
+        wind_impact_label = "partly sheltered, but storm wind: never call it calm or light"
 
     # Sky/cloud cover (added v0.6.28) — gives Gemini the missing "sunny vs
     # overcast" context. Uses the Layer-4-corrected hourly cloud_cover array.
@@ -375,7 +379,9 @@ def _build_weather_summary(weather_data):
         f"Today high: {_temp_range(high)}" + (f", tonight's low (6 PM-6 AM): {_temp_range(der.get('tonight_low'))}" if der.get("tonight_low") is not None else f", low: {_temp_range(low)}"),
         f"Tomorrow high: {_temp_range(tomorrow_high)}" + (f", tomorrow night's low: {_temp_range(der.get('tomorrow_night_low'))}" if der.get("tomorrow_night_low") is not None else f", low: {_temp_range(tomorrow_low)}"),
         _wind_outlook_line(hourly),
-        f"Wind: {wind_speed} mph {wind_dir}" + (f", gusts {wind_gusts}" if wind_gusts > wind_speed + 5 else "") + f" | Local impact: {wind_impact_label} (score {wind_impact}/10, for your internal judgment only)",
+        (f"Peak gust {_peak[1]}: {round(_peak[0])} mph around {_peak[2]}. If you write gusts \"up to\" a number for {_peak[1]}, "
+         f"use this one, not the current gust.") if _peak and _peak[0] >= 20 else None,
+        f"Wind right now: {wind_speed} mph {wind_dir}" + (f", gusts {wind_gusts}" if wind_gusts > wind_speed + 5 else "") + f" | Local impact: {wind_impact_label} (score {wind_impact}/10, for your internal judgment only)",
     ]
     if sky_line:
         lines.append(sky_line)
@@ -537,6 +543,29 @@ def _wind_outlook_line(hourly, now=None):
     return f"Wind next 48h: strongest around {when}, {round(s_)} mph with gusts {round(g)} mph (our Cove forecast)"
 
 
+def _period_peak_gust(hourly, now=None):
+    """(gust, period, hour) of the strongest served gust left in the period the app names: today / this afternoon (to 6 PM)
+    or tonight (to 6 AM). v0.7.247: 12-28 the headline gave the current 35 mph as "up to" with 56 forecast at 4 PM."""
+    now = now or datetime.now(pytz.timezone("America/New_York"))
+    if 5 <= now.hour < 17:
+        period, end = ("this afternoon" if now.hour >= 12 else "today"), now.replace(hour=18)
+    else:
+        period, end = "tonight", (now + timedelta(days=1) if now.hour >= 17 else now).replace(hour=6)
+    lo, hi = now.strftime("%Y-%m-%dT%H"), end.strftime("%Y-%m-%dT%H")
+    rows = [(g, t) for t, g in zip(hourly.get("times") or [], hourly.get("wind_gusts") or []) if g is not None and lo <= t[:13] <= hi]
+    if not rows:
+        return None
+    g, t = max(rows, key=lambda r: r[0])
+    return g, period, datetime.fromisoformat(t[:16]).strftime("%-I %p")
+
+
+def _windstorm_now(weather_data, peak, now=None):
+    """A 40+ mph gust left in this period, or a land wind warning in effect now."""
+    from weather_collector.processors.wind_risk import STORM_GUST_MPH, wind_warning_between
+    now = now or datetime.now(pytz.timezone("America/New_York"))
+    return bool(peak and peak[0] >= STORM_GUST_MPH) or wind_warning_between(weather_data.get("alerts"), now, now)
+
+
 def _time_of_day_line(now=None):
     """Tells the model what part of the day it is so it does not quote tomorrow's high as tonight's."""
     from datetime import datetime
@@ -661,8 +690,18 @@ def _validate_headline(briefing, summary, weather_data, now=None):
         _fut = ("tomorrow", "tonight", "overnight", "later", "morning", "sunrise", "expected",
                 "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
         for w in ("rising", "climbing", "warming", "high", "highs", "peak", "peaking", "topping", "reaching"):
-            if in_headline(w) and not any(f in headline for f in _fut):
+            # "High Wind Warning" is an alert name, not a temperature (12-28: rejected all evening) (v0.7.247)
+            if re.search(rf"\b{w}\b(?! (?:winds?|surf|tide|water)\b)", headline) and not any(f in headline for f in _fut):
                 return False, f"headline says {w!r} at night with no future marker (today's high has passed)"
+
+    # 1c3. Wind (v0.7.247): a gust number in the headline must not undersell the period's peak, and storm wind is never calm.
+    _peak = _period_peak_gust(weather_data.get("hourly") or {}, _now)
+    _q = re.search(r"\bgust(?:s|ing)?\b[^.;]{0,25}?\b(\d{2,3})\s*mph", headline)
+    if _q and _peak and _peak[0] >= 30 and int(_q.group(1)) < _peak[0] - 7 and not re.search(r"\b(?:now|currently)\b", headline):
+        return False, f"headline gives gusts {_q.group(1)} mph but {_peak[1]} peaks at {round(_peak[0])} mph"
+    if _windstorm_now(weather_data, _peak, _now) and (
+            re.search(r"\bcalm\b|\blight (?:\w+ )?(?:winds?|breeze)\b", headline) or "calm at the cove" in sub):
+        return False, "says calm/light wind during storm wind"
 
     # 1d. Alert hallucination check — headline claims "NWS ... in effect" or
     # similar alert framing, but the data has no active alerts. Caught

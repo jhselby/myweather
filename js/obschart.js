@@ -28,7 +28,7 @@ function updateObsDataBar(index, entries) {
   let impactStr = "";
   if (e.wind_dir != null && (e.wind_mph != null || e.gust_mph != null) && window._combinedWindImpact && window._worryLevel) {
     const score = window._combinedWindImpact(e.wind_mph ?? null, e.gust_mph ?? null, e.wind_dir);
-    const level = window._worryLevel(score);
+    const level = window._worryLevel(score, e.gust_mph);
     if (level) impactStr = ` (${level.label.toLowerCase()})`;
   }
 

@@ -251,7 +251,24 @@
       return speed * Math.pow(expFactor, 1.5);
     }
 
-    function worryLevel(score) {
+    // Storm wind is never labeled "Calm" or "Light winds" (v0.7.247; mirrors processors/wind_risk.impact_label).
+    // gust: the gust the score is about. now: true for current conditions, where an active wind warning also counts.
+    const STORM_GUST_MPH = 40;
+    const WIND_WARNINGS = ["high wind warning", "extreme wind warning", "hurricane warning", "tropical storm warning", "blizzard warning"];
+    let WIND_WARNING_NOW = false;
+    function windWarningNow(alerts) {
+      const t = Date.now();
+      return (alerts || []).some(a => WIND_WARNINGS.includes((a.event || "").trim().toLowerCase())
+        && !(Date.parse(a.onset) > t) && !(Date.parse(a.ends || a.expires) < t));
+    }
+
+    function worryLevel(score, gust = null, now = false) {
+      const level = baseWorryLevel(score);
+      const storm = (gust != null && gust >= STORM_GUST_MPH) || (now && WIND_WARNING_NOW);
+      return storm && score < WORRY_NOTABLE ? { label: "Partly sheltered", cls: level.cls } : level;
+    }
+
+    function baseWorryLevel(score) {
       if (score >= WORRY_SEVERE)      return { label: "Very windy",  cls: "severe"      };
       if (score >= WORRY_SIGNIFICANT) return { label: "Windy",       cls: "significant" };
       if (score >= WORRY_NOTABLE)     return { label: "Breezy",      cls: "notable"     };
@@ -364,6 +381,7 @@ function loadWeatherData() {
           WORRY_SIGNIFICANT = data.worry_thresholds.significant ?? WORRY_SIGNIFICANT;
           WORRY_SEVERE      = data.worry_thresholds.severe      ?? WORRY_SEVERE;
         }
+        WIND_WARNING_NOW = windWarningNow(data.alerts);
         window._combinedWindImpact = combinedWindImpact;
         window._worryLevel = worryLevel;
 
@@ -601,7 +619,7 @@ function loadWeatherData() {
         if (cur.wind_speed != null && cur.wind_direction != null) {
           const exposure = getExposureFactor(cur.wind_direction);
           const sustainedScore = Math.round(worryScore(hyp.corrected_wind_speed ?? cur.wind_speed, exposure));
-          const sustainedLevel = worryLevel(sustainedScore);
+          const sustainedLevel = worryLevel(sustainedScore, hyp.corrected_wind_gusts ?? cur.wind_gusts, true);
           if (sustainedImpactEl) {
             sustainedImpactEl.innerHTML = `${sustainedScore} ${dim(`(${sustainedLevel.label})`)}`;
           }
@@ -612,7 +630,7 @@ function loadWeatherData() {
         if (cur.wind_gusts != null && cur.wind_direction != null) {
           const exposure = getExposureFactor(cur.wind_direction);
           const gustScore = Math.round(worryScore(hyp.corrected_wind_gusts ?? cur.wind_gusts, exposure));
-          const gustLevel = worryLevel(gustScore);
+          const gustLevel = worryLevel(gustScore, hyp.corrected_wind_gusts ?? cur.wind_gusts, true);
           if (gustImpactEl) {
             gustImpactEl.innerHTML = `${gustScore} ${dim(`(${gustLevel.label})`)}`;
           }

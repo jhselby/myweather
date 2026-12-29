@@ -267,7 +267,7 @@ def finalize(weather_data, hourly_7day, nws_gridpoints):
     if hourly_7day and "hourly" in hourly_7day and weather_data.get("daily"):
         _hyp_bias = (weather_data.get("hyperlocal") or {}).get("weighted_bias", 0) or 0
         ft = generate_forecast_text({"hrrr": hrs, "gfs": hourly_7day["hourly"]}, weather_data["daily"], nws_gridpoints,
-                                    temp_bias=_hyp_bias, derived=derived)
+                                    temp_bias=_hyp_bias, derived=derived, alerts=weather_data.get("alerts"))
         if ft:
             weather_data["forecast_text"] = ft
     log_card(weather_data, nws_gridpoints, hourly_7day)

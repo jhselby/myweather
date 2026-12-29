@@ -38,6 +38,17 @@ def _t_urmab(entry, lead_h):
     return True
 
 
+def _dp_cap(entry, lead_h):
+    """Dew point cannot exceed temperature. t and dp are served by separate models, so on near-saturated hours dp could end
+    up above t (12-24: 159 hours, max 4.2 F). The uncapped value stays in dp_pre_cap (v0.7.247)."""
+    t, dp = entry.get("t"), entry.get("dp")
+    if t is None or dp is None or dp <= t:
+        return False
+    entry["dp_pre_cap"] = dp
+    entry["dp"] = t
+    return True
+
+
 RECIPES = (
     ("stamp", u.stamp),            # computes t/ws/wg/dp_urmab (+ t_stnoff shadow); serves nothing
     ("t_urmab", _t_urmab),
@@ -62,7 +73,8 @@ RECIPES = (
     ("h_gbm", h_resid_gbm.apply),  # 6-47h residual on h_hmix; same features (v0.7.238)
     ("wg_gbm", wg_resid_gbm.apply),  # 2-47h residual on raw-NBM gust, open wind directions only (v0.7.243)
     ("sr_gbm", sr_resid_gbm.apply),  # 24-47h daylight residual on the sr tblend; after t_gbm and h_gbm, which read sr (v0.7.240)
-    ("t_nudge", t_nudge.apply),  # 2-5h toward debiased mean(GEM, ECMWF); last, the models above read the t they were fit on (v0.7.244)
+    ("t_nudge", t_nudge.apply),  # 2-5h toward debiased mean(GEM, ECMWF); after the models above, which read the t they were fit on (v0.7.244)
+    ("dp_cap", _dp_cap),  # dp <= final t; last (v0.7.247)
 )
 
 

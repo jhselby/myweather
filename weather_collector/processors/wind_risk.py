@@ -36,6 +36,41 @@ def worry_level(score):
     return "Calm"
 
 
+# v0.7.247 (12-28 northeast storm: "Calm at the cove despite northeast gusts to 56 mph" under a High Wind Warning).
+# At or above this gust, or while a land wind warning covers the period, no text may say "Calm" or "Light winds".
+STORM_GUST_MPH = 40
+SHELTERED_LABEL = "Partly sheltered"
+WIND_WARNINGS = ("high wind warning", "extreme wind warning", "hurricane warning", "tropical storm warning", "blizzard warning")
+
+
+def wind_warning_between(alerts, start, end):
+    """True when a land wind warning overlaps [start, end] (aware datetimes). An unreadable time counts as covering."""
+    from datetime import datetime
+
+    def when(iso):
+        try:
+            d = datetime.fromisoformat(iso)
+            return d if d.tzinfo else None
+        except (TypeError, ValueError):
+            return None
+
+    for a in alerts or []:
+        if (a.get("event") or "").strip().lower() not in WIND_WARNINGS:
+            continue
+        on, off = when(a.get("onset")), when(a.get("ends")) or when(a.get("expires"))
+        if (on is None or on <= end) and (off is None or off >= start):
+            return True
+    return False
+
+
+def impact_label(score, gust, warned=False):
+    """worry_level, except a storm on a sheltered side reads "Partly sheltered", never "Calm" / "Light winds"."""
+    label = worry_level(score)
+    if label in ("Calm", "Light winds") and (warned or (gust is not None and gust >= STORM_GUST_MPH)):
+        return SHELTERED_LABEL
+    return label
+
+
 def safe_num(x):
     """Convert to float, return None on failure."""
     try:

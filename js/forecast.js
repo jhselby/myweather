@@ -67,12 +67,12 @@ function renderForecast(forecastText, hourlyTimes, hourlyTemps, derived) {
     else if (text.includes("partly cloudy")) emoji = "⛅";
 
     // Wind label — show only when Breezy or worse
-    const _windRank = { "Calm": 0, "Light winds": 1, "Breezy": 2, "Windy": 3, "Very windy": 4 };
+    const _windRank = { "Calm": 0, "Light winds": 1, "Partly sheltered": 1.5, "Breezy": 2, "Windy": 3, "Very windy": 4 };
     let windLabel = "";
     if (!isSimple) {
       const labels = [dayPeriod?.wind_worry_label, nightPeriod?.wind_worry_label].filter(Boolean);
       const worst = labels.reduce((a, b) => (_windRank[b] ?? 0) > (_windRank[a] ?? 0) ? b : a, "Calm");
-      if ((_windRank[worst] ?? 0) >= 2) windLabel = worst;
+      if ((_windRank[worst] ?? 0) >= 1.5) windLabel = worst;
     } else {
       if (text.includes("very windy")) windLabel = "Very windy";
       else if (text.includes("windy")) windLabel = "Windy";

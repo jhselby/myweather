@@ -472,3 +472,10 @@ def test_near_term_bundled_tables_valid():
     from weather_collector.processors import t_resid_gbm as g
     for n in ("t_near_resid_gbm.json", "h_near_resid_gbm.json"):
         assert g.validate_table(json.loads(g.TABLE_PATH.with_name(n).read_text())) is None
+
+
+def test_dew_point_capped_at_final_temperature():
+    e = {"t": 47.1, "dp": 47.2}
+    assert serve._dp_cap(e, 2) and (e["dp"], e["dp_pre_cap"]) == (47.1, 47.2)
+    assert not serve._dp_cap({"t": 47.1, "dp": 47.1}, 2) and not serve._dp_cap({"t": None, "dp": 40}, 2)
+    assert serve.RECIPES[-1][0] == "dp_cap"

@@ -36,7 +36,7 @@ function updateWindDataBar(index, times, speeds, gusts, directions) {
 
   const dirStr        = dir != null ? toCompass(dir, true) : "—";
   const combined      = dir != null ? Math.round(combinedWindImpact(speed, gust, dir)) : null;
-  const combinedLevel = combined != null ? worryLevel(combined) : null;
+  const combinedLevel = combined != null ? worryLevel(combined, gust) : null;
   const impactStr     = combined != null ? `Impact: ${combined} ${combinedLevel.label}` : "Impact: --";
   const spdStr        = speed != null ? `${Math.round(speed)} mph` : "--";
   const gustStr       = gust  != null ? `Gusts ${Math.round(gust)} mph` : "";
@@ -239,7 +239,7 @@ function fillWorryCard(ids, peak, windowHours) {
     setEl(ids.time,     "--");
     return;
   }
-  const wl = worryLevel(peak.score);
+  const wl = worryLevel(peak.score, peak.speed);
   setEl(ids.score,      `<span class="badge ${wl.cls}">${peak.score.toFixed(1)}</span> (${wl.label})`, true);
   setEl(ids.scoreLabel, `Peak Impact (next ${windowHours}h)`);
   setEl(ids.peakSpd,   `${Math.round(peak.speed)} mph`);
@@ -292,12 +292,12 @@ function renderWindRisk(data) {
 
   if (cur.wind_direction != null && (curWindSpeed != null || curGustSpeed != null)) {
     const combined      = Math.round(combinedWindImpact(curWindSpeed, curGustSpeed, cur.wind_direction));
-    const combinedLevel = worryLevel(combined);
+    const combinedLevel = worryLevel(combined, curGustSpeed, true);
     const combinedEl    = document.getElementById("windImpactCombinedScore");
     if (combinedEl) combinedEl.innerHTML = `<span class="badge ${combinedLevel.cls}">${combined}</span> (${combinedLevel.label})`;
 
     const peakCombined = Math.round(gustPeak?.score ?? 0);
-    const peakLevel    = worryLevel(peakCombined);
+    const peakLevel    = worryLevel(peakCombined, gustPeak?.speed, true);
     const peakEl       = document.getElementById("windImpactPeakScore");
     const labelEl      = document.getElementById("windImpactScoreLabel");
     if (peakEl)  peakEl.innerHTML  = `<span class="badge ${peakLevel.cls}">${peakCombined}</span> (${peakLevel.label})`;
@@ -386,7 +386,7 @@ function renderWindTile(data) {
   if (windCard) windCard.classList.remove(...windTintClasses);
   if (windDir != null && (windSpeed != null || gustSpeed != null)) {
     const combined      = Math.round(combinedWindImpact(windSpeed, gustSpeed, windDir));
-    const combinedLevel = worryLevel(combined);
+    const combinedLevel = worryLevel(combined, gustSpeed, true);
     impactEl.textContent = `Impact: ${combined} ${combinedLevel.label}`;
     const colorCls = combined <= 2 ? 'calm' : combined <= 4 ? 'light' : combined <= 7 ? 'moderate' : combined <= 10 ? 'strong' : 'severe';
     impactEl.classList.add(`wind-bar-${colorCls}`);
@@ -413,7 +413,7 @@ function renderWindImpactCollapsed(data) {
 
   if (collapsedEl && cwDir != null) {
     const combined      = Math.round(combinedWindImpact(cwSpeed, cwGust, cwDir));
-    const combinedLevel = worryLevel(combined);
+    const combinedLevel = worryLevel(combined, cwGust, true);
     const dirStr        = toCompass(cwDir, false);
     if (collapsedEl) collapsedEl.textContent = combined.toString();
     if (labelEl)     labelEl.textContent     = combinedLevel.label;
@@ -435,7 +435,7 @@ function renderWindImpactCollapsed(data) {
   const gustData = windRisk.gust || {};
   if (gustData.worry_score !== undefined) {
     const gustScore = Math.round(gustData.worry_score);
-    const gustLevel = worryLevel(gustScore);
+    const gustLevel = worryLevel(gustScore, gustData.peak_mph);
     const gustEl    = document.getElementById("gustCurrentScore");
     if (gustEl) gustEl.innerHTML = `<span class="badge ${gustLevel.cls}">${gustScore}</span> (${gustLevel.label})`;
     const gustPeakEl = document.getElementById("gustPeak");

@@ -1,6 +1,8 @@
 <details open>
-<summary><strong>v0.7.242–v0.7.246 • December 28, 2026 (temperature, humidity, wind gust and 10-day card)</strong></summary>
+<summary><strong>v0.7.242–v0.7.247 • December 28, 2026 (temperature, humidity, wind gust, 10-day card and storm wording)</strong></summary>
 
+- Storm wording: the headline now uses the strongest gust still ahead in the period it names, not the current gust. Wind is never called "Calm" or "Light winds" when gusts reach 40 mph or a wind warning is in effect; a sheltered direction reads "partly sheltered at the cove." High Wind Warning headlines are no longer thrown out at night.
+- Dew point can no longer come out above the temperature.
 - Next hour's temperature and humidity 2 to 5 hours out now get a small model correction, each with its own off switch. In testing, error fell about 14 percent for temperature over 55 days and 12 percent for humidity over 40 days.
 - 10-day card highs and lows 2 to 6 days out now lean on our own five-model forecast: the National Weather Service share drops from half to a quarter for highs and to nothing for lows. Each model's recent error is now measured over 30 days. In testing, lows improved about 12 percent and highs about 8 percent over 52 days.
 - Temperature 2 to 5 hours out now also draws on the Canadian and European models. In testing it cut the error about 17 percent more over 11 days. It has its own off switch.

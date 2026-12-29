@@ -7,7 +7,7 @@ Uses local time (America/New_York) to determine period boundaries.
 from datetime import datetime, timezone, timedelta
 import re
 import pytz
-from .wind_risk import get_exposure_factor, worry_score, worry_level
+from .wind_risk import SHELTERED_LABEL, get_exposure_factor, impact_label, wind_warning_between, worry_score
 
 
 WEATHER_CODES = {
@@ -71,7 +71,7 @@ def _extract_nws_interval(nws_property, target_time):
 
     return None, None
 
-def generate_forecast_text(hourly_data, daily_data, nws_gridpoints=None, temp_bias=0, derived=None):
+def generate_forecast_text(hourly_data, daily_data, nws_gridpoints=None, temp_bias=0, derived=None, alerts=None):
     """Generate 10-day forecast: 14 periods (days 1-7) + 3 simple dailies (days 8-10)."""
     # Handle both old format (single dict) and new format (hrrr + gfs)
     if isinstance(hourly_data, dict) and "hrrr" in hourly_data:
@@ -129,7 +129,8 @@ def generate_forecast_text(hourly_data, daily_data, nws_gridpoints=None, temp_bi
             nws_gridpoints,
             temp_bias=temp_bias if current_day_offset <= 1 else 0,
             derived=derived,
-            current_day_offset=current_day_offset
+            current_day_offset=current_day_offset,
+            alerts=alerts
         )
         
         if forecast:
@@ -145,7 +146,7 @@ def generate_forecast_text(hourly_data, daily_data, nws_gridpoints=None, temp_bi
     return forecasts
 
 
-def _generate_period_forecast(hrrr_data, gfs_data, target_date, is_daytime, period_name, eastern, nws_gridpoints=None, temp_bias=0, derived=None, current_day_offset=0):
+def _generate_period_forecast(hrrr_data, gfs_data, target_date, is_daytime, period_name, eastern, nws_gridpoints=None, temp_bias=0, derived=None, current_day_offset=0, alerts=None):
     """Generate forecast for a single day or night period (days 1-7). Merges HRRR (48h) + GFS (7day)."""
     
     # Merge HRRR and GFS data - prefer HRRR when available
@@ -430,7 +431,11 @@ def _generate_period_forecast(hrrr_data, gfs_data, target_date, is_daytime, peri
     _peak_wind = max_gust if max_gust and max_gust > (avg_wind or 0) else (avg_wind or 0)
     _exp = get_exposure_factor(dominant_dir) if dominant_dir is not None else 0.5
     _wscore = worry_score(_peak_wind, _exp)
-    _wlabel = worry_level(round(_wscore))
+    _p0 = eastern.localize(datetime.combine(target_date, datetime.min.time()).replace(hour=6 if is_daytime else 18))
+    _p0 = max(_p0, datetime.now(eastern)) if current_day_offset == 0 else _p0
+    _p1 = eastern.localize(datetime.combine(target_date, datetime.min.time()).replace(hour=18)) if is_daytime \
+        else eastern.localize(datetime.combine(target_date + timedelta(days=1), datetime.min.time()).replace(hour=6))
+    _wlabel = impact_label(round(_wscore), max_gust, wind_warning_between(alerts, _p0, _p1))   # v0.7.247
 
     # Build raw wind detail string (used in both narrative and wind_full)
     _raw_detail = ""
@@ -462,6 +467,11 @@ def _generate_period_forecast(hrrr_data, gfs_data, target_date, is_daytime, peri
             wind_sent = f"Breezy at the cove, {_raw_detail}."
         else:
             wind_sent = "Breezy at the cove."
+        narrative_parts.append(wind_sent)
+    elif _wlabel == SHELTERED_LABEL:
+        # Storm wind from a sheltered side (v0.7.247): lead with the gusts, never "calm"
+        _gust_part = f"gusts to {int(max_gust)} mph" if max_gust else "wind"
+        wind_sent = f"{wind_dir_full} {_gust_part}, partly sheltered at the cove."
         narrative_parts.append(wind_sent)
     elif _notable_raw and _wlabel in ("Calm", "Light winds") and _exp < 0.5:
         # High raw wind but sheltered — explain the contrast
