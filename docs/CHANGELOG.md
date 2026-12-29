@@ -1,9 +1,10 @@
 <details open>
-<summary><strong>v0.7.248–v0.7.251 • December 29, 2026 (today's and tomorrow's high, headline check, sunlight)</strong></summary>
+<summary><strong>v0.7.248–v0.7.252 • December 29, 2026 (today's and tomorrow's high, headline check, sunlight)</strong></summary>
 
 - Sunlight 2 to 23 hours out now gets the same small model correction that 24 to 47 hours already had, with its own off switch. In testing it cut the error about 7 percent over 56 days.
 - The headline check no longer throws out a good headline because a later day's temperature or a wind gust figure follows the word "tonight". It now also reads phrases like "low-30s" correctly when written with a special hyphen.
 - Today's and tomorrow's high now mean the daytime high (6 AM to 6 PM). Before, a mild midnight could show as the day's high, which happened on 5 of 21 days. In testing this cut the error about a third for today and about 14 percent for tomorrow. It has its own off switch.
+- Model page: the solar row now shows the correction model at 2–47h; Mesonet page data refreshed from the 12-29 digest.
 
 </details>
 

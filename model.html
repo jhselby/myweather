@@ -2469,7 +2469,7 @@
         <td style="padding:5px 8px 5px 0;vertical-align:top;"><code>sr</code> solar radiation</td>
         <td style="padding:5px 10px;vertical-align:top;font-size:0.85em;line-height:1.5;"><div>L1 → Lsr synoptic-regime <span style="opacity:0.6;">(skip: ne_flow + calm)</span> → Lsb <span style="opacity:0.6;">(sea_breeze cc&lt;25 override)</span></div></td><td style="padding:5px 10px;vertical-align:top;font-size:0.85em;line-height:1.5;"><div style="opacity:0.85;">raw_nbm + Mesonet <span style="opacity:0.6;">(l3_nbm dropped 08-25 v0.6.472; l5_nbm KILLED 08-25 v0.6.471 — sentry +238% MAE + walkforward −126%/−145% agreed; sr has no HRRR L2 so l2_nbm ≈ raw_nbm)</span></div></td>
         <td class="pf-selector-cell" style="padding:5px 10px;vertical-align:top;font-size:0.85em;opacity:0.7;">loading…</td>
-        <td style="padding:5px 0 5px 10px;vertical-align:top;opacity:0.85;"><strong style="color:#4ad29a;">Served: HRRR / NBM blend</strong>, weight per 4-hour local block (v0.7.73), refit daily. 24–47h with the sun up: half of a small model's predicted error added (v0.7.240–241, refit nightly, switch <code>serve_sr_gbm</code>). Lsr and Lsb stay on the HRRR side.</td>
+        <td style="padding:5px 0 5px 10px;vertical-align:top;opacity:0.85;"><strong style="color:#4ad29a;">Served: HRRR / NBM blend</strong>, weight per 4-hour local block (v0.7.73), refit daily. 2–47h with the sun up: half of a small model's predicted error added (24–47h v0.7.240–241, switch <code>serve_sr_gbm</code>; 2–23h v0.7.251, switch <code>serve_sr_gbm_short</code>; refit nightly). Lsr and Lsb stay on the HRRR side.</td>
       </tr>
       <tr style="border-top:1px solid #232936;">
         <td style="padding:5px 8px 5px 0;vertical-align:top;"><code>pa</code> precip amount</td>
