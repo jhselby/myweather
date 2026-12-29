@@ -1,6 +1,7 @@
 <details open>
-<summary><strong>v0.7.248 • December 29, 2026 (today's and tomorrow's high)</strong></summary>
+<summary><strong>v0.7.248–v0.7.249 • December 29, 2026 (today's and tomorrow's high, headline check)</strong></summary>
 
+- The headline check no longer throws out a good headline because a later day's temperature or a wind gust figure follows the word "tonight".
 - Today's and tomorrow's high now mean the daytime high (6 AM to 6 PM). Before, a mild midnight could show as the day's high, which happened on 5 of 21 days. In testing this cut the error about a third for today and about 14 percent for tomorrow. It has its own off switch.
 
 </details>

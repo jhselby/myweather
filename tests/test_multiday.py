@@ -120,3 +120,16 @@ def test_day_high_is_daytime_not_calendar(monkeypatch):
     assert d.day_high("2026-12-14", [], times, temps, "2026-12-14T20:00") == 30.0    # no daytime value: calendar day
     monkeypatch.setattr(d, "_day_high_on", lambda: False)
     assert d.day_high("2026-12-14", obs, times, temps, "2026-12-14T08:00") == 56.0
+
+
+def test_tonight_check_ignores_other_days_and_wind():
+    import os
+    os.environ.setdefault("GEMINI_API_KEY", "x"); os.environ.setdefault("GROQ_API_KEY", "x")
+    from weather_collector.fetchers import briefing_ai as b
+    wd = {"derived": {"tonight_low": 47.4}, "current": {}, "hourly": {}}
+    why = lambda s: b._validate_headline({"headline": "NWS Flood Warning in effect", "subheadline": s}, "", wd)[1] or ""
+    for ok in ("Rain ends tonight, then highs only in the low 30s Wednesday.",
+               "Windy tonight before Wednesday turns colder in the low 30s.",
+               "Damaging winds tonight with gusts in the 30s inland."):
+        assert "tonight" not in why(ok), ok
+    assert "tonight" in why("Tonight will slip into the low 30s before a mild Monday.")

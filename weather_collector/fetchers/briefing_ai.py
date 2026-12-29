@@ -577,6 +577,10 @@ def _time_of_day_line(now=None):
     return f"Time: {now.strftime('%A %-I:%M %p')} ET (today is {now.strftime('%A')})"
 
 
+# Words between "tonight" and a number that mean the number is not tonight's temperature (the check above crosses commas).
+_NOT_TONIGHT = r"\b(?:then|tomorrow|highs?|gusts?|winds?|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b"
+
+
 def _validate_headline(briefing, summary, weather_data, now=None):
     """Sanity-check an LLM-generated headline against the structured weather
     data we fed into the prompt. Catches obvious contradictions (rain when no
@@ -608,9 +612,11 @@ def _validate_headline(briefing, summary, weather_data, now=None):
     tl = (weather_data.get("derived") or {}).get("tonight_low")
     if tl is not None:
         for clause in (headline, sub):
-            for m in re.finditer(r"tonight[^.;]{0,60}?\b(?:(low|mid|upper)[ -])?(\d{2})(?:s|°)", clause):
-                part, n = m.group(1), int(m.group(2))
-                quoted = n + {"low": 2, "mid": 5, "upper": 8}.get(part, 5 if clause[m.end(2):m.end(2) + 1] == "s" else 0)
+            for m in re.finditer(r"tonight([^.;]{0,60}?)\b(?:(low|mid|upper)[ -])?(\d{2})(?:s|°)(?! ?mph)", clause):
+                if re.search(_NOT_TONIGHT, m.group(1)):   # v0.7.249: the number belongs to another day, or is a wind speed
+                    continue
+                part, n = m.group(2), int(m.group(3))
+                quoted = n + {"low": 2, "mid": 5, "upper": 8}.get(part, 5 if clause[m.end(3):m.end(3) + 1] == "s" else 0)
                 if abs(quoted - tl) > 6:
                     return False, f"quotes ~{quoted}F for tonight but tonight's low is {tl}F"
 
@@ -911,7 +917,7 @@ def _call_groq_waterfall(summary, time_context, prev_context, weather_data, east
                 logging.info(f"  ✓ Briefing (Groq/{model}): {headline}")
                 _update_briefing_cache(briefing=briefing)
                 return briefing
-            logging.warning(f"  ⊘ Briefing (Groq/{model}) REJECTED ({reason}): {headline!r} — trying next")
+            logging.warning(f"  ⊘ Briefing (Groq/{model}) REJECTED ({reason}): {headline!r} / {subheadline!r} — trying next")
         except Exception as e:
             logging.error(f"  ⚠ Briefing: Groq/{model} failed ({type(e).__name__}: {redact_secrets(e)}) — trying next")
     return None
@@ -1047,7 +1053,7 @@ def generate_briefing(weather_data):
                     _last_gemini_call_time = datetime.now(eastern)
                     return briefing
                 else:
-                    logging.warning(f"  ⊘ Briefing (Gemini) REJECTED ({reason}): {headline!r} — falling through")
+                    logging.warning(f"  ⊘ Briefing (Gemini) REJECTED ({reason}): {headline!r} / {subheadline!r} — falling through")
                     _update_briefing_cache(was_429=False)
                     _last_gemini_call_time = datetime.now(eastern)
         except Exception as e:
