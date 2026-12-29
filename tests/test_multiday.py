@@ -106,3 +106,17 @@ def test_day_gusts_takes_the_daytime_peak_and_needs_ten_hours():
     times = [f"2026-12-26T{h:02d}:00" for h in range(24)] + ["2026-12-27T07:00"]
     gusts = [50.0 if h == 3 else 10.0 + h for h in range(24)] + [40.0]
     assert M.day_gusts(times, gusts) == {"2026-12-26": 27.0}
+
+
+def test_day_high_is_daytime_not_calendar(monkeypatch):
+    from weather_collector.processors import daily_extremes as d
+    monkeypatch.setattr(d, "_day_high_on", lambda: True)
+    times = [f"2026-12-14T{h:02d}:00" for h in range(24)]
+    temps = [55.0 if h == 0 else 41.0 if h == 13 else 30.0 for h in range(24)]
+    obs = [{"time": "2026-12-14T00:10", "temp": 56.0}, {"time": "2026-12-14T07:10", "temp": 43.0}]
+    assert d.day_high("2026-12-14", obs, times, temps, "2026-12-14T08:00") == 43.0   # observed morning counts, midnight does not
+    assert d.day_high("2026-12-14", [], times, temps, "2026-12-14T00:00") == 41.0
+    assert d.day_high("2026-12-14", obs, times, temps, "2026-12-14T20:00") == 43.0   # evening: the day's observed high
+    assert d.day_high("2026-12-14", [], times, temps, "2026-12-14T20:00") == 30.0    # no daytime value: calendar day
+    monkeypatch.setattr(d, "_day_high_on", lambda: False)
+    assert d.day_high("2026-12-14", obs, times, temps, "2026-12-14T08:00") == 56.0

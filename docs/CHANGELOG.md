@@ -1,4 +1,11 @@
 <details open>
+<summary><strong>v0.7.248 • December 29, 2026 (today's and tomorrow's high)</strong></summary>
+
+- Today's and tomorrow's high now mean the daytime high (6 AM to 6 PM). Before, a mild midnight could show as the day's high, which happened on 5 of 21 days. In testing this cut the error about a third for today and about 14 percent for tomorrow. It has its own off switch.
+
+</details>
+
+<details>
 <summary><strong>v0.7.242–v0.7.247 • December 28, 2026 (temperature, humidity, wind gust, 10-day card and storm wording)</strong></summary>
 
 - Storm wording: the headline now uses the strongest gust still ahead in the period it names, not the current gust. Wind is never called "Calm" or "Light winds" when gusts reach 40 mph or a wind warning is in effect; a sheltered direction reads "partly sheltered at the cove." High Wind Warning headlines are no longer thrown out at night.

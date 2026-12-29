@@ -25,6 +25,8 @@ NWS_MEAN_CELLS = {("hi", n) for n in (2, 3, 4, 5)} | {("lo", n) for n in (2, 3, 
 NWS_MEAN_FROM_D56 = "2026-12-25"
 # v0.7.245 (12-28 mid-morning): new weather.gov weights on days 2-6; graded from the next 07-09 ET run.
 OWN_WEIGHT_FROM = "2026-12-29"
+# v0.7.248: days 0-1 highs are the 06-17 max (was the calendar day); graded from the first 07-09 ET run after the deploy.
+DAY_HIGH_FROM = "2026-12-30"
 NWS_MEAN_CELLS_D56 = {("hi", 6), ("lo", 5), ("lo", 6)}
 
 
@@ -73,6 +75,8 @@ def per_day():
             for kind in ("hi", "lo"):
                 y = T.get((d, kind))
                 if y is None or c.get(kind) is None or w.get(kind) is None:
+                    continue
+                if kind == "hi" and n <= 1 and run[:10] < DAY_HIGH_FROM:
                     continue
                 if 2 <= n <= 6 and run[:10] < OWN_WEIGHT_FROM:
                     continue

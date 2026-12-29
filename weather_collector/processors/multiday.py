@@ -224,6 +224,7 @@ def finalize(weather_data, hourly_7day, nws_gridpoints):
     the t_urmab write-back, so since v0.7.114 the card's today/tomorrow highs and lows used the replaced (t_pre_urmab) hourly.
     Recomputes derived today/tomorrow high/low, the overnight lows, tomorrow night's blended low, regenerates the card and
     logs it."""
+    from .daily_extremes import day_high
     from .forecast_text import generate_forecast_text
     derived = weather_data.setdefault("derived", {})
     now = datetime.now(ET)
@@ -231,15 +232,16 @@ def finalize(weather_data, hourly_7day, nws_gridpoints):
     times, temps = hrs.get("times") or [], hrs.get("corrected_temperature") or []
     today, tom = now.strftime("%Y-%m-%d"), (now + timedelta(days=1)).strftime("%Y-%m-%d")
     cur_h = now.strftime("%Y-%m-%dT%H:00")
-    obs_today = [e["temp"] for e in ((weather_data.get("obs_temp_log") or {}).get("entries") or [])
+    entries = (weather_data.get("obs_temp_log") or {}).get("entries") or []
+    obs_today = [e["temp"] for e in entries
                  if e.get("temp") is not None and (e.get("time") or "").startswith(today)]
     fc_today = [v for t, v in zip(times, temps) if v is not None and t.startswith(today) and t[:16] >= cur_h]
     fc_tom = [v for t, v in zip(times, temps) if v is not None and t.startswith(tom)]
     if obs_today + fc_today:
-        derived["today_high"] = round(max(obs_today + fc_today), 1)
+        derived["today_high"] = day_high(today, entries, times, temps, cur_h)
         derived["today_low"] = round(min(obs_today + fc_today), 1)
     if fc_tom:
-        derived["tomorrow_high"] = round(max(fc_tom), 1)
+        derived["tomorrow_high"] = day_high(tom, [], times, temps, cur_h)
         derived["tomorrow_low"] = round(min(fc_tom), 1)
     derived.update(overnight_lows(weather_data, now))
     # v0.7.204: tomorrow night's low = mean(our overnight low, five-model debiased low); +18.2% [+5.9, +29.9] vs our own

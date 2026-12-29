@@ -54,7 +54,7 @@ Order matters inside `forecast_snapshot.py:1383-1410`: pp_seam reads what pp_cal
 
 - **Right Now (`current.*`):** the final hourly[0], synced twice (`current_from_hourly.py`); wind is the station reading
   (`select_observed_wind`), calibrated per station under serve_wind_cal (`wind_cal.py`).
-- **10-day card:** today and tomorrow from the final hourly; highs and lows days 2-6 = mean of five debiased models,
+- **10-day card:** today and tomorrow from the final hourly (high = 06-17 ET max, serve_card_day_high, v0.7.248); highs and lows days 2-6 = mean of five debiased models,
   with weather.gov at 1/4 for highs and 0 for lows (serve_card_own_weight, v0.7.245; off = 1/2 each, serve_card_nws_mean); bias window 30 days;
   days 7-9 raw NBM (`multiday.py`, serve_multiday); gusts from NBM under serve_card_nbm_gust.
 - **Briefing:** written last, from the final payload (`briefing_ai.py`).

@@ -221,6 +221,29 @@ def _extract_atmospheric_now(weather_data, current_hour_iso):
     return out
 
 
+def day_high(day, entries, times, temps, from_hour):
+    """High for `day` ('YYYY-MM-DD'): max over 06-17 ET of the observed temps (log entries) and the forecast from `from_hour`
+    ('YYYY-MM-DDTHH:00') on. v0.7.248: was the calendar-day max, so a mild midnight became the day's "high" (5 of 21 days,
+    12-07..12-28; analysis/card_d01_replay: 06-17 MAE on URMA d0 0.95 vs 1.49, d1 1.54 vs 1.79). weather.gov and card days 2-9
+    already use 06-17. No daytime value, or switch serve_card_day_high off: the calendar day."""
+    pts = [(e.get("time") or "", e.get("temp")) for e in entries]
+    pts += [(t, v) for t, v in zip(times, temps) if t[:16] >= from_hour]
+    pts = [(t, v) for t, v in pts if v is not None and t.startswith(day)]
+    daytime = [v for t, v in pts if "06" <= t[11:13] <= "17"]
+    vals = daytime if daytime and _day_high_on() else [v for _, v in pts]
+    return round(max(vals), 1) if vals else None
+
+
+def _day_high_on():
+    try:
+        from .. import runtime_tables
+        from .urma_blend_shadow import SERVE_PATH, SERVE_TABLE, _valid_serve
+        doc = runtime_tables.get(SERVE_TABLE, SERVE_PATH, _valid_serve)
+    except Exception:  # noqa: BLE001
+        return False
+    return bool(doc and doc.get("serve_card_day_high") is True)
+
+
 def compute_daily_extremes(weather_data):
     """Log current snapshot + 48h forecast, then compute daily extremes.
 
@@ -263,7 +286,7 @@ def compute_daily_extremes(weather_data):
                 and t.startswith(today_str) and t >= current_hour_iso]
     today_series = obs_today + fc_today
     if today_series:
-        derived["today_high"] = round(max(today_series), 1)
+        derived["today_high"] = day_high(today_str, entries, ct_times, ct_temps, current_hour_iso)
         derived["today_low"] = round(min(today_series), 1)
 
     # 3. Yesterday: observation-only (the obs log is the only authoritative source)
@@ -294,5 +317,5 @@ def compute_daily_extremes(weather_data):
                    if i < len(ct_temps) and ct_temps[i] is not None
                    and t.startswith(tomorrow_str)]
     if fc_tomorrow:
-        derived["tomorrow_high"] = round(max(fc_tomorrow), 1)
+        derived["tomorrow_high"] = day_high(tomorrow_str, [], ct_times, ct_temps, current_hour_iso)
         derived["tomorrow_low"] = round(min(fc_tomorrow), 1)
