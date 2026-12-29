@@ -612,7 +612,7 @@ def _validate_headline(briefing, summary, weather_data, now=None):
     tl = (weather_data.get("derived") or {}).get("tonight_low")
     if tl is not None:
         for clause in (headline, sub):
-            for m in re.finditer(r"tonight([^.;]{0,60}?)\b(?:(low|mid|upper)[ -])?(\d{2})(?:s|°)(?! ?mph)", clause):
+            for m in re.finditer(r"tonight([^.;]{0,60}?)\b(?:(low|mid|upper)[\s\u2010\u2011-])?(\d{2})(?:s|°)(?!\s?mph)", clause):
                 if re.search(_NOT_TONIGHT, m.group(1)):   # v0.7.249: the number belongs to another day, or is a wind speed
                     continue
                 part, n = m.group(2), int(m.group(3))

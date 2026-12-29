@@ -133,3 +133,4 @@ def test_tonight_check_ignores_other_days_and_wind():
                "Damaging winds tonight with gusts in the 30s inland."):
         assert "tonight" not in why(ok), ok
     assert "tonight" in why("Tonight will slip into the low 30s before a mild Monday.")
+    assert "~32F" in why("Tonight will slip into the low\u201130s before a mild Monday.")   # the model's non-breaking hyphen
