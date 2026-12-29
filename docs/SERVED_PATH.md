@@ -43,6 +43,7 @@ from `urma_blend_shadow_curated.json` (refit daily; stale > 4 d → not stamped)
 | t | 2-5 | the row below, moved 30% toward mean(GEM, ECMWF), each minus its trailing 14-day bias; never below dp (t_nudge.json, refit nightly; v0.7.244) | the row below | serve_t_nudge | t_nudge.py |
 | t | 2-5 | l2amp value + 0.5 × residual model (t_resid_gbm.json, refit nightly; v0.7.242) | l2amp | serve_t_gbm_short | t_resid_gbm.py |
 | sr | 24-47 | the 0-47 row's value + 0.5 × residual model, hours with the sun up (sr_resid_gbm.json, refit nightly, off when > 4 d old; clamp ±150 W/m²; v0.7.240/241) | the 0-47 row | serve_sr_gbm | sr_resid_gbm.py |
+| sr | 2-23 | the 0-47 row's value + 0.5 × the same residual model (v0.7.251) | the 0-47 row | serve_sr_gbm_short | sr_resid_gbm.py |
 | sr | 0-47 | field tblend (HRRR sr_l5 + NBM, weights by valid-hour block) | selector → cascade | — | forecast_snapshot.py:1231 |
 | pressure | 0-47 | HRRR cascade (L3 ≤ ~17 h, raw after) | — | — | not in writeback |
 

@@ -82,6 +82,7 @@ SERVE_CHANGES = (
     ("h", ("6-11", "12-23", "24-47"), "2026-12-26T08:37", "v0.7.238 h residual model on hmix (serve_h_gbm)"),
     ("sr", ("24-47",), "2026-12-27T09:57", "v0.7.240 sr residual model on the tblend, daylight (serve_sr_gbm)"),
     ("sr", ("24-47",), "2026-12-27T11:27", "v0.7.241 sr residual also on sun-up hours the tblend serves as 0"),
+    ("sr", ("0-5", "6-11", "12-23"), "2026-12-29T09:25", "v0.7.251 sr residual model also at 2-23h (serve_sr_gbm_short)"),
     ("t", ("0-5",), "2026-12-28T07:41", "v0.7.242 t residual model on l2amp at 2-5h (serve_t_gbm_short)"),
     ("wg", ("0-5", "6-11", "12-23", "24-47"), "2026-12-28T08:23", "v0.7.243 wg residual model on raw NBM at 2-47h, open directions (serve_wg_gbm)"),
     ("t", ("0-5",), "2026-12-28T09:02", "v0.7.244 t 2-5h moved 30% toward debiased mean(GEM, ECMWF) (serve_t_nudge)"),

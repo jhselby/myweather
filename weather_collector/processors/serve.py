@@ -72,7 +72,7 @@ RECIPES = (
     ("t_gbm", t_resid_gbm.apply),  # residual on t_urmab (6-47h) / t_l2amp (2-5h); last, so every feature field is final (v0.7.222)
     ("h_gbm", h_resid_gbm.apply),  # 6-47h residual on h_hmix; same features (v0.7.238)
     ("wg_gbm", wg_resid_gbm.apply),  # 2-47h residual on raw-NBM gust, open wind directions only (v0.7.243)
-    ("sr_gbm", sr_resid_gbm.apply),  # 24-47h daylight residual on the sr tblend; after t_gbm and h_gbm, which read sr (v0.7.240)
+    ("sr_gbm", sr_resid_gbm.apply),  # 2-47h daylight residual on the sr tblend; after t_gbm and h_gbm, which read sr (v0.7.240)
     ("t_nudge", t_nudge.apply),  # 2-5h toward debiased mean(GEM, ECMWF); after the models above, which read the t they were fit on (v0.7.244)
     ("dp_cap", _dp_cap),  # dp <= final t; last (v0.7.247)
 )
@@ -122,7 +122,8 @@ EXPECTED = {
     "pa": [(0, 47, ("serve_pa",), {"pamix"})],
     "cc": [(24, 47, ("serve_cc_long",), {"ccmix"})],
     "ch": [(0, 47, ("serve_ch",), {"hrrr_sat"})],
-    "sr": [(24, 47, ("serve", "serve_sr_gbm"), {"sgbm"})],   # daylight hours only (fallbacks skips night)
+    "sr": [(2, 23, ("serve", "serve_sr_gbm_short"), {"sgbm"}),
+           (24, 47, ("serve", "serve_sr_gbm"), {"sgbm"})],   # daylight hours only (fallbacks skips night)
 }
 
 

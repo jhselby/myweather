@@ -242,3 +242,4 @@
 12-29 AM3: v0.7.248 LIVE (1c5b7d8a, collector + switch + push), verified on the 08:07 ET run: today_high 50.1 -> 44.9. Read 01-12. NEXT: briefing 'quotes ~32F for tonight' rejections.
 12-29: briefing tonight check matched other days' temps / gust figures; v0.7.249 built (+ subheadline logged on rejection), uncommitted, awaiting go. Whether the 12-28 rejections were false is unproven (text not logged).
 12-29: cc 6-11 NBM+weather.gov mean NO SHIP (URMA +4.4, METAR +4.3, GOES bias-removed -4.7); 24-47 mean already served also reads -3.1% on GOES (watch, not reverted). v0.7.250 (hyphen in tonight check) built, uncommitted. NEXT: dated reads from 01-04.
+12-29: solar residual 2-23h (passed 12-27, rerun 12-29 +6.7..+7.3%) built as v0.7.251, uncommitted, awaiting go. After deploy: fix SERVE_CHANGES time, verify sgbm at 2-23h and no sr fallbacks.

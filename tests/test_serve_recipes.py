@@ -23,7 +23,7 @@ URMA = {"fitted_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M"),
 
 
 # the 12-15 fixture tick predates v0.7.217 (cc mean), so it is checked with that switch off
-PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False, serve_t_gbm_short=False, serve_h_gbm=False, serve_sr_gbm=False, serve_wg_gbm=False, serve_t_nudge=False, serve_t_gbm_1h=False, serve_h_gbm_short=False)   # tick fixtures from before v0.7.222 (t residual)
+PRE_CC = dict(BUNDLED, serve_cc_long=False, serve_t_gbm=False, serve_t_gbm_short=False, serve_h_gbm=False, serve_sr_gbm=False, serve_sr_gbm_short=False, serve_wg_gbm=False, serve_t_nudge=False, serve_t_gbm_1h=False, serve_h_gbm_short=False)   # tick fixtures from before v0.7.222 (t residual)
 
 
 from weather_collector.processors import t_resid_gbm as _tg
@@ -374,14 +374,14 @@ def _sr_entry(lead, sr=200):
     return dict(_entry(lead), sr=sr, sr_l1=180, sr_raw_nbm=220, sr_applied="tblend", sr_selector_source="tblend")
 
 
-def test_sr_gbm_serves_daylight_24_47_only(docs):
-    """v0.7.240: residual on the sr tblend at 24-47 h; nearer hours and night are untouched; writeback source stays tblend."""
+def test_sr_gbm_serves_daylight_only(docs):
+    """v0.7.240: residual on the sr tblend; hours 0-1 and night are untouched; writeback source stays tblend."""
     from weather_collector.processors import sr_resid_gbm as m
     e = _sr_entry(36)
     assert "sr_gbm" in serve.apply(e, 36)
     assert (e["sr_applied"], e["sr_pre_sgbm"], e["sr_selector_source"]) == ("sgbm", 200, "tblend")
     assert e["sr"] == e["sr_sgbm"] >= 0 and abs(e["sr"] - 200) <= m.MAX_ADJ
-    for lead, sr in ((12, 200), (24, 0)):      # nearer than 24 h; midnight
+    for lead, sr in ((1, 200), (24, 0)):      # nearer than 2 h; midnight
         e = _sr_entry(lead, sr)
         serve.apply(e, lead)
         assert (e["sr"], e["sr_applied"]) == (sr, "tblend") and "sr_sgbm" not in e
@@ -399,6 +399,16 @@ def test_sr_gbm_reaches_overcast_daylight_zeros(docs):
     assert (e["sr_applied"], e["sr_pre_sgbm"]) == ("sgbm", 0) and e["sr"] >= 0
     assert [m.daylight(f"2026-12-15T{h:02d}:00", 0) for h in (6, 8, 15, 17)] == [False, True, True, False]
     assert m.daylight("2026-06-20T05:00", 0) is False and m.daylight("2026-06-20T06:00", 0) is True
+
+
+def test_sr_gbm_short_has_its_own_switch(docs, monkeypatch):
+    """v0.7.251: 2-23 h follows serve_sr_gbm_short, 24-47 h follows serve_sr_gbm."""
+    e = _sr_entry(12); serve.apply(e, 12)
+    assert e["sr_applied"] == "sgbm"
+    monkeypatch.setitem(BUNDLED, "serve_sr_gbm_short", False)
+    off, far = _sr_entry(12), _sr_entry(36)
+    serve.apply(off, 12); serve.apply(far, 36)
+    assert (off["sr_applied"], far["sr_applied"]) == ("tblend", "sgbm")
 
 
 def test_sr_gbm_does_not_move_t_and_h(docs, monkeypatch):
