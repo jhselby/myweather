@@ -3,6 +3,9 @@
 Served = pair-log `error` (what shipped). Baselines on IDENTICAL rows:
   nbm  = error_raw_nbm (the normal source where NBM publishes the field)
   hrrr = error_l4      (HRRR cascade)
+Truth: ws is scored on URMA, open directions only (_truth.FixedTruth, 12-30): the pair log's `observed` is the station
+aggregate shrunk toward the model and showed a ws loss to NBM that neither URMA nor the raw stations show. No URMA = no ws line.
+t and h still score on `observed`.
 Valid day = valid_time date; rows need both errors. Run any date:
     python3 analysis/holdout_tracker.py [log_path]
 Prints holdout verdicts (ship-eligible) and since-10-29 exploratory (not a ship test).
@@ -15,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from analysis.ship_rule import day_block_gain, verdict, record, HOLDOUT_START
+from analysis._truth import FixedTruth
 
 LOG = Path.home() / ".cache/myweather/forecast_error_log.jsonl"
 FIELDS = ("t", "h", "ws")
@@ -31,6 +35,7 @@ def band(lead):
 
 
 def load(path):
+    truth = FixedTruth()
     acc = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, 0]))
     with open(path) as f:
         for line in f:
@@ -48,6 +53,8 @@ def load(path):
                 continue
             b = band(lead)
             if not b:
+                continue
+            if fld == "ws" and not ("ws" in truth.urma and truth.rebase(d)):
                 continue
             for bn, key in BASES.items():
                 if d.get(key) is None:
@@ -71,7 +78,7 @@ def main():
                 continue
             print(f"{fld:3} {b:6} vs {bn:4}: {verdict(g)}")
             if holdout:
-                record("holdout_tracker", f"{fld} {b} served vs {bn}", g)
+                record("holdout_tracker", f"{fld} {b} served vs {bn}" + (" (URMA, open directions)" if fld == "ws" else ""), g)
 
 
 if __name__ == "__main__":
