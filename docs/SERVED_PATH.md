@@ -1,7 +1,7 @@
 # Served path: field × lead → recipe
 
 Built 12-15 (v0.7.208) from the code and checked against the live 10:17 ET tick (`forecast_log.json`, last snapshot:
-`{f}_applied` / `{f}_selector_source` per lead). All 25 switches in `weather_collector/data/urma_blend_serve.json` are on.
+`{f}_applied` / `{f}_selector_source` per lead). Switches live in `weather_collector/data/urma_blend_serve.json`; as of 12-30 three are off (`serve_t_short`, `serve_h_short`, `serve_wind_cal_speed`).
 This is the spec for `serve.py`: one table that says, per field and lead band, what users see and what it falls back to.
 
 **Inputs named below:** raw HRRR = `{f}_l1`; raw NBM = `{f}_raw_nbm` (nbm-ingester); weather.gov = `{f}_nws` (NWS gridpoints);
