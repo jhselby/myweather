@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.253 • December 30, 2026 (Mesonet page data, wind grading)</strong></summary>
+
+- Mesonet page data refreshed from the 12-30 digest.
+- Internal: the long-range tracker now grades wind against NOAA's hourly analysis on open wind directions. No change to the forecast.
+
+</details>
+
+<details>
 <summary><strong>v0.7.248–v0.7.252 • December 29, 2026 (today's and tomorrow's high, headline check, sunlight)</strong></summary>
 
 - Sunlight 2 to 23 hours out now gets the same small model correction that 24 to 47 hours already had, with its own off switch. In testing it cut the error about 7 percent over 56 days.
