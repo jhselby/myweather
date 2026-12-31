@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.254 • December 31, 2026 (test results, watch list)</strong></summary>
+
+- No change to the forecast. Four ideas tested today did not beat what is served (day-7 high, rain chance on the 10-day card, ensemble rain chance, a refit of the rain-chance calibration).
+- Model page: watch list brought up to date. Mesonet page data refreshed from the 12-31 digest.
+
+</details>
+
+<details>
 <summary><strong>v0.7.253 • December 30, 2026 (Mesonet page data, wind grading)</strong></summary>
 
 - Mesonet page data refreshed from the 12-30 digest.
