@@ -108,3 +108,7 @@ DIVERGENCE=$(python3 -m analysis.runlog.divergence_report)
 
 echo "Digest: $DIGEST"
 wc -l "$DIGEST"
+
+# The one page to read (01-01): losing list, anything broken, recent changes. Everything above stays in DIGEST.txt.
+echo ""
+python3 -m analysis.runlog.daily_page || echo "🔴 one-page report FAILED; read $DIGEST"
