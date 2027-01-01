@@ -88,6 +88,7 @@ SERVE_CHANGES = (
     ("t", ("0-5",), "2026-12-28T09:02", "v0.7.244 t 2-5h moved 30% toward debiased mean(GEM, ECMWF) (serve_t_nudge)"),
     ("t", ("0-5",), "2026-12-28T12:24", "v0.7.246 t residual model at 1h (serve_t_gbm_1h)"),
     ("h", ("0-5",), "2026-12-28T12:24", "v0.7.246 h residual model at 2-5h (serve_h_gbm_short)"),
+    ("dp", ("0-5", "6-11", "12-23", "24-47"), "2027-01-01T10:46", "v0.7.255 dp = mean(served, weather.gov) on light-wind hours (ws < 5 mph), 2-47h (serve_dp_still)"),
     # 12-28 v0.7.247: dp capped at t (under 1% of hours; a physical limit, so no row: a row would restart dp grading in every band).
     # 12-13 v0.7.203: the 10-day card days 2-5 highs / 2-4 lows (not an hourly field; graded from GCS multiday_log.json).
 )

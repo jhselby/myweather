@@ -116,7 +116,7 @@ def _stamp_stnoff(entry, doc, t_urmab):
 def _valid_serve(doc):
     if not (isinstance(doc, dict) and isinstance(doc.get("serve"), bool)):
         return "serve must be a bool"
-    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_wind_cal_speed", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short", "serve_wd_short", "serve_multiday", "serve_pp_seam", "serve_card_nbm_gust", "serve_t_short", "serve_cc_long", "serve_wd_ecmwf", "serve_pp_ecmwf", "serve_t_gbm", "serve_t_gbm_short", "serve_card_nws_mean", "serve_h_gbm", "serve_sr_gbm", "serve_wg_gbm", "serve_t_nudge", "serve_card_own_weight", "serve_t_gbm_1h", "serve_h_gbm_short", "serve_card_day_high", "serve_sr_gbm_short"):
+    for k in ("serve_dp", "serve_dp_long", "serve_dp_short", "serve_ch", "serve_ws", "serve_ws_short", "serve_ws_mid", "serve_ws_12", "serve_ws_long", "serve_pp_long", "serve_pp_cal", "serve_t_l2amp", "serve_wd", "serve_wind_cal", "serve_wind_cal_speed", "serve_h", "serve_wg", "serve_pa", "serve_pp_long_nbm", "serve_h_short", "serve_wd_short", "serve_multiday", "serve_pp_seam", "serve_card_nbm_gust", "serve_t_short", "serve_cc_long", "serve_wd_ecmwf", "serve_pp_ecmwf", "serve_t_gbm", "serve_t_gbm_short", "serve_card_nws_mean", "serve_h_gbm", "serve_sr_gbm", "serve_wg_gbm", "serve_t_nudge", "serve_card_own_weight", "serve_t_gbm_1h", "serve_h_gbm_short", "serve_card_day_high", "serve_sr_gbm_short", "serve_dp_still"):
         if k in doc and not isinstance(doc[k], bool):
             return f"{k} must be a bool"
     pe = doc.get("pp_ecmwf")
@@ -203,6 +203,29 @@ def apply_dp(entry, lead_h):
     entry["dp_applied"] = "urmab"
     entry["dp_selector_source"] = "urmab"
     entry["dp_urmab_independent"] = True
+    return True
+
+
+# v0.7.255: on light-wind hours (served ws < 5 mph) dew point is the mean of the served value and weather.gov (dp_nws) at
+# 2-47h. Nothing is fitted. analysis/one_off/still_hours_dp_stations_0101.py, 18 d 12-02..12-30: +13.2% [+5.4,+22.5] vs served
+# on URMA, +12.8% [+7.5,+18.5] on stations, 13/18 d. The condition was picked after trying 3 still-air definitions x 4 sources,
+# so expect less going forward. Pair log layer "dpstill"; the replaced value is dp_pre_dpstill. Only on independent-dp hours,
+# so the shown humidity does not move. Kill switch {"serve_dp_still": false} (absent = off).
+SERVE_DP_STILL_MAX_WS = 5.0
+SERVE_DP_STILL_MIN_LEAD = 2
+
+
+def apply_dp_still(entry, lead_h):
+    """Serve mean(dp, dp_nws) when the served wind is under 5 mph, 2-47h. Runs after every recipe that reads or sets dp or ws."""
+    old, nws, ws = entry.get("dp"), entry.get("dp_nws"), entry.get("ws")
+    if (old is None or nws is None or ws is None or ws >= SERVE_DP_STILL_MAX_WS
+            or lead_h < SERVE_DP_STILL_MIN_LEAD or lead_h > 47
+            or not entry.get("dp_urmab_independent") or not serving_dp("serve_dp_still")):
+        return False
+    entry["dp_pre_dpstill"] = old
+    entry["dp"] = entry["dp_dpstill"] = round((float(old) + float(nws)) / 2.0, 1)
+    entry["dp_applied"] = "dpstill"
+    entry["dp_selector_source"] = "urmab"
     return True
 
 

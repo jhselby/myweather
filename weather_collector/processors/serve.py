@@ -74,6 +74,7 @@ RECIPES = (
     ("wg_gbm", wg_resid_gbm.apply),  # 2-47h residual on raw-NBM gust, open wind directions only (v0.7.243)
     ("sr_gbm", sr_resid_gbm.apply),  # 2-47h daylight residual on the sr tblend; after t_gbm and h_gbm, which read sr (v0.7.240)
     ("t_nudge", t_nudge.apply),  # 2-5h toward debiased mean(GEM, ECMWF); after the models above, which read the t they were fit on (v0.7.244)
+    ("dp_still", u.apply_dp_still),  # light wind: dp half weather.gov; after every step that reads dp, before the cap (v0.7.255)
     ("dp_cap", _dp_cap),  # dp <= final t; last (v0.7.247)
 )
 
@@ -99,9 +100,9 @@ EXPECTED = {
            (2, 5, ("serve", "serve_t_short"), {"urmab"}),
            (6, 47, ("serve", "serve_t_gbm"), {"tgbm"}),
            (6, 47, ("serve",), {"urmab"})],
-    "dp": [(0, 5, ("serve_dp_short",), {"urmab"}),
-           (6, 23, ("serve_dp",), {"urmab"}),
-           (24, 47, ("serve_dp_long",), {"urmab"})],
+    "dp": [(0, 5, ("serve_dp_short",), {"urmab", "dpstill"}),   # dpstill only on light-wind hours
+           (6, 23, ("serve_dp",), {"urmab", "dpstill"}),
+           (24, 47, ("serve_dp_long",), {"urmab", "dpstill"})],
     "h":  [(2, 5, ("serve_h_short",), {"hmix"}),
            (2, 5, ("serve", "serve_h_gbm_short"), {"hgbm"}),
            (6, 47, ("serve_h", "serve_h_gbm"), {"hgbm"}),

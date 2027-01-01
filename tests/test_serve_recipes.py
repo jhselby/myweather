@@ -489,3 +489,16 @@ def test_dew_point_capped_at_final_temperature():
     assert serve._dp_cap(e, 2) and (e["dp"], e["dp_pre_cap"]) == (47.1, 47.2)
     assert not serve._dp_cap({"t": 47.1, "dp": 47.1}, 2) and not serve._dp_cap({"t": None, "dp": 40}, 2)
     assert serve.RECIPES[-1][0] == "dp_cap"
+
+
+@pytest.mark.parametrize("lead,ws,fires", [(1, 3.0, False), (2, 3.0, True), (30, 4.9, True), (30, 5.0, False), (47, 0.0, True)])
+def test_dp_light_wind_mean(docs, lead, ws, fires):
+    e = {"dp": 40.0, "dp_nws": 36.0, "ws": ws, "dp_urmab_independent": True, "dp_applied": "urmab"}
+    assert u.apply_dp_still(e, lead) is fires
+    assert (e["dp"], e["dp_applied"]) == ((38.0, "dpstill") if fires else (40.0, "urmab"))
+
+
+def test_dp_light_wind_mean_leaves_dependent_dp_and_missing_nws(docs):
+    for e in ({"dp": 40.0, "dp_nws": 36.0, "ws": 2.0}, {"dp": 40.0, "ws": 2.0, "dp_urmab_independent": True}):
+        assert not u.apply_dp_still(e, 10)
+        assert e["dp"] == 40.0

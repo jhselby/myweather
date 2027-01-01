@@ -39,6 +39,7 @@ from `urma_blend_shadow_curated.json` (refit daily; stale > 4 d → not stamped)
 | ch | 0-47 | raw HRRR | selector / cascade | serve_ch | urma_blend_shadow.py:232 |
 | t | 1 | field tblend + 0.5 × near-term residual model (t_near_resid_gbm.json, fit on 0-5 h, refit nightly; v0.7.246) | field tblend | serve_t_gbm_1h | t_resid_gbm.py |
 | h | 2-5 | field tblend + 0.5 × near-term residual model (h_near_resid_gbm.json; v0.7.246) | field tblend | serve_h_gbm_short | h_resid_gbm.py |
+| dp | 2-47, served wind < 5 mph | mean(the row for dp above, weather.gov dp), independent-dp hours only, so humidity does not move (v0.7.255) | the row for dp above | serve_dp_still | urma_blend_shadow.py `apply_dp_still` |
 | dp | 0-47 | the row for dp above, capped at the final t (`dp_pre_cap` keeps the uncapped value; v0.7.247). The hourly array is capped again in `recompute_derived_moisture_arrays` | none | none (physical limit) | serve.py `_dp_cap` |
 | t | 2-5 | the row below, moved 30% toward mean(GEM, ECMWF), each minus its trailing 14-day bias; never below dp (t_nudge.json, refit nightly; v0.7.244) | the row below | serve_t_nudge | t_nudge.py |
 | t | 2-5 | l2amp value + 0.5 × residual model (t_resid_gbm.json, refit nightly; v0.7.242) | l2amp | serve_t_gbm_short | t_resid_gbm.py |

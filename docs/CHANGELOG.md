@@ -1,4 +1,11 @@
 <details open>
+<summary><strong>v0.7.255 • January 1, 2027 (dew point in light wind)</strong></summary>
+
+- When the forecast wind is under 5 mph, dew point 2 to 47 hours out is now the average of our value and the National Weather Service's. In testing over 18 days it cut the error about 13 percent on those hours. It has its own off switch.
+
+</details>
+
+<details>
 <summary><strong>v0.7.254 • December 31, 2026 (test results, watch list)</strong></summary>
 
 - No change to the forecast. Four ideas tested today did not beat what is served (day-7 high, rain chance on the 10-day card, ensemble rain chance, a refit of the rain-chance calibration).
