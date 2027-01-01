@@ -1,6 +1,7 @@
 """The one-page daily report, analysis/output/TODAY.txt (2027-01-01). Read this; DIGEST.txt is the full file behind it.
 
-Every script still runs. Only three things reach this page:
+Every script still runs. Only four things reach this page:
+  0. DISAGREE where our card and weather.gov's published forecast differ enough to notice (analysis/disagreements.py)
   1. LOSING   field x lead bands where what we serve trails the normal source (analysis/losing_list.py)
   2. BROKEN   failed scripts, missing inputs, stale models, served values that got much worse
   3. CHANGES  is each recent serve change beating what it replaced, and is its revert rule due (analysis/change_reads.py)
@@ -35,6 +36,21 @@ def _load(name, today):
 def _where(r):
     band = r["band"]
     return f"{NAMES.get(r['field'], r['field'])}, " + (f"day {band[1:]}" if band.startswith("d") else f"{band} h")
+
+
+def disagree_lines(doc):
+    """`doc` empty = the check did not run, which must not read as agreement."""
+    if "lines" not in doc:
+        return ["  unknown: the comparison did not run"]
+    res = [f"  {x}" for x in doc["lines"]] or ["  nothing big enough to notice"]
+    if doc.get("settled"):
+        res += ["  How the last ones turned out:", *(f"    {x}" for x in doc["settled"])]
+    t = doc.get("tally") or {}
+    if sum(t.values()):
+        res.append(f"  So far: we were closer {t['ours']} times, weather.gov {t['theirs']}" + (f", {t['tie']} ties." if t["tie"] else "."))
+    if doc.get("grade_error"):
+        res.append(f"  Past ones could not be graded ({doc['grade_error']})")
+    return res
 
 
 def losing_lines(doc, closed):
@@ -116,19 +132,23 @@ def page(today=None):
     today = today or date.today().isoformat()
     losing, p1 = _load("losing_list.json", today)
     changes, p2 = _load("change_reads.json", today)
+    dis, p3 = _load("disagreements.json", today)
+    if p3:
+        dis = {}
     try:
         ledger = [json.loads(x) for x in (es.HERE / "ship_tests.jsonl").read_text().splitlines() if x.strip()]
         closed = es.losing_ledger_closed(ledger, datetime.fromisoformat(today))
     except (OSError, ValueError):
         closed = {}
-    broken = [f"{p}" for p in (p1, p2) if p] + broken_lines()
+    broken = [f"{p}" for p in (p1, p2, p3) if p] + broken_lines()
     try:
         html = (es.HERE.parents[1] / "model.html").read_text()
         due = watch_lines(html, today)
     except OSError as e:
         due = [f"🔴 could not read the watch list ({type(e).__name__})"]
     late = [x.strip() for x in es.roadmap_lines(date.fromisoformat(today)) if "BEHIND" in x or "unreadable" in x]
-    out = [f"MYWEATHER TODAY  {today}", "", "WHERE WE TRAIL THE NORMAL SOURCE", *(losing_lines(losing, closed) if losing else ["  unknown"]),
+    out = [f"MYWEATHER TODAY  {today}", "", "WHERE WE DISAGREE WITH WEATHER.GOV (next 7 days)", *disagree_lines(dis),
+           "", "WHERE WE TRAIL THE NORMAL SOURCE", *(losing_lines(losing, closed) if losing else ["  unknown"]),
            "", "BROKEN", *([f"🔴 {b}" for b in broken] or ["  nothing"]),
            "", "ARE RECENT CHANGES BEATING WHAT THEY REPLACED?", *(change_lines(changes) if changes else ["  unknown"])]
     if due:
