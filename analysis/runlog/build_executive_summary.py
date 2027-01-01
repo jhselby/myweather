@@ -1499,6 +1499,24 @@ def roadmap_lines(today=None):
     return out
 
 
+def big_miss_lines(doc=None, today=None):
+    """01-01: where served loses to the normal source by kind of weather (analysis/big_miss_watch.py)."""
+    from datetime import date
+    if doc is None:
+        try:
+            doc = json.loads((HERE.parent / "output" / "big_miss_watch.json").read_text())
+        except (OSError, ValueError):
+            doc = {}
+    if not doc.get("built"):
+        return ["  ⚠ BEHIND BY WEATHER TYPE: report missing (analysis/big_miss_watch.py)"]
+    stale = "" if doc["built"][:10] == str(today or date.today()) else f" ⚠ stale, built {doc['built'][:10]}"
+    out = [f"  🌦  BEHIND BY WEATHER TYPE (>= 5% worse than weather.gov, wg vs raw NBM; >= 7 days){stale}"]
+    behind = [c for c in doc.get("cells", []) if c.get("behind")]
+    for c in behind:
+        out.append(f"    {c['field']:3} {c['group']:24} served {c['served']:.3g} vs {c['bar']:.3g} ({c['days']} d, {c['rows']} rows)")
+    return out if behind else out + ["    none"]
+
+
 def selector_status():
     """Selector block for the head of the digest (CLAUDE.md §0a). The selector
     is the work; the sentries below it are health checks. Grade = Selector
@@ -1680,6 +1698,7 @@ def selector_status():
             out.append(f"  wind on URMA, open directions (served vs raw NBM, 2-47h; - = served worse): {' · '.join(wind)}")
     except (OSError, json.JSONDecodeError, KeyError, TypeError) as e:
         out.append(f"  ⚠ cc on URMA unreadable ({e})")
+    out.extend(big_miss_lines())
     out.extend(roadmap_lines())
     try:
         work = SELECTOR_WORK.read_text().strip()

@@ -263,3 +263,6 @@
 01-01: front-hours t mix NO SHIP; ECMWF promising (+3.0% [-1.2,+6.0], >=4F 10.9->9.5%, 22 d). NEXT: re-read ~01-15 with the same script; dated reads from 01-04.
 01-01: dp big misses by event (analysis/one_off/big_miss_dp_by_event_0101.py, URMA, 31 d): ahead overall 1.77 vs 2.09, frontal >=4F 9.4 vs 17.5. Behind weather.gov on calm (1.87 vs 1.68, 12 d) and stagnant_high (2.09 vs 1.74, 15 d). NEXT: test weather.gov mix on forecast-calm/stagnant hours (state_fc), walk-forward.
 01-01: SHIP CANDIDATE dp = mean(served, weather.gov) when forecast wind <5 mph, 2-47h: URMA +13.2% [+5.4,+22.5], stations +12.8% [+7.5,+18.5], 18 d, 13/18 wins. Not shipped: awaiting Joe's go (kill switch + SERVE_CHANGES row + revert read).
+01-01: v0.7.255 dp light-wind mean live (read 01-15). Same check on t NO SHIP; h too early (3 d on current serve), re-read ~01-10 with analysis/one_off/still_hours_t_h_0101.py.
+01-01: wind big misses by event (analysis/one_off/big_miss_wind_by_event_0101.py): ws and wd ahead of weather.gov in every regime with >=5 days; no work item. NEXT: fold the big-miss tables into one digest script (v0.9 scoreboard).
+01-01: analysis/big_miss_watch.py now runs daily; digest head lists cells behind the normal source by weather type. Today: pp nw_flow (Brier 0.035 vs 0.034, 20 d), t sw_flow (1.55 vs 1.40, 7 d). NEXT: test t on forecast-sw_flow hours.
