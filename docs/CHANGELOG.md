@@ -1,4 +1,12 @@
 <details open>
+<summary><strong>v0.7.257 • January 1, 2027 (tonight's low, rain wording)</strong></summary>
+
+- The briefing's "Low tonight", "Overnight" and frost lines now use the low from 6 PM to 6 AM, the same number as the forecast text. They had been showing the calendar-day low, which is usually that morning's. The High / Low row is still the calendar day.
+- The forecast text now says "chance of rain" from 25 percent up, and keeps "slight chance" for 20 to 24 percent, in line with the National Weather Service. It had said "slight chance" up to 50 percent. The percentages do not change.
+
+</details>
+
+<details>
 <summary><strong>v0.7.256 • January 1, 2027 (10-day card rain chance)</strong></summary>
 
 - Rain chance on days 2 to 6 of the 10-day card now averages the old figure with how many of four weather models bring rain in that period. In testing against radar over 59 days it cut the error about 6 percent. The wording and icon follow the new figure. It has its own off switch.

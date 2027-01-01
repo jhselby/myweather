@@ -739,7 +739,7 @@ def _build_precip_narrative(precip_probs, precip_types, hours, surface_temps):
         likelihood = f"{precip_desc}"
     elif max_prob > 70:
         likelihood = f"{precip_desc} likely"
-    elif max_prob > 50:
+    elif max_prob >= 25:  # NWS wording: slight chance ~20%, chance 30-50% (was > 50 until v0.7.257)
         likelihood = f"chance of {precip_desc}"
     else:
         likelihood = f"slight chance of {precip_desc}"

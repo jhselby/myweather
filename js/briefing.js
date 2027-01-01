@@ -71,8 +71,11 @@
     // High temp today
     const high = Math.round(der.today_high ?? der.high ?? daily.temperature_max?.[0] ?? 0);
 
-    // Low tonight
+    // Low for the calendar day (the High / Low row)
     const low = Math.round(der.today_low ?? daily.temperature_min?.[0] ?? 0);
+
+    // Low tonight: 6 PM to 6 AM, the same number the forecast text uses. The calendar-day low is usually this morning's.
+    const nightLow = der.tonight_low != null ? Math.round(der.tonight_low) : low;
 
     // Sky condition
     const skyCode = cur.weather_code ?? 0;
@@ -233,7 +236,7 @@
     const alerts = data.alerts || [];
 
     // Frost risk
-    const frostRisk = low != null && low <= 32;
+    const frostRisk = nightLow != null && nightLow <= 32;
 
     // Time of day
     const hour = now.getHours();
@@ -291,7 +294,7 @@
     else if (frostRisk) priority = "frost";
 
     return {
-      temp, high, low, windSpeed, windMph, gustMph, windDir, windDeg, humidity,
+      temp, high, low, nightLow, windSpeed, windMph, gustMph, windDir, windDeg, humidity,
       skyState, skyDesc, tempBand, windBand, skyTrend,
       rainContext, rainInches, rainAmount, rainStartStr, rainEndStr,
       fogProb, fogLabel, hasFog,
@@ -634,7 +637,7 @@
           : `Wind ${s.windMph} mph ${s.windDir}${gustStr} — feels worse.`;
         break;
       case "frost":
-        c2 = `Tonight drops to ${s.low}°. Frost likely by dawn.`;
+        c2 = `Tonight drops to ${s.nightLow}°. Frost likely by dawn.`;
         break;
       default:
         if (s.rainContext && s.rainContext !== "none") {
@@ -954,8 +957,8 @@
     }
 
     // 8. Frost risk
-    if (s.low != null && s.low <= 36) {
-      rows.push({ label: "Frost risk", value: "Low tonight " + s.low + "°", color: s.low <= 32 ? "red" : "orange" });
+    if (s.nightLow != null && s.nightLow <= 36) {
+      rows.push({ label: "Frost risk", value: "Low tonight " + s.nightLow + "°", color: s.nightLow <= 32 ? "red" : "orange" });
     }
 
     // 9. Sea breeze
@@ -1023,7 +1026,7 @@
 
   function buildTonightRow(s) {
     const parts = [];
-    if (s.low != null) parts.push(`Low ${s.low}°`);
+    if (s.nightLow != null) parts.push(`Low ${s.nightLow}°`);
     if (s.frostRisk) parts.push("frost likely");
     return parts.length ? parts.join(", ") : null;
   }
