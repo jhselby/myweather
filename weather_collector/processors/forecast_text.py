@@ -7,6 +7,7 @@ Uses local time (America/New_York) to determine period boundaries.
 from datetime import datetime, timezone, timedelta
 import re
 import pytz
+from .multiday import RAIN_VOTE_DAYS, mix_rain_chance
 from .wind_risk import SHELTERED_LABEL, get_exposure_factor, impact_label, wind_warning_between, worry_score
 
 
@@ -251,6 +252,11 @@ def _generate_period_forecast(hrrr_data, gfs_data, target_date, is_daytime, peri
         for i in period_indices
     ]
     precip_probs = [hourly_data["precipitation_probability"][i] for i in period_indices]
+    # v0.7.256: days 2-6 average the PoP with the share of models calling for rain. Done on the hours, so the %, the words and the
+    # icon all follow one number. precip_probability_own keeps the replaced value for grading.
+    own_max_pop = max((p for p in precip_probs if p is not None), default=0)
+    if (derived or {}).get("card_rain_vote_serve") and current_day_offset in RAIN_VOTE_DAYS:
+        precip_probs = mix_rain_chance(precip_probs, derived["card_rain_vote"].get(f"{target_date.isoformat()}|{'day' if is_daytime else 'night'}"))
     weather_codes = [hourly_data["weather_code"][i] for i in period_indices]
     # Prefer solar-derived cloud cover when present (catches model
     # contradictions like "100% cloud_cover + 600 W/m² direct_radiation").
@@ -509,7 +515,8 @@ def _generate_period_forecast(hrrr_data, gfs_data, target_date, is_daytime, peri
         "wind_worry_score": round(_wscore, 1),
         "wind_worry_label": _wlabel,
         "wind_exposure_factor": round(_exp, 2),
-        "precip_probability": round(max_precip_prob)
+        "precip_probability": round(max_precip_prob),
+        "precip_probability_own": round(own_max_pop)
     }
 def _generate_daily_forecast(daily_data, target_date, derived=None):
     """Generate simple daily summary from ECMWF data (days 8-10)."""
@@ -722,7 +729,7 @@ def _build_precip_narrative(precip_probs, precip_types, hours, surface_temps):
             precip_type_counts[ptype] = precip_type_counts.get(ptype, 0) + 1
     
     if not precip_type_counts:
-        precip_desc = "rain or snow"
+        precip_desc = "rain" if avg_surface_temp is not None and avg_surface_temp > 40 else "rain or snow"
     else:
         dominant_type = max(precip_type_counts, key=precip_type_counts.get)
         precip_desc = "mixed rain and snow" if dominant_type.lower() == "mixed" else dominant_type

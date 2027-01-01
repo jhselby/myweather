@@ -1,4 +1,13 @@
 <details open>
+<summary><strong>v0.7.256 • January 1, 2027 (10-day card rain chance)</strong></summary>
+
+- Rain chance on days 2 to 6 of the 10-day card now averages the old figure with how many of four weather models bring rain in that period. In testing against radar over 59 days it cut the error about 6 percent. The wording and icon follow the new figure. It has its own off switch.
+- When the type of precipitation is unknown and it will be above 40 degrees, the card says "rain" instead of "rain or snow".
+- Internal: a one-page daily report now sits in front of the full digest.
+
+</details>
+
+<details>
 <summary><strong>v0.7.255 • January 1, 2027 (dew point in light wind)</strong></summary>
 
 - When the forecast wind is under 5 mph, dew point 2 to 47 hours out is now the average of our value and the National Weather Service's. In testing over 18 days it cut the error about 13 percent on those hours. It has its own off switch.

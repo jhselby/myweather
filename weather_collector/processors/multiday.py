@@ -33,6 +33,12 @@ SERVE_NBM_DAYS = (7, 8, 9)   # v0.7.204: raw NBM high/low (the card used raw ECM
 # on 53 backtest days (NBM standing in for weather.gov). Ledger card_own_weight_12_28.
 NWS_WEIGHT = {"hi": 0.25, "lo": 0.0}
 MIN_MODELS = 3
+# v0.7.256 (01-01): card rain chance days 2-6 = mean(GFS-seamless PoP, share of these four models with rain in the period). NBM is left
+# out: it already is the PoP. Radar Brier vs the card, nothing fitted: d2-7 +6.3% [-0.4, +13.7] on 59 holdout days (23 wet), +7.9%
+# [+3.1, +12.9] on all 121 (ship_rule tier 2, ledger card_pop_model_vote_01_01). Against weather.gov: not shown yet (16 logged days).
+RAIN_VOTERS = ("ecmwf_ifs025", "gfs_seamless", "gem_seamless", "icon_seamless")
+RAIN_VOTE_DAYS = (2, 3, 4, 5, 6)
+WET_IN = 0.25 / 25.4   # the radar truth's own wet hour
 TABLE = "multiday_bias_curated.json"
 TABLE_PATH = Path(__file__).resolve().parent.parent / "data" / TABLE
 LOG_PATH = "multiday_log.json"
@@ -75,8 +81,10 @@ def fetch_models():
     """{model: {(date, kind): F}} from one Open-Meteo multi-model call (hourly 2 m temperature, 9 days). None on failure."""
     from ..fetchers.open_meteo import _om_get
     from ..config import OM_UNITS
-    params = {"latitude": LAT, "longitude": LON, "hourly": "temperature_2m,wind_gusts_10m", "models": ",".join(MODELS),
+    params = {"latitude": LAT, "longitude": LON, "hourly": "temperature_2m,wind_gusts_10m,precipitation", "models": ",".join(MODELS),
               "forecast_days": 11, "past_days": 0, **OM_UNITS, "timezone": "GMT"}
+    global _RAIN_VOTE
+    _RAIN_VOTE = {}   # never reuse an earlier run's vote after a failed fetch
     data, _meta = _om_get(params, "multi-model 9-day t")
     h = (data or {}).get("hourly") or {}
     times = h.get("time") or []
@@ -89,10 +97,30 @@ def fetch_models():
     g = h.get("wind_gusts_10m_ncep_nbm_conus") or []
     global _NBM_GUSTS
     _NBM_GUSTS = {t[:13]: float(v) for t, v in zip(times, g) if v is not None}
+    _RAIN_VOTE = rain_vote(times, {k: h.get(f"precipitation_{k}") for k in RAIN_VOTERS})
     return out or None
 
 
 _NBM_GUSTS = {}
+_RAIN_VOTE = {}
+
+
+def rain_vote(times_utc, precip_in):
+    """{'YYYY-MM-DD|day' or '|night': share of RAIN_VOTERS with any hour >= WET_IN inch in the 12 h period}; day 06-17 ET, night
+    18-05. A model counts only with >= 10 of the 12 hours; fewer than MIN_MODELS voters = no entry (the card keeps its own PoP)."""
+    votes = defaultdict(list)
+    for vals in precip_in.values():
+        buckets = defaultdict(list)
+        for t, v in zip(times_utc, vals or []):
+            if v is None:
+                continue
+            lt = datetime.strptime(t[:16], "%Y-%m-%dT%H:%M").replace(tzinfo=timezone.utc).astimezone(ET)
+            d = lt.date() - timedelta(days=1) if lt.hour < 6 else lt.date()
+            buckets[f"{d.isoformat()}|{'day' if 6 <= lt.hour < 18 else 'night'}"].append(v >= WET_IN)
+        for k, b in buckets.items():
+            if len(b) >= 10:
+                votes[k].append(any(b))
+    return {k: round(sum(v) / len(v), 3) for k, v in votes.items() if len(v) >= MIN_MODELS}
 
 
 def _table():
@@ -176,6 +204,8 @@ def stamp(weather_data):
         cand = candidate(fc, _table(), today)
         derived = weather_data.setdefault("derived", {})
         derived["multiday"] = cand
+        derived["card_rain_vote"] = dict(_RAIN_VOTE)
+        derived["card_rain_vote_serve"] = bool(_RAIN_VOTE) and _serve_flag("serve_card_pop_vote")
         derived["multiday_models"] = {m: {f"{d}|{k}": round(v, 1) for (d, k), v in per.items()} for m, per in fc.items()}
         if serving():
             serve = {}
@@ -284,6 +314,19 @@ def day_gusts(times_et, gusts):
     return {d: round(max(v), 1) for d, v in buckets.items() if len(v) >= 10}
 
 
+def mix_rain_chance(probs, vote):
+    """Hourly PoPs (%) moved so their max is the mean of that max and the model vote (0-1). Scales, so the timing of the rain is
+    kept; a flat period when the PoP is under 5%, where there is no timing to keep."""
+    known = [p for p in probs if p is not None]
+    if not known or vote is None:
+        return probs
+    top = max(known)
+    target = (top + 100 * vote) / 2
+    if top < 5:
+        return [None if p is None else target for p in probs]
+    return [None if p is None else p * target / top for p in probs]
+
+
 def _nws_periods(nws_gridpoints, key, agg):
     """weather.gov gridpoint property -> {(date, 'hi'|'lo' or 'day'|'night'): value}, hourly-expanded. Temperature in F."""
     prop = (nws_gridpoints or {}).get(key) or {}
@@ -344,9 +387,11 @@ def log_card(weather_data, nws_gridpoints, hourly_7day=None):
             elif p.get("is_daytime"):
                 e["hi"] = p.get("temperature")
                 e["pop_day"] = p.get("precip_probability")
+                e["pop_day_own"] = p.get("precip_probability_own")
             else:
                 e["lo"] = p.get("temperature")
                 e["pop_night"] = p.get("precip_probability")
+                e["pop_night_own"] = p.get("precip_probability_own")
         for p in ft:   # the icon the 10-day card shows (js/forecast.js emoji rules, same text), per date
             d = p.get("date")
             if d:
@@ -376,7 +421,7 @@ def log_card(weather_data, nws_gridpoints, hourly_7day=None):
                 nws.setdefault(d, {})["gust"] = round(v * 0.621371, 1)   # gridpoint gusts are km/h
         entry = {"run": now.strftime("%Y-%m-%dT%H:%M"), "card": card, "nws": nws, "rightnow": rightnow,
                  "candidate": derived.get("multiday") or {}, "models": derived.get("multiday_models") or {},
-                 "serving": bool(derived.get("multiday_serve"))}
+                 "rain_vote": derived.get("card_rain_vote") or {}, "serving": bool(derived.get("multiday_serve"))}
         doc = load_json(LOG_PATH, default=None) or {"entries": []}
         cutoff = (now - timedelta(days=LOG_KEEP_DAYS)).strftime("%Y-%m-%d")
         doc["entries"] = [x for x in doc.get("entries", []) if x.get("run", "") >= cutoff] + [entry]

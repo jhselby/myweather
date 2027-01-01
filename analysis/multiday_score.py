@@ -27,6 +27,8 @@ NWS_MEAN_FROM_D56 = "2026-12-25"
 OWN_WEIGHT_FROM = "2026-12-29"
 # v0.7.248: days 0-1 highs are the 06-17 max (was the calendar day); graded from the first 07-09 ET run after the deploy.
 DAY_HIGH_FROM = "2026-12-30"
+# v0.7.256: rain chance days 2-6 mixes in the model vote; graded from the first 07-09 ET run after the deploy. Set to that day.
+POP_VOTE_FROM = "2027-01-02"
 NWS_MEAN_CELLS_D56 = {("hi", 6), ("lo", 5), ("lo", 6)}
 
 
@@ -89,7 +91,7 @@ def per_day():
                 out[("gust", n)][d] = (abs(w["gust"] - G[d]), abs(c["gust"] - G[d]), 1)
             for pk, wk, rk in (("pop_day", "day", "day"), ("pop_night", "night", "night")):
                 y = R.get((d, rk))
-                if y is None or c.get(pk) is None or w.get(wk) is None:
+                if y is None or c.get(pk) is None or w.get(wk) is None or (2 <= n <= 6 and run[:10] < POP_VOTE_FROM):
                     continue
                 a = out[("pop", n)].setdefault(d, [0.0, 0.0, 0])
                 a[0] += ((w[wk] - y) / 100) ** 2; a[1] += ((c[pk] - y) / 100) ** 2; a[2] += 1

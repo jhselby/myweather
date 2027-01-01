@@ -134,3 +134,41 @@ def test_tonight_check_ignores_other_days_and_wind():
         assert "tonight" not in why(ok), ok
     assert "tonight" in why("Tonight will slip into the low 30s before a mild Monday.")
     assert "~32F" in why("Tonight will slip into the low\u201130s before a mild Monday.")   # the model's non-breaking hyphen
+
+
+def _rain_hours(wet):
+    t = [f"2026-12-15T{h:02d}:00" for h in range(11, 23)]   # 06-17 ET
+    return t, [0.02 if wet and i == 4 else 0.0 for i in range(12)]
+
+
+def test_rain_vote_share_and_minimum_voters():
+    t, wet = _rain_hours(True)
+    dry = _rain_hours(False)[1]
+    assert M.rain_vote(t, {"a": wet, "b": dry, "c": dry, "d": wet}) == {"2026-12-15|day": 0.5}
+    assert M.rain_vote(t, {"a": wet, "b": dry, "c": None, "d": [None] * 12}) == {}
+
+
+def test_mix_rain_chance():
+    assert M.mix_rain_chance([20, 40, None], 1.0) == [35, 70, None]
+    assert M.mix_rain_chance([20, 40], 0.0) == [10, 20]
+    assert M.mix_rain_chance([0, 2], 0.5) == [26, 26]
+    assert M.mix_rain_chance([20, 40], None) == [20, 40] and M.mix_rain_chance([None], 1.0) == [None]
+    assert max(M.mix_rain_chance([100, 90], 1.0)) == 100
+
+
+def test_card_rain_chance_words_follow_the_mix():
+    import pytz
+    from weather_collector.processors.forecast_text import _generate_period_forecast
+    eastern = pytz.timezone("America/New_York")
+    hourly = {"times": [f"2026-12-15T{h:02d}:00" for h in range(24)], "temperature": [50.0] * 24, "apparent_temperature": [48.0] * 24,
+              "wind_speed": [5.0] * 24, "wind_gusts": [8.0] * 24, "wind_direction": [180] * 24, "precipitation_probability": [10] * 24,
+              "weather_code": [3] * 24, "cloud_cover": [90] * 24}
+
+    def card(on, vote, ahead=2):
+        return _generate_period_forecast(hourly, hourly, date(2026, 12, 15), True, "Tuesday", eastern, current_day_offset=ahead,
+                                         derived={"card_rain_vote_serve": on, "card_rain_vote": vote})
+    f = card(True, {"2026-12-15|day": 1.0})
+    assert (f["precip_probability"], f["precip_probability_own"]) == (55, 10) and "chance of rain" in f["text"].lower()
+    assert "snow" not in f["text"].lower()
+    for same in (card(False, {"2026-12-15|day": 1.0}), card(True, {}), card(True, {"2026-12-15|day": 1.0}, ahead=1)):
+        assert same["precip_probability"] == 10 and "rain" not in same["text"].lower()
